@@ -2,6 +2,9 @@
 #include "MainWindowPresenter.hpp"
 #include "gui/styleSettings.hpp"
 #include "gui/styleStore.hpp"
+#include "vision/gui/cameraPreviewPresenter.hpp"
+#include "vision/gui/cameraPreviewView.hpp"
+#include "vision/gui/cameraSource.hpp"
 
 #include <QApplication>
 #include <QSettings>
@@ -22,6 +25,13 @@ int main(int argc, char* argv[]) {
 	// Setup and show UI
 	tengen::gui::MainWindow window(styleStore.style());
 	tengen::MainWindowPresenter presenter(window, styleStore);
+
+	// Camera preview, opened from the menu
+	tengen::vision::gui::CameraSource camera;
+	tengen::vision::gui::CameraPreviewView preview(&window);
+	tengen::vision::gui::CameraPreviewPresenter previewPresenter(preview, camera);
+	QObject::connect(&window, &tengen::gui::MainWindow::cameraPreviewRequested, &previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::open);
+
 	window.resize(1200, 900);
 	window.show();
 
