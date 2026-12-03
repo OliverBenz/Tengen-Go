@@ -2,19 +2,13 @@
 
 #include "vision/core/debugVisualizer.hpp"
 #include "vision/core/gridFinder.hpp"
+#include "vision/core/stoneClassifier.hpp"
 #include "vision/core/stoneFinderConfig.hpp"
 
 #include <opencv2/core/mat.hpp>
 #include <vector>
 
 namespace tengen::vision::core {
-
-//! Stone state at a single grid intersection.
-enum class StoneState {
-	Empty,
-	Black,
-	White
-};
 
 //! Result of the stone detection stage.
 struct StoneResult {

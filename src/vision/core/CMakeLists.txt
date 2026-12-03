@@ -11,6 +11,7 @@ find_package(OpenCV ${TENGEN_OPENCV_MIN_VERSION} REQUIRED COMPONENTS
 	videoio
 	highgui
 	geometry
+	dnn
 )
 
 # Get files to build
@@ -21,6 +22,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/debugVisualizer.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/boardFinder.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/gridFinder.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/stoneClassifier.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/stoneFinder.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneNetModel.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/stoneFinderConfig.hpp"
@@ -42,6 +44,7 @@ set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardFinder.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/gridLatticeFinder.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/gridFinder.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/stoneClassifier.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneFinder/debugging.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneFinder/decisionPolicy.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneFinder/featureExtraction.cpp"
