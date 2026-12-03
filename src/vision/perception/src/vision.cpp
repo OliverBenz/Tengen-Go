@@ -25,6 +25,7 @@ struct Vision::State {
 	Source source;                        //!< Source input for the board detection.
 	core::RectifiedBoard board;           //!< Result of the setup process.
 	std::filesystem::path setupImagePath; //!< Setup image path for Source::Image.
+	core::StoneClassifier classifier;     //!< Setup, then the vision thread.
 
 	Callbacks callbacks; //!< Callback functions to signal events.
 
@@ -85,7 +86,7 @@ bool Vision::setup(const Coord gaugeCoord) {
 		return false;
 	}
 
-	const core::StoneResult result = core::analyseBoard(board);
+	const core::StoneResult result = core::analyseBoard(board, m_state->classifier);
 	if (!result.success || stoneCount(result.stones) != 1) {
 		// TODO: Log
 		return false;
