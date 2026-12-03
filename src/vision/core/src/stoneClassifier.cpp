@@ -19,6 +19,8 @@ namespace tengen::vision::core {
 static constexpr std::array<StoneState, 3> CLASSES{StoneState::Empty, StoneState::Black, StoneState::White}; //!< Logit order.
 static constexpr double SCALE = 1.0 / 255.0;                                                                 //!< To [0, 1].
 
+static constexpr std::size_t BATCH_SIZE = 64; //!< Patches per network run: bounds the memory used at once.
+
 static cv::dnn::Net loadModel() {
 	const std::span<const unsigned char> model = stoneNetModel();
 	try {
@@ -76,8 +78,10 @@ std::vector<Classification> StoneClassifier::classify(const std::vector<cv::Mat>
 
 	std::vector<Classification> result;
 	result.reserve(patches.size());
-	if (!patches.empty()) {
-		classifyBatch(m_impl->net, patches, result);
+	const std::span<const cv::Mat> all(patches);
+	for (std::size_t first = 0; first < all.size(); first += BATCH_SIZE) {
+		const std::span<const cv::Mat> batch = all.subspan(first, std::min(BATCH_SIZE, all.size() - first));
+		classifyBatch(m_impl->net, {batch.begin(), batch.end()}, result); // Copies the Mat headers only.
 	}
 	return result;
 }
