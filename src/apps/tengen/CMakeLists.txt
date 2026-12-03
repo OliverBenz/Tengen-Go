@@ -44,6 +44,7 @@ target_link_libraries(${targetName}
         Logger::Logger
         tengen::game::runtime
         tengen::game::gui
+        tengen::vision::gui
         Qt6::Widgets
         Qt6::Concurrent
 )
@@ -67,6 +68,7 @@ set_target_properties(${targetName}
 set_target_configuration(${targetName} Config::Default)
 set_output_directory(${targetName})
 tengen_deploy_qt(${targetName})
+tengen_copy_runtime_dlls(${targetName})
 
 
 # Copy resource directory to the output
@@ -99,6 +101,9 @@ if(WIN32)
 
 	qt_generate_deploy_app_script(TARGET ${targetName} OUTPUT_SCRIPT deployScript NO_TRANSLATIONS NO_COMPILER_RUNTIME ${deployOptions})
 	install(SCRIPT "${deployScript}")
+
+	# The deploy script only knows Qt: OpenCV comes along as one of the linked DLLs.
+	install(FILES $<TARGET_RUNTIME_DLLS:${targetName}> DESTINATION "${CMAKE_INSTALL_BINDIR}")
 
 	set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION "${CMAKE_INSTALL_BINDIR}")
 	include(InstallRequiredSystemLibraries)
