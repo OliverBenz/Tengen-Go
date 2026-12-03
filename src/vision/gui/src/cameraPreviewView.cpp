@@ -1,0 +1,85 @@
+#include "vision/gui/cameraPreviewView.hpp"
+
+#include "imageView.hpp"
+
+#include <QCloseEvent>
+#include <QComboBox>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QPushButton>
+#include <QStyle>
+#include <QToolButton>
+#include <QVBoxLayout>
+
+namespace tengen::vision::gui {
+
+CameraPreviewView::CameraPreviewView(QWidget* parent)
+    : QWidget(parent, Qt::Window) {
+	setWindowTitle(tr("Camera Preview"));
+	resize(960, 640);
+
+	m_devices     = new QComboBox(this);
+	m_preview     = new QWidget(this);
+	m_image       = new ImageView(m_preview);
+	m_status      = new QLabel(m_preview);
+	auto* refresh = new QToolButton(this);
+	auto* redo    = new QPushButton(tr("Redo"), m_preview);
+	m_devices->setPlaceholderText(tr("No camera"));
+	m_status->setWordWrap(true);
+	refresh->setIcon(style()->standardIcon(QStyle::SP_BrowserReload));
+	refresh->setToolTip(tr("Look for cameras again."));
+
+	auto* topRow = new QHBoxLayout();
+	topRow->addStretch();
+	topRow->addWidget(m_devices);
+	topRow->addWidget(refresh);
+
+	auto* bottomRow = new QHBoxLayout();
+	bottomRow->addWidget(m_status, 1);
+	bottomRow->addWidget(redo);
+
+	auto* previewLayout = new QVBoxLayout(m_preview);
+	previewLayout->setContentsMargins(0, 0, 0, 0);
+	previewLayout->addWidget(m_image, 1);
+	previewLayout->addLayout(bottomRow);
+
+	auto* layout = new QVBoxLayout(this);
+	layout->addLayout(topRow);
+	layout->addWidget(m_preview, 1);
+
+	connect(m_devices, &QComboBox::activated, this, &CameraPreviewView::deviceChosen); // User choices only.
+	connect(refresh, &QToolButton::clicked, this, &CameraPreviewView::refreshRequested);
+	connect(m_image, &ImageView::clicked, this, &CameraPreviewView::cornerPicked);
+	connect(redo, &QPushButton::clicked, this, &CameraPreviewView::redoRequested);
+}
+
+void CameraPreviewView::showDevices(const QStringList& names, const std::optional<int> selected) {
+	m_devices->clear();
+	m_devices->addItems(names);
+	m_devices->setCurrentIndex(selected.value_or(-1)); // -1 shows none.
+	m_devices->setEnabled(!names.isEmpty());
+	m_preview->setVisible(!names.isEmpty());
+}
+
+void CameraPreviewView::showImage(const QImage& image) {
+	m_image->setImage(image);
+}
+
+void CameraPreviewView::addCorner(const QPointF corner) {
+	m_image->addMarker(corner);
+}
+
+void CameraPreviewView::clearCorners() {
+	m_image->clearMarkers();
+}
+
+void CameraPreviewView::showStatus(const QString& text) {
+	m_status->setText(text);
+}
+
+void CameraPreviewView::closeEvent(QCloseEvent* event) {
+	emit closed();
+	QWidget::closeEvent(event);
+}
+
+} // namespace tengen::vision::gui
