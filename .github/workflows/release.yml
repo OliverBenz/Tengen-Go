@@ -113,7 +113,7 @@ jobs:
     # tengen.exe doesn't start without these, so never publish a package that misses them.
     - name: Check package
       run: |
-        foreach ($pattern in 'tengen.exe', 'Qt6Core.dll', 'Qt6Multimedia.dll', 'plugins\platforms\qwindows.dll') {
+        foreach ($pattern in 'tengen.exe', 'Qt6Core.dll', 'Qt6Multimedia.dll', 'opencv_world*.dll', 'plugins\platforms\qwindows.dll') {
           if (-not (Test-Path "$env:PACKAGE\$pattern")) {
             Write-Output "::error::$pattern is missing from the package."
             exit 1
