@@ -1,5 +1,7 @@
 include_guard(GLOBAL)
 
+include("${CMAKE_CURRENT_LIST_DIR}/cmake/embedFile.cmake")
+
 set(targetName visionCore)
 
 find_package(OpenCV ${TENGEN_OPENCV_MIN_VERSION} REQUIRED COMPONENTS
@@ -20,6 +22,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/boardFinder.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/gridFinder.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/stoneFinder.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/stoneNetModel.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/stoneFinderConfig.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneFinder/decisionPolicy.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneFinder/debugging.hpp"
@@ -52,6 +55,12 @@ set(sources
 
 add_library(${targetName} STATIC ${headers} ${sources})
 add_library(tengen::vision::core ALIAS ${targetName})
+
+embed_model_to_source(
+	TARGET   ${targetName}
+	MODEL    "${CMAKE_CURRENT_LIST_DIR}/resource/models/stoneNet.onnx"
+	FUNCTION "stoneNetModel"
+)
 
 target_include_directories(${targetName}
 	PUBLIC
