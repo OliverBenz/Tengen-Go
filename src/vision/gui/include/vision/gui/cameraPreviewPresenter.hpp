@@ -1,0 +1,47 @@
+#pragma once
+
+#include "vision/boardWarp.hpp"
+
+#include <QFutureWatcher>
+#include <QImage>
+#include <QObject>
+#include <QPointF>
+
+#include <cstddef>
+
+namespace tengen::vision::gui {
+
+class CameraPreviewView;
+class CameraSource;
+
+//! Lets the user watch a camera and pick the board corners on it. Shows the warped board once all are picked.
+class CameraPreviewPresenter : public QObject {
+	Q_OBJECT
+
+public:
+	CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera);
+
+public slots:
+	void open(); //!< Show the view. The camera runs until it is closed.
+
+private:
+	void refreshDevices();
+	void chooseDevice(int index);
+	void pickCorner(QPointF corner);
+	void redo(); //!< Drop the corners and go back to picking.
+
+	void onFrame(const QImage& frame);
+	void onWarped();
+
+private:
+	CameraPreviewView& m_view;
+	CameraSource& m_camera;
+
+	BoardCorners m_corners{};        //!< In frame coordinates.
+	std::size_t m_picked{0};         //!< How many of them.
+	QImage m_frame;                  //!< The latest, shown again by Redo.
+	QFutureWatcher<QImage> m_warped; //!< The latest board, warped off the GUI thread.
+	bool m_warping{false};           //!< Until onWarped(). The watcher stops running earlier, a new future would drop the result.
+};
+
+} // namespace tengen::vision::gui

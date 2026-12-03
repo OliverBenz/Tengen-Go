@@ -2,7 +2,7 @@ include_guard(GLOBAL)
 
 set(targetName visionGui)
 
-find_package(Qt6 ${TENGEN_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Multimedia)
+find_package(Qt6 ${TENGEN_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Multimedia Concurrent)
 
 # Get files to build
 set(headers
@@ -10,6 +10,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/manualSetupPresenter.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraSource.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewView.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewPresenter.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/imageView.hpp"
 )
 set(sources
@@ -17,6 +18,7 @@ set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/manualSetupPresenter.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraSource.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraPreviewView.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/cameraPreviewPresenter.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/imageView.cpp"
 )
 
@@ -32,6 +34,8 @@ target_link_libraries(${targetName}
 		tengen::vision::perception
 		Qt6::Widgets
 		Qt6::Multimedia
+	PRIVATE
+		Qt6::Concurrent
 )
 
 set_target_properties(${targetName}
