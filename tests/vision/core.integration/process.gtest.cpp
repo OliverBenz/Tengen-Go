@@ -25,6 +25,7 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 	ensureJsonExists(images);
 
 	// Checks below are non-fatal so one bad image does not hide the results of the remaining ones.
+	StoneClassifier classifier;
 	for (const auto& imagePath: images) {
 		// Load image
 		const cv::Mat image = cv::imread(imagePath.string());
@@ -33,7 +34,7 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 			continue;
 		}
 
-		const PipelineResult result = runPipeline(image);
+		const PipelineResult result = runPipeline(image, classifier);
 		if (!isValidPipelineResult(result)) {
 			ADD_FAILURE() << "Pipeline produced no usable result for " << imagePath << "\n";
 			continue;
@@ -65,8 +66,7 @@ TEST(Process, Empty_Angle_Small) {
 	runTest("empty_angle_small", 3u);
 }
 
-// TODO: The stone detection fails on angle_3 and angle_4 (see StoneFinder.DISABLED_Ideal_Angled_Easy).
-TEST(Process, DISABLED_Angled_Easy) {
+TEST(Process, Angled_Easy) {
 	runTest("angled_easy", 6u);
 }
 
