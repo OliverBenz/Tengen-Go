@@ -76,3 +76,9 @@ All handler calls run one at a time: on the IO thread, or `onDisconnected` on th
 - `src/net/network/src/nwEvents.cpp` for serialization/parsing.
 - `src/net/network/server.*` for the server wrapper and event forwarding.
 - `src/net/network/client.*` for the client wrapper and the handshake.
+
+## Class diagram
+
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/net_network.svg)

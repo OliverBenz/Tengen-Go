@@ -1,0 +1,132 @@
+---
+title: game/model
+---
+classDiagram
+    class C_0015887746834808079419["Coord"]
+    class C_0015887746834808079419 {
+        +x : unsigned int
+        +y : unsigned int
+    }
+    class C_0004790451447190933349["Player"]
+    class C_0004790451447190933349 {
+        <<enumeration>>
+        Black
+        White
+    }
+    class C_0013897234112771529772["Skill"]
+    class C_0013897234112771529772 {
+        <<enumeration>>
+    }
+    class C_0012558481165352641020["Board"]
+    class C_0012558481165352641020 {
+        +Board(unsigned int...) void
+        +place(Coord c, Sto...) bool
+        +remove(Coord c) bool
+        +get(Coord c) [const] Stone
+        +isEmpty(Coord c) [const] bool
+        +size() [const] unsigned int
+        -m_size : unsigned int
+        -m_board : std::vector&lt;Stone&gt;
+    }
+    class C_0000129257172380123002["Board::Stone"]
+    class C_0000129257172380123002 {
+        <<enumeration>>
+        Empty
+        Black
+        White
+    }
+    class C_0017406935020117125968["RuleSet"]
+    class C_0017406935020117125968 {
+        <<enumeration>>
+        Japanese
+        Chinese
+        Korean
+    }
+    class C_0006456897537176167202["Scoring"]
+    class C_0006456897537176167202 {
+        <<enumeration>>
+        Territory
+        Area
+    }
+    class C_0008659557374263618931["Ko"]
+    class C_0008659557374263618931 {
+        <<enumeration>>
+        Simple
+        Situational
+        Positional
+    }
+    class C_0014466245015196558869["GameRules"]
+    class C_0014466245015196558869 {
+        +scoringMethod : Scoring
+        +koRule : Ko
+        +komi : float
+        +suicideLegal : bool
+    }
+    class C_0005011397265540042286["Place"]
+    class C_0005011397265540042286 {
+        +coord : Coord
+    }
+    class C_0016645673743522231747["Pass"]
+    class C_0016645673743522231747 {
+    }
+    class C_0007463209914763858498["GameMove"]
+    class C_0007463209914763858498 {
+        +moveId : unsigned int
+        +player : Player
+        +action : GameAction
+    }
+    class C_0014421597362998752441["EndReason"]
+    class C_0014421597362998752441 {
+        <<enumeration>>
+        Resignation
+        Counting
+        Timeout
+        Forfeit
+    }
+    class C_0005309192076659326161["GameConfig"]
+    class C_0005309192076659326161 {
+        +boardSize : unsigned int
+        +rules : GameRules
+    }
+    class C_0006782771382277524648["GameDelta"]
+    class C_0006782771382277524648 {
+        +move : GameMove
+        +captures : std::vector&lt;Coord&gt;
+    }
+    class C_0003030030790627298414["GameResult"]
+    class C_0003030030790627298414 {
+        +winner : std::optional&lt;Player&gt;
+        +reason : EndReason
+    }
+    class C_0017063195351838640548["ChatMessage"]
+    class C_0017063195351838640548 {
+        +messageId : unsigned int
+        +player : Player
+        +text : std::string
+    }
+    class C_0002821743866734024401["GameStatus"]
+    class C_0002821743866734024401 {
+        <<enumeration>>
+        Idle
+        Ready
+        Active
+        Done
+    }
+    C_0012558481165352641020 ..> C_0015887746834808079419 : 
+    C_0012558481165352641020 ..> C_0000129257172380123002 : 
+    C_0012558481165352641020 ()-- C_0000129257172380123002 : 
+    C_0014466245015196558869 o-- C_0006456897537176167202 : +scoringMethod
+    C_0014466245015196558869 o-- C_0008659557374263618931 : +koRule
+    C_0005011397265540042286 o-- C_0015887746834808079419 : +coord
+    C_0007463209914763858498 o-- C_0004790451447190933349 : +player
+    C_0007463209914763858498 o-- C_0005011397265540042286 : +action
+    C_0007463209914763858498 o-- C_0016645673743522231747 : +action
+    C_0005309192076659326161 o-- C_0014466245015196558869 : +rules
+    C_0006782771382277524648 o-- C_0007463209914763858498 : +move
+    C_0006782771382277524648 o-- C_0015887746834808079419 : +captures
+    C_0003030030790627298414 o-- C_0004790451447190933349 : +winner
+    C_0003030030790627298414 o-- C_0014421597362998752441 : +reason
+    C_0017063195351838640548 o-- C_0004790451447190933349 : +player
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

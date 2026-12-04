@@ -56,3 +56,9 @@ It is trained and exported with [`tools/stoneClassifier`](../../../tools/stoneCl
 
 ## Class Diagram
 ![Class Diagram](docs/img/Class_Diagram.svg)
+
+## Class diagram
+
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/vision_core.svg)

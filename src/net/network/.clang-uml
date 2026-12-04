@@ -1,0 +1,23 @@
+# clang-uml config (https://github.com/bkryza/clang-uml). Regenerate with scripts/gen_diagrams.sh.
+# Paths are relative to this directory.
+compilation_database_dir: ../../../build/Linux64-Debug
+output_directory: docs/diagrams
+diagrams:
+  net_network:
+    type: class
+    title: net/network
+    glob:
+      - src/*.cpp
+    using_namespace: tengen::network
+    include:
+      paths:
+        - .
+    exclude:
+      namespaces: [std, asio]
+    generate_method_arguments: abbreviated
+    member_order: as_is
+    # clang-uml cannot link a class to its PIMPL, so add the edges by hand.
+    mermaid:
+      after:
+        - '{{ element("Client").alias }} *-- {{ element("Client::Implementation").alias }} : -m_pimpl'
+        - '{{ element("Server").alias }} *-- {{ element("Server::Implementation").alias }} : -m_pimpl'

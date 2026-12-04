@@ -1,0 +1,367 @@
+---
+title: apps/tengen
+---
+classDiagram
+    class C_0015230752111743785684["gui::MainWindow"]
+    class C_0015230752111743785684 {
+        +MainWindow(const Style ...) void
+        +~MainWindow() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +gameWidget() GameWidget &
+        +openBotDialog(const engine...) void
+        +openStyleDialog(const Style ...) void
+        +applyStyle(const Style ...) void
+        +botDialogRequested() void
+        +connectRequested(const QStrin...) void
+        +cameraPreviewRequested() void
+        +shutdownRequested() void
+        +styleDialogRequested() void
+        +styleDialogOpened(BoardWidget ...) void
+        +styleChangeRequested(const Style ...) void
+        +gameLocalRequested(const GameCo...) void
+        +gameBotRequested(const GameCo...) void
+        +gameHostRequested(const GameCo...) void
+        -buildLayout(const Style ...) void
+        -openLocalGameDialog() void
+        -openConnectDialog() void
+        -openHostDialog() void
+        -openHelp(HelpPage page) void
+        -openAbout() void
+        #closeEvent(QCloseEvent ...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_gameWidget : GameWidget *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0008697067922505149590["gui::GameWidget"]
+    class C_0008697067922505149590 {
+    }
+    class C_0015355222076590805916["gui::BoardWidget"]
+    class C_0015355222076590805916 {
+    }
+    class C_0015873114190646029154["gui::ChatWidget"]
+    class C_0015873114190646029154 {
+    }
+    class C_0002189438131336958013["gui::HelpPage"]
+    class C_0002189438131336958013 {
+        <<enumeration>>
+        Rules
+        Engine
+    }
+    class C_0009740873399339554002["gui::AboutDialog"]
+    class C_0009740873399339554002 {
+        +AboutDialog(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0018230668387234054755["gui::BotDialog"]
+    class C_0018230668387234054755 {
+        +BotDialog(const engine...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +config() [const] GameConfig
+        +engineConfig() [const] engine::EngineConfig
+        +humanPlaysBlack() [const] bool
+        -addEngine(const QStrin...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_engineCombo : QComboBox *
+        -m_engineConfigs : QStackedWidget *
+        -m_gnuGo : GnuGoConfigWidget *
+        -m_kataGo : KataGoConfigWidget *
+        -m_boardSize : BoardSizeWidget *
+        -m_colour : PlayerColourWidget *
+        -m_rules : RulesConfigWidget *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0007412546644501526236["gui::ConnectDialog"]
+    class C_0007412546644501526236 {
+        +ConnectDialog(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +ipAddress() [const] QString
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -ipEdit : QLineEdit *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0006699344573429962966["gui::HelpDialog"]
+    class C_0006699344573429962966 {
+        +HelpDialog(HelpPage pag...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0005005940482059893528["gui::HostDialog"]
+    class C_0005005940482059893528 {
+        +HostDialog(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +config() [const] GameConfig
+        +hostColour() [const] Player
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_boardSize : BoardSizeWidget *
+        -m_colour : PlayerColourWidget *
+        -m_rules : RulesConfigWidget *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0005563941543882810359["gui::LocalGameDialog"]
+    class C_0005563941543882810359 {
+        +LocalGameDialog(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +config() [const] GameConfig
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_boardSize : BoardSizeWidget *
+        -m_rules : RulesConfigWidget *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0008912977880028752751["gui::StyleDialog"]
+    class C_0008912977880028752751 {
+        +StyleDialog(const Style ...) void
+        +~StyleDialog() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +currentStyle() [const] Style
+        +boardWidget() BoardWidget &
+        #eventFilter(QObject * wa...) bool
+        -addTexturePreviews() void
+        -selectTexture(BoardTexture...) void
+        -fitPreviewCells() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_textures : QListWidget *
+        -m_coordinates : QCheckBox *
+        -m_sounds : QComboBox *
+        -m_board : BoardWidget *
+        -m_previewLoader : QFutureWatcher&lt;QImage&gt;
+        -m_previewStyle : Style
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0001496168035881974063["gui::RulesConfigWidget"]
+    class C_0001496168035881974063 {
+        +RulesConfigWidget(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +rules() [const] GameRules
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_ruleSet : QComboBox *
+        -m_custom : QWidget *
+        -m_scoring : QComboBox *
+        -m_ko : QComboBox *
+        -m_komi : QDoubleSpinBox *
+        -m_suicide : QCheckBox *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0002563640346762979605["gui::KataGoConfigWidget"]
+    class C_0002563640346762979605 {
+        +KataGoConfigWidget(engine::Kata...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +config() [const] engine::KataGoConfig
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_config : engine::KataGoConfig
+        -m_rank : QSlider *
+        -m_rankLabel : QLabel *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0006185581208995597575["gui::GnuGoConfigWidget"]
+    class C_0006185581208995597575 {
+        +GnuGoConfigWidget(engine::GnuG...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +config() [const] engine::GnuGoConfig
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_config : engine::GnuGoConfig
+        -m_level : QSlider *
+        -m_levelLabel : QLabel *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0011057137955970652295["gui::PlayerColourWidget"]
+    class C_0011057137955970652295 {
+        +PlayerColourWidget(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +player() [const] Player
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_colours : QButtonGroup *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0018079330654970450156["gui::BoardSizeWidget"]
+    class C_0018079330654970450156 {
+        +BoardSizeWidget(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +boardSize() [const] unsigned int
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_sizes : QButtonGroup *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0008873556066108320724["gui::PageInfo"]
+    class C_0008873556066108320724 {
+        +title : std::string
+        +file : std::string
+    }
+    class C_0014098714288977734752["BoardPresenter"]
+    class C_0014098714288977734752 {
+        +BoardPresenter(app::IGameSe...) void
+        +~BoardPresenter() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +onAppEvent(app::AppSign...) void
+        -onBoardEvent(const gui::B...) void
+        -showBoard() void
+        -showGhostColour() void
+        -playStonePlaceSound() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_game : app::IGameSession &
+        -m_boardWidget : gui::BoardWidget &
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0003851845761445481222["ChatPresenter"]
+    class C_0003851845761445481222 {
+        +ChatPresenter(app::IChatSe...) void
+        +~ChatPresenter() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +onAppEvent(app::AppSign...) void
+        -onChatRequested(const std::s...) void
+        -showNewMessages() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_chat : app::IChatSession &
+        -m_chatWidget : gui::ChatWidget &
+        -m_lastChatMessageId : unsigned int
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0002913315479331114134["GamePresenter"]
+    class C_0002913315479331114134 {
+        +GamePresenter(app::IGameSe...) void
+        +~GamePresenter() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +addChatWindow(app::IChatSe...) void
+        +onAppEvent(app::AppSign...) void
+        -onPassRequested() void
+        -onResignRequested() void
+        -showStatus() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_game : app::IGameSession &
+        -m_gameWidget : gui::GameWidget &
+        -m_boardPresenter : std::unique_ptr&lt;BoardPresenter&gt;
+        -m_chatPresenter : std::unique_ptr&lt;ChatPresenter&gt;
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0014569608467568310810["NetworkPresenter"]
+    class C_0014569608467568310810 {
+        +NetworkPresenter(app::INetwor...) void
+        +~NetworkPresenter() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +onAppEvent(app::AppSign...) void
+        -showConnection(const app::C...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_session : app::INetworkSession &
+        -m_gameWidget : gui::GameWidget &
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0006484738220190218462["MainWindowPresenter"]
+    class C_0006484738220190218462 {
+        +MainWindowPresenter(gui::MainWin...) void
+        +~MainWindowPresenter() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        -onNewLocalGameRequested(const GameCo...) void
+        -onBotDialogRequested() void
+        -onNewBotGameRequested(const GameCo...) void
+        -onConnectRequested(const QStrin...) void
+        -onHostRequested(const GameCo...) void
+        -onStyleDialogRequested() void
+        -onShutdownRequested() void
+        -startOpenPlay(const GameCo...) void
+        -createPresenters() void
+        -resetPresenters() void
+        -showLocalPlayers() void
+        -showPlayers(Player ownCo...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_mainWindow : gui::MainWindow &
+        -m_styleStore : gui::StyleStore &
+        -m_sessions : app::SessionManager
+        -m_gamePresenter : std::unique_ptr&lt;GamePresenter&gt;
+        -m_networkPresenter : std::unique_ptr&lt;NetworkPresenter&gt;
+        +staticMetaObject : const QMetaObject
+    }
+    C_0015230752111743785684 ..> C_0002189438131336958013 : 
+    C_0018230668387234054755 --> C_0006185581208995597575 : -m_gnuGo
+    C_0018230668387234054755 --> C_0002563640346762979605 : -m_kataGo
+    C_0018230668387234054755 --> C_0018079330654970450156 : -m_boardSize
+    C_0018230668387234054755 --> C_0011057137955970652295 : -m_colour
+    C_0018230668387234054755 --> C_0001496168035881974063 : -m_rules
+    C_0006699344573429962966 ..> C_0002189438131336958013 : 
+    C_0005005940482059893528 --> C_0018079330654970450156 : -m_boardSize
+    C_0005005940482059893528 --> C_0011057137955970652295 : -m_colour
+    C_0005005940482059893528 --> C_0001496168035881974063 : -m_rules
+    C_0005563941543882810359 --> C_0018079330654970450156 : -m_boardSize
+    C_0005563941543882810359 --> C_0001496168035881974063 : -m_rules
+    C_0003851845761445481222 --> C_0015873114190646029154 : -m_chatWidget
+    C_0002913315479331114134 o-- C_0014098714288977734752 : -m_boardPresenter
+    C_0002913315479331114134 o-- C_0003851845761445481222 : -m_chatPresenter
+    C_0006484738220190218462 --> C_0015230752111743785684 : -m_mainWindow
+    C_0006484738220190218462 o-- C_0002913315479331114134 : -m_gamePresenter
+    C_0006484738220190218462 o-- C_0014569608467568310810 : -m_networkPresenter
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8
