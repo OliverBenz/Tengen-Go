@@ -1,14 +1,25 @@
 #pragma once
 
 #include "model/board.hpp"
-#include "vision/boardWarp.hpp"
 #include "vision/image.hpp"
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <vector>
 
 namespace tengen::vision {
+
+//! A point in image coordinates.
+struct Point {
+	float x{0.f};
+	float y{0.f};
+
+	bool operator==(const Point&) const = default;
+};
+
+//! The board corners as picked on a frame. The first one is where the game has Coord{0, 0}, the others in any order.
+using BoardCorners = std::array<Point, 4>;
 
 //! The grid lines of a board, given by their intersections, and the stones on them.
 struct Grid {

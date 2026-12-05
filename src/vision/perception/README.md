@@ -19,7 +19,7 @@ Our go game system maps each intersection of the board to a fixed coordinate whi
 This corresponds to a $D_4$ symmetry of the board.
 
 The user breaks it while picking the board corners on a camera frame: the first one is where the game has `Coord{0, 0}`, at its top left.
-`warpPickedBoard` turns the board until that corner is at the top left, which fixes the rotation.
+`BoardReader` turns the board until that corner is at the top left, which fixes the rotation.
 The reflection stays as the camera shows it: a camera that mirrors its image mirrors the board.
 
 

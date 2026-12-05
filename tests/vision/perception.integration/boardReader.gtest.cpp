@@ -20,6 +20,27 @@
 namespace tengen::vision {
 namespace gtest {
 
+static constexpr int SIDE = 100;
+static constexpr BoardCorners CORNERS{{{10.f, 10.f}, {90.f, 10.f}, {90.f, 90.f}, {10.f, 90.f}}}; //!< TL, TR, BR, BL.
+
+//! Red value of the quadrant corner i of CORNERS lies in.
+static constexpr std::uint8_t shade(const std::size_t i) {
+	return static_cast<std::uint8_t>(50u * (i + 1u));
+}
+
+//! A frame without a grid, each quarter in its own shade.
+static Image quadrants() {
+	Image image{.width = SIDE, .height = SIDE, .rgb = {}};
+	for (int y = 0; y < SIDE; ++y) {
+		for (int x = 0; x < SIDE; ++x) {
+			const bool right = x >= SIDE / 2;
+			const bool lower = y >= SIDE / 2;
+			image.rgb.insert(image.rgb.end(), {shade(lower ? (right ? 2u : 3u) : (right ? 1u : 0u)), 0u, 0u});
+		}
+	}
+	return image;
+}
+
 static BoardCorners startingAt(BoardCorners corners, const std::size_t first) {
 	std::ranges::rotate(corners, corners.begin() + static_cast<std::ptrdiff_t>(first));
 	return corners;
@@ -118,6 +139,23 @@ static std::array<std::string, 4> turns(Board board) {
 		board = turned(board);
 	}
 	return texts;
+}
+
+TEST(BoardReader, FirstCorner_EndsUpTopLeft) {
+	BoardReader reader;
+	for (std::size_t first = 0; first < CORNERS.size(); ++first) {
+		const Reading reading = reader.read(quadrants(), startingAt(CORNERS, first));
+		ASSERT_FALSE(reading.board.rgb.empty());
+		EXPECT_EQ(reading.board.rgb.front(), shade(first)) << "first corner " << first;
+	}
+}
+
+TEST(BoardReader, NoBoard_Empty) {
+	BoardReader reader;
+	EXPECT_TRUE(reader.read(quadrants(), {CORNERS[0], CORNERS[0], CORNERS[1], CORNERS[2]}).board.rgb.empty());           // Same corner twice.
+	EXPECT_TRUE(reader.read(quadrants(), {{{10.f, 10.f}, {50.f, 10.f}, {90.f, 10.f}, {50.f, 90.f}}}).board.rgb.empty()); // Three on a line.
+	EXPECT_TRUE(reader.read(quadrants(), {{{10.f, 10.f}, {12.f, 10.f}, {12.f, 12.f}, {10.f, 12.f}}}).board.rgb.empty()); // Almost one spot.
+	EXPECT_TRUE(reader.read(quadrants(), {{{10.f, 10.f}, {90.f, 10.f}, {50.f, 30.f}, {50.f, 90.f}}}).board.rgb.empty()); // One inside the others.
 }
 
 // The sets whose grid is found from every side. Picking the next corner clockwise first turns the board a quarter counterclockwise.

@@ -4,7 +4,6 @@ set(targetName visionPerception.integration)
 
 add_executable(${targetName}
     "${CMAKE_CURRENT_LIST_DIR}/boardReader.gtest.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/boardWarp.gtest.cpp"
 )
 
 target_link_libraries(${targetName}
