@@ -1,0 +1,147 @@
+---
+title: vision/gui
+---
+classDiagram
+    class C_0001304447581468255692["ManualSetupView"]
+    class C_0001304447581468255692 {
+        +ManualSetupView(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +showImage(const QImage...) void
+        +addCorner(QPointF corner) void
+        +clearCorners() void
+        +showRectified(const QImage...) void
+        +showStatus(const QStrin...) void
+        +cornerPicked(QPointF imag...) void
+        +applyRequested() void
+        +redoRequested() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_image : ImageView *
+        -m_rectified : ImageView *
+        -m_status : QLabel *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0006374035336218519201["ImageView"]
+    class C_0006374035336218519201 {
+        +ImageView(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +setImage(const QImage...) void
+        +addMarker(QPointF marker) void
+        +clearMarkers() void
+        +clicked(QPointF imag...) void
+        #paintEvent(QPaintEvent ...) void
+        #mousePressEvent(QMouseEvent ...) void
+        #mouseDoubleClickEvent(QMouseEvent ...) void
+        -imageRect() [const] QRectF
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_image : QImage
+        -m_markers : std::vector&lt;QPointF&gt;
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0014065997044564457678["CameraPreviewView"]
+    class C_0014065997044564457678 {
+        +CameraPreviewView(QWidget * pa...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +showDevices(const QStrin...) void
+        +showImage(const QImage...) void
+        +addCorner(QPointF corner) void
+        +clearCorners() void
+        +showStatus(const QStrin...) void
+        +askCameraUse() bool
+        +deviceChosen(int index) void
+        +refreshRequested() void
+        +cornerPicked(QPointF corner) void
+        +redoRequested() void
+        +closed() void
+        #closeEvent(QCloseEvent ...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_devices : QComboBox *
+        -m_preview : QWidget *
+        -m_image : ImageView *
+        -m_status : QLabel *
+        -m_redo : QPushButton *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0014106597706844748670["CameraPreviewPresenter"]
+    class C_0014106597706844748670 {
+        +CameraPreviewPresenter(CameraPrevie...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +open() void
+        -refreshDevices() void
+        -chooseDevice(int index) void
+        -pickCorner(QPointF corner) void
+        -redo() void
+        -showProgress() void
+        -onClosed() void
+        -onFailed(const QStrin...) void
+        -onFrame(const QImage...) void
+        -onWarped() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_view : CameraPreviewView &
+        -m_camera : CameraSource &
+        -m_settings : QSettings &
+        -m_corners : BoardCorners
+        -m_picked : std::size_t
+        -m_frame : QImage
+        -m_warped : QFutureWatcher&lt;QImage&gt;
+        -m_warping : bool
+        -m_failed : bool
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0015559406707448595745["CameraSource"]
+    class C_0015559406707448595745 {
+        +CameraSource(QObject * pa...) void
+        +~CameraSource() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +refresh() QStringList
+        +selected() [const] std::optional&lt;int&gt;
+        +start() void
+        +select(int index) void
+        +stop() void
+        +frameReady(const QImage...) void
+        +failed(const QStrin...) void
+        +devicesChanged() void
+        +restarted() void
+        -run(const QCamer...) void
+        -defaultIndex() [const] int
+        -onDevicesChanged() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_capture : std::unique_ptr&lt;Capture&gt;
+        -m_devices : QList&lt;QCameraDevice&gt;
+        -m_camera : std::unique_ptr&lt;QCamera&gt;
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0003634695941537797761["CameraSource::Capture"]
+    class C_0003634695941537797761 {
+        +devices : QMediaDevices
+        +sink : QVideoSink
+        +session : QMediaCaptureSession
+    }
+    C_0001304447581468255692 --> C_0006374035336218519201 : -m_image
+    C_0001304447581468255692 --> C_0006374035336218519201 : -m_rectified
+    C_0014065997044564457678 --> C_0006374035336218519201 : -m_image
+    C_0014106597706844748670 --> C_0014065997044564457678 : -m_view
+    C_0014106597706844748670 --> C_0015559406707448595745 : -m_camera
+    C_0015559406707448595745 ()-- C_0003634695941537797761 : 
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

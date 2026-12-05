@@ -1,0 +1,332 @@
+---
+title: net/network
+---
+classDiagram
+    class C_0000437694304719834596["SessionId"]
+    class C_0000437694304719834596 {
+        <<enumeration>>
+        Empty
+    }
+    class C_0011404483064928997081["RejectReason"]
+    class C_0011404483064928997081 {
+        <<enumeration>>
+        ProtocolMismatch
+    }
+    class C_0018356797043729314221["Seat"]
+    class C_0018356797043729314221 {
+        <<enumeration>>
+        None
+        Black
+        White
+        Observer
+    }
+    class C_0001832955878586883525["SessionContext"]
+    class C_0001832955878586883525 {
+        +connectionId : core::ConnectionId
+        +sessionId : SessionId
+        +seat : Seat
+        +isActive : bool
+    }
+    class C_0016964839737736192500["SessionManager"]
+    class C_0016964839737736192500 {
+        +add(core::Connec...) SessionId
+        +remove(SessionId se...) void
+        +getSessionId(core::Connec...) [const] SessionId
+        +getConnectionId(SessionId se...) [const] core::ConnectionId
+        +getConnectionIdBySeat(Seat seat) [const] core::ConnectionId
+        +getSeat(SessionId se...) [const] Seat
+        +setSeat(SessionId se...) void
+        +setDisconnected(SessionId se...) void
+        +forEachSession(const std::f...) [const] void
+        -generateSessionId() [const] SessionId
+        -m_sessions : std::unordered_map&lt;SessionId,SessionContext&gt;
+        -m_connectionToSession : std::unordered_map&lt;core::ConnectionId,SessionId&gt;
+    }
+    class C_0006443358219293390506["ClientHello"]
+    class C_0006443358219293390506 {
+        +protocol : ProtocolVersion
+    }
+    class C_0018029178796523458242["ClientPutStone"]
+    class C_0018029178796523458242 {
+        +c : Coord
+    }
+    class C_0003419647291115646171["ClientPass"]
+    class C_0003419647291115646171 {
+    }
+    class C_0012187269893810337903["ClientResign"]
+    class C_0012187269893810337903 {
+    }
+    class C_0016372534437970699842["ClientChat"]
+    class C_0016372534437970699842 {
+        +message : std::string
+    }
+    class C_0011828924311221097672["ServerWelcome"]
+    class C_0011828924311221097672 {
+        +protocol : ProtocolVersion
+        +sessionId : SessionId
+        +seat : Seat
+    }
+    class C_0007756558548087859259["ServerReject"]
+    class C_0007756558548087859259 {
+        +reason : RejectReason
+    }
+    class C_0001666337910071999307["ServerGameStart"]
+    class C_0001666337910071999307 {
+        +config : GameConfig
+    }
+    class C_0007001623326156235792["ServerGameDelta"]
+    class C_0007001623326156235792 {
+        +delta : GameDelta
+    }
+    class C_0006221724293976486616["ServerGameEnd"]
+    class C_0006221724293976486616 {
+        +result : GameResult
+    }
+    class C_0001131140851881332838["ServerChat"]
+    class C_0001131140851881332838 {
+        +chat : ChatMessage
+    }
+    class C_0002497637783816460555["WireName&lt;E&gt;"]
+    class C_0002497637783816460555 {
+        +value : E
+        +name : const char *
+    }
+    class C_0015307463147033270474["DisconnectReason"]
+    class C_0015307463147033270474 {
+        <<enumeration>>
+        ClosedLocally
+        ConnectFailed
+        ConnectionLost
+        ProtocolMismatch
+        ProtocolError
+        Error
+    }
+    class C_0017345902171725357953["IClientHandler"]
+    class C_0017345902171725357953 {
+        <<abstract>>
+        +~IClientHandler() [default,constexpr] void
+        +onConnecting() void*
+        +onWelcome(std::optiona...) void*
+        +onGameStart(const GameCo...) void*
+        +onGameDelta(const GameDe...) void*
+        +onGameEnd(const GameRe...) void*
+        +onChatMessage(const ChatMe...) void*
+        +onDisconnected(DisconnectRe...) void*
+    }
+    class C_0006816987119393203720["Client"]
+    class C_0006816987119393203720 {
+        +Client() void
+        +~Client() void
+        +Client(const Client &) void
+        +Client(Client &&) void
+        +operator=(const Client &) Client &
+        +operator=(Client &&) Client &
+        +registerHandler(IClientHandl...) bool
+        +connect(const std::s...) bool
+        +connect(const std::s...) bool
+        +disconnect() void
+        +isConnected() [const] bool
+        +send(const Client...) bool
+        +sessionId() [const] SessionId
+        -m_pimpl : std::unique_ptr&lt;Implementation&gt;
+    }
+    class C_0009467568223383401427["Client::Implementation"]
+    class C_0009467568223383401427 {
+        +Implementation() void
+        +registerHandler(IClientHandl...) bool
+        +connect(const std::s...) bool
+        +disconnect() void
+        +isConnected() [const] bool
+        +send(const Client...) bool
+        +sessionId() [const] SessionId
+        -onConnecting() void
+        -onMessage(const core::...) void
+        -onDisconnect(core::Discon...) void
+        -close(DisconnectRe...) void
+        -handleNetworkEvent(const Server...) void
+        -handleNetworkEvent(const Server...) void
+        -handleNetworkEvent(const Server...) void
+        -handleNetworkEvent(const Server...) void
+        -handleNetworkEvent(const Server...) void
+        -handleNetworkEvent(const Server...) void
+        -m_handler : IClientHandler *
+        -m_sessionId : std::atomic&lt;SessionId&gt;
+        -m_closeReason : DisconnectReason
+        -m_client : core::TcpClient
+    }
+    class C_0009261872578356610013["IServerHandler"]
+    class C_0009261872578356610013 {
+        <<abstract>>
+        +~IServerHandler() [default,constexpr] void
+        +onPlayerJoined(Player player) void*
+        +onPlayerLeft(Player player) void*
+        +onPlace(Player playe...) void*
+        +onPass(Player player) void*
+        +onResign(Player player) void*
+        +onChat(Player playe...) void*
+    }
+    class C_0004895142906822731047["Server"]
+    class C_0004895142906822731047 {
+        +Server() void
+        +Server(std::uint16_...) void
+        +~Server() void
+        +Server(const Server &) void
+        +Server(Server &&) void
+        +operator=(const Server &) Server &
+        +operator=(Server &&) Server &
+        +start() bool
+        +stop() void
+        +registerHandler(IServerHandl...) bool
+        +setFirstSeat(Seat seat) void
+        +send(SessionId se...) bool
+        +broadcast(const Server...) bool
+        -m_pimpl : std::unique_ptr&lt;Implementation&gt;
+    }
+    class C_0002433042762151035498["SafeQueue&lt;Entry&gt;"]
+    class C_0002433042762151035498 {
+        +Push(const Entry ...) void
+        +Push(Entry && value) void
+        +Pop() Entry
+        +Empty() [const] bool
+        #m_queue : std::deque&lt;Entry&gt;
+        #m_mutex : std::mutex
+        #m_condition : std::condition_variable
+    }
+    class C_0011346086959541240144["ClientConnected"]
+    class C_0011346086959541240144 {
+        +connectionId : core::ConnectionId
+    }
+    class C_0018071854651367589128["ClientDisconnected"]
+    class C_0018071854651367589128 {
+        +connectionId : core::ConnectionId
+    }
+    class C_0010253010104716559017["ClientMessage"]
+    class C_0010253010104716559017 {
+        +connectionId : core::ConnectionId
+        +payload : core::Message
+    }
+    class C_0000176654610331630534["Send"]
+    class C_0000176654610331630534 {
+        +sessionId : SessionId
+        +payload : core::Message
+    }
+    class C_0001099375501953179385["Broadcast"]
+    class C_0001099375501953179385 {
+        +payload : core::Message
+    }
+    class C_0004337398215800705346["Shutdown"]
+    class C_0004337398215800705346 {
+    }
+    class C_0005478931881512274245["SafeQueue&lt;std::variant&lt;ClientConnected,ClientDisconnected,ClientMessage,Send,Broadcast,Shutdown&gt;&gt;"]
+    class C_0005478931881512274245 {
+    }
+    class C_0010737755020044345507["Server::Implementation"]
+    class C_0010737755020044345507 {
+        +Implementation(std::uint16_...) void
+        +start() bool
+        +stop() void
+        +registerHandler(IServerHandl...) bool
+        +setFirstSeat(Seat seat) void
+        +send(SessionId se...) bool
+        +broadcast(const Server...) bool
+        -queue(ServerQueueE...) bool
+        -serverLoop() void
+        -processEvent(const Client...) void
+        -processEvent(const Client...) void
+        -processEvent(const Client...) void
+        -processEvent(const Send &...) void
+        -processEvent(const Broadc...) void
+        -processEvent(const Shutdo...) void
+        -processHello(SessionId se...) void
+        -sendNow(SessionId se...) void
+        -broadcastNow(const core::...) void
+        -freeSeat() [const] Seat
+        -m_lifecycleMutex : std::mutex
+        -m_stateMutex : std::mutex
+        -m_state : State
+        -m_serverThread : std::thread
+        -m_sessionManager : SessionManager
+        -m_handler : IServerHandler *
+        -m_firstSeat : Seat
+        -m_eventQueue : SafeQueue&lt;ServerQueueEvent&gt;
+        -m_network : core::TcpServer
+    }
+    class C_0018415306556426861577["Server::Implementation::State"]
+    class C_0018415306556426861577 {
+        <<enumeration>>
+        Created
+        Running
+        Stopped
+    }
+    class C_0007199856215426504406["Overloaded&lt;Ts...&gt;"]
+    class C_0007199856215426504406 {
+    }
+    C_0001832955878586883525 o-- C_0000437694304719834596 : +sessionId
+    C_0001832955878586883525 o-- C_0018356797043729314221 : +seat
+    C_0016964839737736192500 ..> C_0018356797043729314221 : 
+    C_0016964839737736192500 o-- C_0000437694304719834596 : -m_sessions
+    C_0016964839737736192500 o-- C_0001832955878586883525 : -m_sessions
+    C_0016964839737736192500 o-- C_0000437694304719834596 : -m_connectionToSession
+    C_0011828924311221097672 o-- C_0000437694304719834596 : +sessionId
+    C_0011828924311221097672 o-- C_0018356797043729314221 : +seat
+    C_0007756558548087859259 o-- C_0011404483064928997081 : +reason
+    C_0017345902171725357953 ..> C_0015307463147033270474 : 
+    C_0006816987119393203720 ..> C_0017345902171725357953 : 
+    C_0006816987119393203720 ..> C_0006443358219293390506 : 
+    C_0006816987119393203720 ..> C_0018029178796523458242 : 
+    C_0006816987119393203720 ..> C_0003419647291115646171 : 
+    C_0006816987119393203720 ..> C_0012187269893810337903 : 
+    C_0006816987119393203720 ..> C_0016372534437970699842 : 
+    C_0006816987119393203720 ..> C_0000437694304719834596 : 
+    C_0006816987119393203720 ()-- C_0009467568223383401427 : 
+    C_0009467568223383401427 ..> C_0006443358219293390506 : 
+    C_0009467568223383401427 ..> C_0018029178796523458242 : 
+    C_0009467568223383401427 ..> C_0003419647291115646171 : 
+    C_0009467568223383401427 ..> C_0012187269893810337903 : 
+    C_0009467568223383401427 ..> C_0016372534437970699842 : 
+    C_0009467568223383401427 ..> C_0011828924311221097672 : 
+    C_0009467568223383401427 ..> C_0007756558548087859259 : 
+    C_0009467568223383401427 ..> C_0001666337910071999307 : 
+    C_0009467568223383401427 ..> C_0007001623326156235792 : 
+    C_0009467568223383401427 ..> C_0006221724293976486616 : 
+    C_0009467568223383401427 ..> C_0001131140851881332838 : 
+    C_0009467568223383401427 --> C_0017345902171725357953 : -m_handler
+    C_0009467568223383401427 o-- C_0000437694304719834596 : -m_sessionId
+    C_0009467568223383401427 o-- C_0015307463147033270474 : -m_closeReason
+    C_0004895142906822731047 ..> C_0009261872578356610013 : 
+    C_0004895142906822731047 ..> C_0018356797043729314221 : 
+    C_0004895142906822731047 ..> C_0000437694304719834596 : 
+    C_0004895142906822731047 ..> C_0011828924311221097672 : 
+    C_0004895142906822731047 ..> C_0007756558548087859259 : 
+    C_0004895142906822731047 ..> C_0001666337910071999307 : 
+    C_0004895142906822731047 ..> C_0007001623326156235792 : 
+    C_0004895142906822731047 ..> C_0006221724293976486616 : 
+    C_0004895142906822731047 ..> C_0001131140851881332838 : 
+    C_0000176654610331630534 o-- C_0000437694304719834596 : +sessionId
+    C_0005478931881512274245 ..|> C_0002433042762151035498 : 
+    C_0004895142906822731047 ()-- C_0010737755020044345507 : 
+    C_0010737755020044345507 ..> C_0000437694304719834596 : 
+    C_0010737755020044345507 ..> C_0011828924311221097672 : 
+    C_0010737755020044345507 ..> C_0007756558548087859259 : 
+    C_0010737755020044345507 ..> C_0001666337910071999307 : 
+    C_0010737755020044345507 ..> C_0007001623326156235792 : 
+    C_0010737755020044345507 ..> C_0006221724293976486616 : 
+    C_0010737755020044345507 ..> C_0001131140851881332838 : 
+    C_0010737755020044345507 ..> C_0011346086959541240144 : 
+    C_0010737755020044345507 ..> C_0018071854651367589128 : 
+    C_0010737755020044345507 ..> C_0010253010104716559017 : 
+    C_0010737755020044345507 ..> C_0000176654610331630534 : 
+    C_0010737755020044345507 ..> C_0001099375501953179385 : 
+    C_0010737755020044345507 ..> C_0004337398215800705346 : 
+    C_0010737755020044345507 ..> C_0006443358219293390506 : 
+    C_0010737755020044345507 o-- C_0018415306556426861577 : -m_state
+    C_0010737755020044345507 o-- C_0016964839737736192500 : -m_sessionManager
+    C_0010737755020044345507 --> C_0009261872578356610013 : -m_handler
+    C_0010737755020044345507 o-- C_0018356797043729314221 : -m_firstSeat
+    C_0010737755020044345507 o-- C_0005478931881512274245 : -m_eventQueue
+    C_0010737755020044345507 ()-- C_0018415306556426861577 : 
+    C_0006816987119393203720 *-- C_0009467568223383401427 : -m_pimpl
+    C_0004895142906822731047 *-- C_0010737755020044345507 : -m_pimpl
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

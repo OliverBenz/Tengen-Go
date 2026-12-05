@@ -42,6 +42,7 @@ ctest -R game.core.unit --gtest_filter="BoardTest.InitSize"
 | `format.sh`         | clang-format all C++ tracked files. Use `--check` for CI. |
 | `format.sh --check` | Dry-run; exits 1 on unformatted files.                    |
 | `tidy.sh [path]`    | Runs clang-tidy over `src/` and `tests/`. Defaults to `Linux64-Debug` build dir. Set `BUILD_DIR=presets/...`. Accepts `--strict` for CI (warnings-as-errors). Internally strips `-mno-direct-extern-access` from compile_commands.json before running — do not try to replicate this manually. |
+| `gen_diagrams.sh [project]` | Regenerates clang-uml class diagrams for every project with a `.clang-uml` (e.g. `src/game/core`) into `<project>/docs/diagrams`, as Mermaid source and an SVG rendering (mermaid-cli, via `npx` if `mmdc` is missing) for the README. Same `BUILD_DIR` handling as `tidy.sh`. |
 
 ## Dependencies (`lib/`)
 

@@ -63,6 +63,11 @@ if(TENGEN_BUILD_TESTS)
 endif()
 
 
+# ----- Documentation -----
+
+add_subdirectory("${CMAKE_CURRENT_LIST_DIR}/docs") # Target docs, if Doxygen is installed.
+
+
 # ----- Installation -----
 
 # Licenses, laid out as NOTICES.md describes

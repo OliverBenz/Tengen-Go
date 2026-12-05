@@ -1,0 +1,20 @@
+# clang-uml config (https://github.com/bkryza/clang-uml). Regenerate with scripts/gen_diagrams.sh.
+# Paths are relative to this directory.
+compilation_database_dir: ../../../build/Linux64-Debug
+output_directory: docs/diagrams
+diagrams:
+  vision_gui:
+    type: class
+    title: vision/gui
+    glob:
+      - src/*.cpp
+    using_namespace: tengen::vision::gui
+    include:
+      paths:
+        - .
+    exclude:
+      namespaces: [std]
+      elements:
+        - r: '::Q[A-Z].*'
+    generate_method_arguments: abbreviated
+    member_order: as_is

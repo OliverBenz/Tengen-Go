@@ -1,0 +1,293 @@
+---
+title: game/runtime
+---
+classDiagram
+    class C_0010320593122709645221["AppSignal"]
+    class C_0010320593122709645221 {
+        <<enumeration>>
+        AS_None
+        AS_BoardChange
+        AS_PlayerChange
+        AS_StateChange
+        AS_StonePlaced
+        AS_ConnectionChange
+        AS_NewChat
+    }
+    class C_0009449884943925867920["IAppSignalListener"]
+    class C_0009449884943925867920 {
+        <<abstract>>
+        +~IAppSignalListener() [default,constexpr] void
+        +onAppEvent(AppSignalMas...) void*
+    }
+    class C_0007857004093454662421["IAppSignalSource"]
+    class C_0007857004093454662421 {
+        <<abstract>>
+        +~IAppSignalSource() [default,constexpr] void
+        +subscribe(app::IAppSig...) void*
+        +unsubscribe(app::IAppSig...) void*
+    }
+    class C_0014895591821207689022["IChatSession"]
+    class C_0014895591821207689022 {
+        <<abstract>>
+        +~IChatSession() [default,constexpr] void
+        +chat(const std::s...) void*
+        +getChatSince(unsigned int...) [const] std::vector&lt;ChatMessage&gt;*
+    }
+    class C_0017820851708518963575["IGameSession"]
+    class C_0017820851708518963575 {
+        <<abstract>>
+        +~IGameSession() [default,constexpr] void
+        +status() [const] GameStatus*
+        +board() [const] Board*
+        +currentPlayer() [const] Player*
+        +localPlayer() [const] std::optional&lt;Player&gt;*
+        +tryPlace(unsigned int...) void*
+        +tryPass() void*
+        +tryResign() void*
+        +shutdown() void*
+    }
+    class C_0014572226348074880926["ConnectionPhase"]
+    class C_0014572226348074880926 {
+        <<enumeration>>
+        Idle
+        Connecting
+        Connected
+    }
+    class C_0000820555436404942091["ConnectionState"]
+    class C_0000820555436404942091 {
+        +phase : ConnectionPhase
+        +localPlayer : std::optional&lt;Player&gt;
+        +endReason : std::optional&lt;network::DisconnectReason&gt;
+    }
+    class C_0008835152911986354853["INetworkSession"]
+    class C_0008835152911986354853 {
+        <<abstract>>
+        +~INetworkSession() [default,constexpr] void
+        +connection() [const] ConnectionState*
+    }
+    class C_0001212780349233219805["SessionManager"]
+    class C_0001212780349233219805 {
+        +SessionManager() void
+        +~SessionManager() void
+        +startOpen(const GameCo...) void
+        +startBot(const GameCo...) void
+        +startNetwork() void
+        +shutdown() void
+        +connect(const std::s...) void
+        +host(const GameCo...) bool
+        +game() IGameSession *
+        +chat() IChatSession *
+        +network() INetworkSession *
+        -m_session : std::unique_ptr&lt;Session&gt;
+    }
+    class C_0010257184521771625290["EventHub"]
+    class C_0010257184521771625290 {
+        +subscribe(IAppSignalLi...) void
+        +unsubscribe(IAppSignalLi...) void
+        +signal(AppSignalMas...) void
+        -m_listenerMutex : std::mutex
+        -m_signalListeners : std::vector&lt;SignalListenerEntry&gt;
+    }
+    class C_0010247878491235584929["EventHub::SignalListenerEntry"]
+    class C_0010247878491235584929 {
+        +listener : IAppSignalListener *
+        +signalMask : AppSignalMask
+    }
+    class C_0011411472187554841882["SessionGameInfo"]
+    class C_0011411472187554841882 {
+        +SessionGameInfo() [default] void
+        +reset(const GameCo...) void
+        +update(const GameCo...) bool
+        +update(const GameDe...) bool
+        +update(const GameRe...) bool
+        +getConfig() [const] const GameConfig &
+        +getBoard() [const] const Board &
+        +getStatus() [const] GameStatus
+        +getPlayer() [const] Player
+        +getResult() [const] std::optional&lt;GameResult&gt;
+        -isDeltaApplicable(const GameDe...) [const] bool
+        -m_config : GameConfig
+        -m_result : std::optional&lt;GameResult&gt;
+        -m_status : GameStatus
+        -m_moveId : unsigned int
+        -m_player : Player
+        -m_board : Board
+    }
+    class C_0010155816422365123698["BotSession"]
+    class C_0010155816422365123698 {
+        +BotSession(const GameCo...) void
+        +~BotSession() void
+        +status() [const] GameStatus
+        +board() [const] Board
+        +currentPlayer() [const] Player
+        +localPlayer() [const] std::optional&lt;Player&gt;
+        +tryPlace(unsigned int...) void
+        +tryPass() void
+        +tryResign() void
+        +shutdown() void
+        +subscribe(app::IAppSig...) void
+        +unsubscribe(app::IAppSig...) void
+        +onGameStart(const GameCo...) void
+        +onGameDelta(const GameDe...) void
+        +onGameEnd(const GameRe...) void
+        +onEngineReady() void
+        +onMoveGenerated(const engine...) void
+        +onEngineFailed() void
+        -relayPlayerMove(const GameDe...) void
+        -requestBotMove() void
+        -endSession(const std::s...) void
+        -m_game : Game
+        -m_gameInfo : SessionGameInfo
+        -m_eventHub : EventHub
+        -m_status : std::atomic&lt;Status&gt;
+        -m_engine : std::unique_ptr&lt;engine::GtpEngine&gt;
+        -m_botColour : Player
+        -m_gameThread : std::thread
+        -m_stateMutex : std::mutex
+    }
+    class C_0004256768373072273752["BotSession::Status"]
+    class C_0004256768373072273752 {
+        <<enumeration>>
+        Idle
+        BotMove
+        Thinking
+        PlayerMove
+        Finished
+    }
+    class C_0009922336698632297025["SessionChatInfo"]
+    class C_0009922336698632297025 {
+        +reset() void
+        +update(const ChatMe...) bool
+        +getSince(unsigned int...) [const] std::vector&lt;ChatMessage&gt;
+        -m_expectedMessageId : unsigned int
+        -m_history : std::vector&lt;ChatMessage&gt;
+        -m_pending : std::unordered_map&lt;unsigned int,ChatMessage&gt;
+    }
+    class C_0005682856022153391927["SessionNetworkInfo"]
+    class C_0005682856022153391927 {
+        +setConnecting() void
+        +setConnected(std::optiona...) void
+        +setIdle(network::Dis...) void
+        +state() [const] const ConnectionState &
+        -m_state : ConnectionState
+    }
+    class C_0002552541785778912377["NetworkSession"]
+    class C_0002552541785778912377 {
+        +NetworkSession() void
+        +~NetworkSession() void
+        +connect(const std::s...) void
+        +host(const GameCo...) bool
+        +disconnect() void
+        +subscribe(IAppSignalLi...) void
+        +unsubscribe(IAppSignalLi...) void
+        +status() [const] GameStatus
+        +board() [const] Board
+        +currentPlayer() [const] Player
+        +localPlayer() [const] std::optional&lt;Player&gt;
+        +tryPlace(unsigned int...) void
+        +tryResign() void
+        +tryPass() void
+        +shutdown() void
+        +chat(const std::s...) void
+        +getChatSince(unsigned int...) [const] std::vector&lt;ChatMessage&gt;
+        +connection() [const] ConnectionState
+        -onConnecting() void
+        -onWelcome(std::optiona...) void
+        -onGameStart(const GameCo...) void
+        -onGameDelta(const GameDe...) void
+        -onGameEnd(const GameRe...) void
+        -onChatMessage(const ChatMe...) void
+        -onDisconnected(network::Dis...) void
+        -stopLocalServer() void
+        -resetState(GameStatus s...) void
+        -m_eventHub : EventHub
+        -m_gameInfo : SessionGameInfo
+        -m_chatInfo : SessionChatInfo
+        -m_networkInfo : SessionNetworkInfo
+        -m_localServer : std::unique_ptr&lt;GameServer&gt;
+        -m_serverStopper : std::thread
+        -m_stateMutex : std::mutex
+        -m_network : network::Client
+    }
+    class C_0009104844978480922811["OpenSession"]
+    class C_0009104844978480922811 {
+        +OpenSession(const GameCo...) void
+        +~OpenSession() void
+        +status() [const] GameStatus
+        +board() [const] Board
+        +currentPlayer() [const] Player
+        +localPlayer() [const] std::optional&lt;Player&gt;
+        +tryPlace(unsigned int...) void
+        +tryPass() void
+        +tryResign() void
+        +shutdown() void
+        +subscribe(app::IAppSig...) void
+        +unsubscribe(app::IAppSig...) void
+        +onGameStart(const GameCo...) void
+        +onGameDelta(const GameDe...) void
+        +onGameEnd(const GameRe...) void
+        -m_game : Game
+        -m_gameInfo : SessionGameInfo
+        -m_eventHub : EventHub
+        -m_gameThread : std::thread
+        -m_stateMutex : std::mutex
+    }
+    class C_0009504775986707498635["GameServer"]
+    class C_0009504775986707498635 {
+        +GameServer(const GameCo...) void
+        +~GameServer() void
+        +start() bool
+        +stop() void
+        +onPlayerJoined(Player player) void
+        +onPlayerLeft(Player player) void
+        +onPlace(Player playe...) void
+        +onPass(Player player) void
+        +onResign(Player player) void
+        +onChat(Player playe...) void
+        +onGameStart(const GameCo...) void
+        +onGameDelta(const GameDe...) void
+        +onGameEnd(const GameRe...) void
+        -m_game : Game
+        -m_gameThread : std::thread
+        -m_seated : std::unordered_set&lt;Player&gt;
+        -m_chatHistory : std::vector&lt;ChatMessage&gt;
+        -m_server : network::Server
+    }
+    C_0007857004093454662421 ..> C_0009449884943925867920 : 
+    C_0007857004093454662421 <|-- C_0014895591821207689022 : 
+    C_0007857004093454662421 <|-- C_0017820851708518963575 : 
+    C_0000820555436404942091 o-- C_0014572226348074880926 : +phase
+    C_0008835152911986354853 ..> C_0000820555436404942091 : 
+    C_0007857004093454662421 <|-- C_0008835152911986354853 : 
+    C_0001212780349233219805 ..> C_0017820851708518963575 : 
+    C_0001212780349233219805 ..> C_0014895591821207689022 : 
+    C_0001212780349233219805 ..> C_0008835152911986354853 : 
+    C_0001212780349233219805 o-- C_0009104844978480922811 : -m_session
+    C_0001212780349233219805 o-- C_0010155816422365123698 : -m_session
+    C_0001212780349233219805 o-- C_0002552541785778912377 : -m_session
+    C_0010257184521771625290 ..> C_0009449884943925867920 : 
+    C_0010257184521771625290 ()-- C_0010247878491235584929 : 
+    C_0010247878491235584929 --> C_0009449884943925867920 : +listener
+    C_0010155816422365123698 ..> C_0009449884943925867920 : 
+    C_0010155816422365123698 o-- C_0011411472187554841882 : -m_gameInfo
+    C_0010155816422365123698 o-- C_0010257184521771625290 : -m_eventHub
+    C_0017820851708518963575 <|-- C_0010155816422365123698 : 
+    C_0010155816422365123698 ()-- C_0004256768373072273752 : 
+    C_0005682856022153391927 o-- C_0000820555436404942091 : -m_state
+    C_0002552541785778912377 ..> C_0009449884943925867920 : 
+    C_0002552541785778912377 ..> C_0000820555436404942091 : 
+    C_0002552541785778912377 o-- C_0010257184521771625290 : -m_eventHub
+    C_0002552541785778912377 o-- C_0011411472187554841882 : -m_gameInfo
+    C_0002552541785778912377 o-- C_0009922336698632297025 : -m_chatInfo
+    C_0002552541785778912377 o-- C_0005682856022153391927 : -m_networkInfo
+    C_0002552541785778912377 o-- C_0009504775986707498635 : -m_localServer
+    C_0017820851708518963575 <|-- C_0002552541785778912377 : 
+    C_0014895591821207689022 <|-- C_0002552541785778912377 : 
+    C_0008835152911986354853 <|-- C_0002552541785778912377 : 
+    C_0009104844978480922811 ..> C_0009449884943925867920 : 
+    C_0009104844978480922811 o-- C_0011411472187554841882 : -m_gameInfo
+    C_0009104844978480922811 o-- C_0010257184521771625290 : -m_eventHub
+    C_0017820851708518963575 <|-- C_0009104844978480922811 : 
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

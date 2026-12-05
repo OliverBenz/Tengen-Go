@@ -1,0 +1,283 @@
+---
+title: game/gui
+---
+classDiagram
+    class C_0015873114190646029154["ChatWidget"]
+    class C_0015873114190646029154 {
+        +ChatWidget(QWidget * pa...) void
+        +~ChatWidget() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +appendMessage(const std::s...) void
+        +chatEvent(const std::s...) void
+        -onSendClicked() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_chatList : QListWidget *
+        -m_chatInput : QLineEdit *
+        -m_chatSend : QPushButton *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0015309975290750632794["BoardTexture"]
+    class C_0015309975290750632794 {
+        <<enumeration>>
+        Plain
+        HoneyWood
+        LightWood
+        Afromosia
+        GreyWood
+        Anime
+    }
+    class C_0006586543737917086166["StoneTexture"]
+    class C_0006586543737917086166 {
+        <<enumeration>>
+        Anime
+    }
+    class C_0007342858143778401505["StoneSound"]
+    class C_0007342858143778401505 {
+        <<enumeration>>
+        One
+        Two
+    }
+    class C_0005374975162984412373["Style"]
+    class C_0005374975162984412373 {
+        +operator==(const Style &) [default,const,constexpr] bool
+        +boardTexture : BoardTexture
+        +showCoordinates : bool
+        +stoneTexture : StoneTexture
+        +stoneSound : StoneSound
+    }
+    class C_0005640889379573622918["SoundPlayer"]
+    class C_0005640889379573622918 {
+        +SoundPlayer() void
+        +setStoneSound(StoneSound s...) void
+        +playStonePlace() void
+        -m_stoneSound : StoneSound
+        -m_stonePlace : QSoundEffect
+    }
+    class C_0006889170385673596009["TextureFile"]
+    class C_0006889170385673596009 {
+        +texture : BoardTexture
+        +key : const char *
+        +name : const char *
+        +file : const char *
+    }
+    class C_0006607985193961349905["StoneTextureFile"]
+    class C_0006607985193961349905 {
+        +texture : StoneTexture
+        +key : const char *
+        +name : const char *
+        +black : const char *
+        +white : const char *
+    }
+    class C_0008963251272922515665["SoundFile"]
+    class C_0008963251272922515665 {
+        +sound : StoneSound
+        +key : const char *
+        +name : const char *
+        +file : const char *
+    }
+    class C_0005219939917182475364["PlayerCard"]
+    class C_0005219939917182475364 {
+        +PlayerCard(const Style ...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +setPlayer(Player colou...) void
+        +colour() [const] Player
+        +setActive(bool active) void
+        +applyStyle(const Style ...) void
+        -updateStyle() void
+        -updateStoneIcon() void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_stone : QLabel *
+        -m_name : QLabel *
+        -m_colour : Player
+        -m_stoneTexture : StoneTexture
+        -m_active : bool
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0006983848588804624250["BoardRenderer"]
+    class C_0006983848588804624250 {
+        +BoardRenderer(unsigned int...) void
+        +nodes() [const] unsigned int
+        +boardSizePx() [const] unsigned int
+        +isReady() [const] bool
+        +setNodes(unsigned int...) void
+        +setBoardSizePx(unsigned int...) void
+        +setDevicePixelRatio(qreal ratio) void
+        +setBackgroundTexture(BoardTexture...) void
+        +setShowCoordinates(bool show) void
+        +setStoneTexture(StoneTexture...) void
+        +draw(QPainter & p...) [const] void
+        +stoneRect(Coord coord) [const] QRect
+        +pixelToCoord(int pX, int ...) [const] bool
+        -updateLayout() void
+        -updateMetrics(unsigned int...) void
+        -updateStoneTextures() void
+        -updateBackgroundTexture() void
+        -drawBackground(QPainter & p...) [const] void
+        -drawCoordinates(QPainter & p...) [const] void
+        -drawStarPoints(QPainter & p...) [const] void
+        -drawStones(QPainter & p...) [const] void
+        -drawStone(QPainter & p...) [const] void
+        -pixelToCoord(int px, unsi...) [const] bool
+        -m_nodes : unsigned int
+        -m_boardSizePxRequested : unsigned int
+        -m_boardSize : unsigned int
+        -m_stoneSize : unsigned int
+        -m_drawStepPx : unsigned int
+        -m_border : unsigned int
+        -m_coordStart : unsigned int
+        -m_coordEnd : unsigned int
+        -m_devicePixelRatio : qreal
+        -m_textureBlack : QImage
+        -m_textureWhite : QImage
+        -m_scaledBlack : QImage
+        -m_scaledWhite : QImage
+        -m_textureBackground : QImage
+        -m_scaledBackground : QImage
+        -m_showCoordinates : bool
+        -m_ready : bool
+    }
+    class C_0017529412054312895872["BoardRenderer::Ghost"]
+    class C_0017529412054312895872 {
+        +coord : Coord
+        +colour : Board::Stone
+        +draw : bool
+    }
+    class C_0014590872827891073565["BoardWidgetEvent"]
+    class C_0014590872827891073565 {
+        +place(const Coord c) BoardWidgetEvent$
+        +pass() BoardWidgetEvent$
+        +resign() BoardWidgetEvent$
+        +type : Type
+        +coord : Coord
+    }
+    class C_0012824630555630183047["BoardWidgetEvent::Type"]
+    class C_0012824630555630183047 {
+        <<enumeration>>
+        Place
+        Pass
+        Resign
+    }
+    class C_0015355222076590805916["BoardWidget"]
+    class C_0015355222076590805916 {
+        +BoardWidget(const Style ...) void
+        +~BoardWidget() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +board() [const] const Board &
+        +setBoard(const Board ...) void
+        +setGhostColour(Player player) void
+        +setKeyboardShortcutsEnabled(bool enabled) void
+        +playStonePlaceSound() void
+        +boardEvent(const BoardW...) void
+        +applyStyle(const Style ...) void
+        #resizeEvent(QResizeEvent...) void
+        #paintEvent(QPaintEvent ...) void
+        #mouseMoveEvent(QMouseEvent ...) void
+        #mouseReleaseEvent(QMouseEvent ...) void
+        #keyReleaseEvent(QKeyEvent * ...) void
+        -handleClick(const QPoint...) void
+        -stoneRect(Coord coord) [const] QRect
+        -renderBoard() void
+        -drawShadow(QPainter & p...) [const] void
+        -boardPixelSize() [const] unsigned int
+        -boardOffset() [const] QPoint
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_board : Board
+        -m_ghostColour : Board::Stone
+        -m_boardRenderer : std::unique_ptr&lt;BoardRenderer&gt;
+        -m_soundPlayer : SoundPlayer
+        -m_appliedStyle : std::optional&lt;Style&gt;
+        -m_ghostStone : Coord
+        -m_ghostStoneDraw : bool
+        +staticMetaObject : const QMetaObject
+        +BOARD_MARGIN : const int
+    }
+    class C_0008697067922505149590["GameWidget"]
+    class C_0008697067922505149590 {
+        +GameWidget(const Style ...) void
+        +~GameWidget() void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +boardWidget() BoardWidget &
+        +chatWidget() ChatWidget &
+        +setPlayers(const QStrin...) void
+        +setCurrentPlayer(std::optiona...) void
+        +setGameStateText(const QStrin...) void
+        +setChatEnabled(bool enabled) void
+        +passEvent() void
+        +resignEvent() void
+        +applyStyle(const Style ...) void
+        #resizeEvent(QResizeEvent...) void
+        -buildNetworkLayout(const Style ...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_sideTabs : QTabWidget *
+        -m_chatWidget : ChatWidget *
+        -m_chatTabIndex : int
+        -m_boardArea : QWidget *
+        -m_header : QWidget *
+        -m_opponentCard : PlayerCard *
+        -m_ownCard : PlayerCard *
+        -m_statusLabel : QLabel *
+        -m_boardWidget : BoardWidget *
+        -m_footer : QWidget *
+        -m_passButton : QPushButton *
+        -m_resignButton : QPushButton *
+        +staticMetaObject : const QMetaObject
+    }
+    class C_0003483817538447430450["StyleStore"]
+    class C_0003483817538447430450 {
+        +StyleStore(Style style ...) void
+        +metaObject() [const] const QMetaObject *
+        +qt_metacast(const char *) void *
+        +qt_metacall(QMetaObject:...) int
+        +tr(const char *...) QString$
+        -qt_static_metacall(QObject *, Q...) void$
+        +style() [const] const Style &
+        +setStyle(const Style ...) void
+        +styleChanged(const Style ...) void
+        -qt_create_metaobjectdata<typename>() [constexpr] auto$
+        -m_style : Style
+        +staticMetaObject : const QMetaObject
+    }
+    C_0005374975162984412373 o-- C_0015309975290750632794 : +boardTexture
+    C_0005374975162984412373 o-- C_0006586543737917086166 : +stoneTexture
+    C_0005374975162984412373 o-- C_0007342858143778401505 : +stoneSound
+    C_0005640889379573622918 o-- C_0007342858143778401505 : -m_stoneSound
+    C_0006889170385673596009 o-- C_0015309975290750632794 : +texture
+    C_0006607985193961349905 o-- C_0006586543737917086166 : +texture
+    C_0008963251272922515665 o-- C_0007342858143778401505 : +sound
+    C_0005219939917182475364 ..> C_0005374975162984412373 : 
+    C_0005219939917182475364 o-- C_0006586543737917086166 : -m_stoneTexture
+    C_0006983848588804624250 ..> C_0015309975290750632794 : 
+    C_0006983848588804624250 ..> C_0006586543737917086166 : 
+    C_0006983848588804624250 ..> C_0017529412054312895872 : 
+    C_0006983848588804624250 ()-- C_0017529412054312895872 : 
+    C_0014590872827891073565 o-- C_0012824630555630183047 : +type
+    C_0014590872827891073565 ()-- C_0012824630555630183047 : 
+    C_0015355222076590805916 ..> C_0014590872827891073565 : 
+    C_0015355222076590805916 o-- C_0006983848588804624250 : -m_boardRenderer
+    C_0015355222076590805916 o-- C_0005640889379573622918 : -m_soundPlayer
+    C_0015355222076590805916 o-- C_0005374975162984412373 : -m_appliedStyle
+    C_0008697067922505149590 ..> C_0005374975162984412373 : 
+    C_0008697067922505149590 --> C_0015873114190646029154 : -m_chatWidget
+    C_0008697067922505149590 --> C_0005219939917182475364 : -m_opponentCard
+    C_0008697067922505149590 --> C_0005219939917182475364 : -m_ownCard
+    C_0008697067922505149590 --> C_0015355222076590805916 : -m_boardWidget
+    C_0003483817538447430450 o-- C_0005374975162984412373 : -m_style
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

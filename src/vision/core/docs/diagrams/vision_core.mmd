@@ -1,0 +1,96 @@
+---
+title: vision/core
+---
+classDiagram
+    class C_0014702312740545146475["::cv::Point_&lt;float&gt;"]
+    class C_0014702312740545146475 {
+    }
+    class C_0007107178110749300111["DebugStep"]
+    class C_0007107178110749300111 {
+        +name : std::string
+        +image : cv::Mat
+    }
+    class C_0016733758277962962699["DebugStage"]
+    class C_0016733758277962962699 {
+        +name : std::string
+        +images : std::vector&lt;DebugStep&gt;
+    }
+    class C_0007407617007127013343["DebugVisualizer"]
+    class C_0007407617007127013343 {
+        +beginStage(std::string ...) void
+        +add(std::string ...) void
+        +endStage() void
+        +buildMosaic() cv::Mat
+        +setInteractive(bool interac...) void
+        +clear() void
+        -toBgr8U(const cv::Ma...) cv::Mat$
+        -labelTile(const cv::Ma...) cv::Mat$
+        -m_interactive : bool
+        -m_displayTime : unsigned int
+        -m_currentStage : DebugStage
+        -m_hasActiveStage : bool
+        -m_stages : std::vector&lt;DebugStage&gt;
+    }
+    class C_0009724739647100232660["WarpResult"]
+    class C_0009724739647100232660 {
+        +imageB0 : cv::Mat
+        +H0 : cv::Mat
+        +contourCorners : std::array&lt;cv::Point2f,4&gt;
+    }
+    class C_0017686614026623608488["BoardGeometry"]
+    class C_0017686614026623608488 {
+        +H : cv::Mat
+        +intersections : std::vector&lt;cv::Point2f&gt;
+        +spacing : double
+        +boardSize : unsigned int
+    }
+    class C_0016823385480875719719["RectifiedBoard"]
+    class C_0016823385480875719719 {
+        +imageB : cv::Mat
+        +geometry : BoardGeometry
+    }
+    class C_0011984931981412040652["StoneState"]
+    class C_0011984931981412040652 {
+        <<enumeration>>
+        Empty
+        Black
+        White
+    }
+    class C_0015981481864344246985["Classification"]
+    class C_0015981481864344246985 {
+        +state : StoneState
+        +confidence : float
+    }
+    class C_0010836108382496523641["StoneClassifier"]
+    class C_0010836108382496523641 {
+        +StoneClassifier() void
+        +~StoneClassifier() void
+        +StoneClassifier(const StoneC...) void
+        +operator=(const StoneC...) StoneClassifier &
+        +classify(const std::v...) std::vector&lt;Classification&gt;
+        -m_impl : std::unique_ptr&lt;Impl&gt;
+        +PATCH_SIZE : const int
+    }
+    class C_0006972018735155380118["StoneResult"]
+    class C_0006972018735155380118 {
+        +success : bool
+        +stones : std::vector&lt;StoneState&gt;
+        +confidence : std::vector&lt;float&gt;
+    }
+    class C_0000058457930834510632["StoneClassifier::Impl"]
+    class C_0000058457930834510632 {
+        +net : cv::dnn::Net
+    }
+    C_0016733758277962962699 o-- C_0007107178110749300111 : +images
+    C_0007407617007127013343 o-- C_0016733758277962962699 : -m_currentStage
+    C_0007407617007127013343 o-- C_0016733758277962962699 : -m_stages
+    C_0009724739647100232660 o-- C_0014702312740545146475 : +contourCorners
+    C_0017686614026623608488 o-- C_0014702312740545146475 : +intersections
+    C_0016823385480875719719 o-- C_0017686614026623608488 : +geometry
+    C_0015981481864344246985 o-- C_0011984931981412040652 : +state
+    C_0010836108382496523641 ..> C_0015981481864344246985 : 
+    C_0006972018735155380118 o-- C_0011984931981412040652 : +stones
+    C_0010836108382496523641 ()-- C_0000058457930834510632 : 
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8
