@@ -1,4 +1,5 @@
-#include "vision/gui/manualSetupPresenter.hpp"
+#include "manualSetupPresenter.hpp"
+
 #include "vision/gui/manualSetupView.hpp"
 
 #include <QApplication>

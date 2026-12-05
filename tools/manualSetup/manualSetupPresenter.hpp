@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vision/manualSetup.hpp"
+#include "manualSetup.hpp"
 
 #include <QImage>
 #include <QObject>
