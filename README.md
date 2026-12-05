@@ -10,6 +10,12 @@ Tengen is a modular C++ system that combines:
 - Computer vision that detects moves on a real board
 - Robotic arm control that places stones on a real board
 
+<p align="center">
+  <img src="./docs/img/Preview.jpg" alt="Photo of a real Go board, the same photo with the detected grid and stones drawn in, and the Tengen client showing the detected position" width="800">
+  <br>
+  <em>Camera photo, detected grid and stones, the position in the client.</em>
+</p>
+
 The whole project is still very much work in progress. The current focus is the image detection and a robotic arm that mirrors the opponent's move on the physical board.
 It is kept modular, so you can take whatever parts are useful to you.
 
