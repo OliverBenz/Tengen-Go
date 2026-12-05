@@ -33,7 +33,7 @@ CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSo
 	connect(&m_view, &CameraPreviewView::refreshRequested, this, &CameraPreviewPresenter::refreshDevices);
 	connect(&m_view, &CameraPreviewView::cornerPicked, this, &CameraPreviewPresenter::pickCorner);
 	connect(&m_view, &CameraPreviewView::redoRequested, this, &CameraPreviewPresenter::redo);
-	connect(&m_view, &CameraPreviewView::closed, &m_camera, &CameraSource::stop);
+	connect(&m_view, &CameraPreviewView::closed, this, &CameraPreviewPresenter::onClosed);
 
 	connect(&m_camera, &CameraSource::frameReady, this, &CameraPreviewPresenter::onFrame);
 	connect(&m_camera, &CameraSource::failed, this, &CameraPreviewPresenter::onFailed);
@@ -50,7 +50,6 @@ void CameraPreviewPresenter::open() {
 		m_settings.setValue(CAMERA_ALLOWED, true);
 	}
 	if (!m_view.isVisible()) {
-		m_frame  = {}; // From the last time.
 		m_failed = false;
 		redo();
 		m_camera.start();
@@ -110,6 +109,12 @@ void CameraPreviewPresenter::showProgress() {
 	} else {
 		m_view.showStatus(tr("Board selected. Redo to pick other corners."));
 	}
+}
+
+void CameraPreviewPresenter::onClosed() {
+	m_camera.stop();
+	m_frame = {};
+	m_view.showImage({}); // Nothing of the camera stays, see docs/Privacy.md.
 }
 
 void CameraPreviewPresenter::onFailed(const QString& reason) {

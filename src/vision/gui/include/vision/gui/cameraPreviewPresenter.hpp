@@ -33,6 +33,7 @@ private:
 	void redo();         //!< Drop the corners and go back to picking.
 	void showProgress(); //!< What to do next.
 
+	void onClosed();
 	void onFailed(const QString& reason);
 	void onFrame(const QImage& frame);
 	void onWarped();
