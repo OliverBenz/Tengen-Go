@@ -121,7 +121,10 @@ void CameraPreviewPresenter::showProgress() {
 
 void CameraPreviewPresenter::onClosed() {
 	m_camera.stop();
-	m_frame = {};
+	m_frame  = {};
+	m_picked = 0;           // A warp still running is ignored when it finishes.
+	m_warped.setFuture({}); // Drops the last warped board.
+	m_warping = false;
 	m_view.showImage({}); // Nothing of the camera stays, see docs/Privacy.md.
 }
 
