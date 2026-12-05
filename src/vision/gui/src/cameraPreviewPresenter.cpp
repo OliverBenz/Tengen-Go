@@ -3,6 +3,7 @@
 #include "vision/gui/cameraPreviewView.hpp"
 #include "vision/gui/cameraSource.hpp"
 
+#include <QLineF>
 #include <QSettings>
 #include <QtConcurrentRun>
 
@@ -11,6 +12,8 @@
 namespace tengen::vision::gui {
 
 constexpr char CAMERA_ALLOWED[] = "camera/allowed";
+
+static constexpr double STONE_RADIUS = 0.45; //!< Of the line spacing: the outline stays on the stone.
 
 static Image toImage(const QImage& image) {
 	const QImage rgb = image.convertToFormat(QImage::Format_RGB888);
@@ -42,6 +45,23 @@ static QList<QPolygonF> gridLines(const Grid& grid) {
 		}
 	}
 	return lines;
+}
+
+//! A circle around each stone of the colour.
+static QList<QRectF> stoneOutlines(const Grid& grid, const Board::Stone colour) {
+	const QLineF firstRow(toQPointF(grid.intersections.front()), toQPointF(grid.intersections[grid.size - 1]));
+	const double radius = STONE_RADIUS * firstRow.length() / (grid.size - 1);
+
+	QList<QRectF> outlines;
+	for (unsigned y = 0; y < grid.size; ++y) {
+		for (unsigned x = 0; x < grid.size; ++x) {
+			if (grid.stones.get({.x = x, .y = y}) == colour) {
+				const QPointF centre = toQPointF(grid.intersections[std::size_t{y} * grid.size + x]);
+				outlines.append(QRectF(centre - QPointF(radius, radius), centre + QPointF(radius, radius)));
+			}
+		}
+	}
+	return outlines;
 }
 
 CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera, BoardReader& reader, QSettings& settings)
@@ -171,10 +191,12 @@ void CameraPreviewPresenter::onFrame(const QImage& frame) {
 		m_reading = true;
 		m_snapshot.setFuture(QtConcurrent::run([&reader = m_reader, frame, corners = m_corners] {
 			const Reading reading = reader.read(toImage(frame), corners);
-			Snapshot snapshot{.board = toQImage(reading.board), .grid = {}, .size = 0};
+			Snapshot snapshot{.board = toQImage(reading.board), .grid = {}, .blackStones = {}, .whiteStones = {}, .size = 0};
 			if (reading.grid) {
-				snapshot.grid = gridLines(*reading.grid);
-				snapshot.size = reading.grid->size;
+				snapshot.grid        = gridLines(*reading.grid);
+				snapshot.blackStones = stoneOutlines(*reading.grid, Board::Stone::Black);
+				snapshot.whiteStones = stoneOutlines(*reading.grid, Board::Stone::White);
+				snapshot.size        = reading.grid->size;
 			}
 			return snapshot;
 		}));
@@ -193,7 +215,7 @@ void CameraPreviewPresenter::onRead() {
 		m_view.showStatus(tr("These corners span no board. Pick them again."));
 		return;
 	}
-	m_view.showImage(snapshot.board, snapshot.grid);
+	m_view.showImage(snapshot.board, snapshot.grid, snapshot.blackStones, snapshot.whiteStones);
 	// Else the status still says it is looking.
 	if (snapshot.size > 0) {
 		m_view.showStatus(tr("Found a %1x%1 grid. Redo to pick other corners.").arg(snapshot.size));

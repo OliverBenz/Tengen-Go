@@ -11,7 +11,7 @@
 
 namespace tengen::vision::gui {
 
-//! Shows an image scaled to fit, with lines and markers on top. Reports clicks in image coordinates.
+//! Shows an image scaled to fit, with lines, stone outlines and markers on top. Reports clicks in image coordinates.
 class ImageView final : public QWidget {
 	Q_OBJECT
 
@@ -19,8 +19,9 @@ public:
 	explicit ImageView(QWidget* parent = nullptr);
 
 	void setImage(const QImage& image);
-	void setLines(const QList<QPolygonF>& lines); //!< In image coordinates.
-	void addMarker(QPointF marker);               //!< In image coordinates.
+	void setLines(const QList<QPolygonF>& lines);                           //!< In image coordinates.
+	void setStones(const QList<QRectF>& black, const QList<QRectF>& white); //!< Their outlines, in image coordinates.
+	void addMarker(QPointF marker);                                         //!< In image coordinates.
 	void clearMarkers();
 
 signals:
@@ -37,6 +38,8 @@ private:
 private:
 	QImage m_image{};
 	QList<QPolygonF> m_lines{};
+	QList<QRectF> m_blackStones{};
+	QList<QRectF> m_whiteStones{};
 	std::vector<QPointF> m_markers{};
 };
 

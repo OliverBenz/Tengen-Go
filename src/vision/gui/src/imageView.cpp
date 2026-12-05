@@ -30,6 +30,12 @@ void ImageView::setLines(const QList<QPolygonF>& lines) {
 	update();
 }
 
+void ImageView::setStones(const QList<QRectF>& black, const QList<QRectF>& white) {
+	m_blackStones = black;
+	m_whiteStones = white;
+	update();
+}
+
 void ImageView::addMarker(const QPointF marker) {
 	m_markers.push_back(marker);
 	update();
@@ -59,6 +65,14 @@ void ImageView::paintEvent(QPaintEvent*) {
 	}
 	for (const QPointF& marker: m_markers) {
 		painter.drawEllipse(toWidget.map(marker), MARKER_RADIUS, MARKER_RADIUS);
+	}
+	painter.setPen(QPen(Qt::red, 2.0));
+	for (const QRectF& stone: m_blackStones) {
+		painter.drawEllipse(toWidget.mapRect(stone));
+	}
+	painter.setPen(QPen(Qt::blue, 2.0));
+	for (const QRectF& stone: m_whiteStones) {
+		painter.drawEllipse(toWidget.mapRect(stone));
 	}
 }
 

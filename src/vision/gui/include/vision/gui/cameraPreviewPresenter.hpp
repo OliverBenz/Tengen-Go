@@ -8,6 +8,7 @@
 #include <QObject>
 #include <QPointF>
 #include <QPolygonF>
+#include <QRectF>
 
 #include <cstddef>
 
@@ -18,7 +19,7 @@ namespace tengen::vision::gui {
 class CameraPreviewView;
 class CameraSource;
 
-//! Lets the user watch a camera and pick the board corners on it. Shows the board once all are picked, with its grid once found.
+//! Lets the user watch a camera and pick the board corners on it. Shows the board once all are picked, with its grid and stones once found.
 class CameraPreviewPresenter : public QObject {
 	Q_OBJECT
 
@@ -44,9 +45,11 @@ private:
 private:
 	//! A reading of the board, ready to show.
 	struct Snapshot {
-		QImage board;          //!< Null if the corners span no board.
-		QList<QPolygonF> grid; //!< Its lines. None until found.
-		unsigned size{0};      //!< Lines per side. 0 until found.
+		QImage board;              //!< Null if the corners span no board.
+		QList<QPolygonF> grid;     //!< Its lines. None until found.
+		QList<QRectF> blackStones; //!< Their outlines.
+		QList<QRectF> whiteStones; //!< Their outlines.
+		unsigned size{0};          //!< Lines per side. 0 until found.
 	};
 
 	CameraPreviewView& m_view;
