@@ -25,6 +25,10 @@ The reflection stays as the camera shows it: a camera that mirrors its image mir
 
 ## Design Choices
 ### Frames in, readings out
-`BoardReader::read()` takes a frame and the picked corners and returns what it reads: the board image and its grid.
+`BoardReader::read()` takes a frame and the picked corners and returns what it reads: the board image, its grid and the stones on it.
 It never opens a camera: whoever has the frames calls it, off the GUI thread if needed.
-It keeps no frame, only the grid found within the corners.
+It keeps no frame, only the grid found within the corners and, per intersection, what it saw lately.
+
+Vision signals are flaky: light flickers, hands pass over the board.
+A stone only shows once it was seen `STABLE_FRAMES` frames in a row.
+Even then, a reading should be seen as "hey, i might have found something" and not as "there is a definite change of state".

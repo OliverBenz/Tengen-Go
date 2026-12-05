@@ -11,6 +11,7 @@ target_link_libraries(${targetName}
     PRIVATE
         tengen::vision::core
         tengen::vision::perception
+        tengen::game::core
         nlohmann_json::nlohmann_json
         GTest::gtest_main
 )
