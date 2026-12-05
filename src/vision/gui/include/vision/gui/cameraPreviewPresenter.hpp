@@ -45,7 +45,7 @@ private:
 
 	BoardCorners m_corners{};        //!< In frame coordinates.
 	std::size_t m_picked{0};         //!< How many of them.
-	QImage m_frame;                  //!< The latest, shown again by Redo.
+	QImage m_frame;                  //!< The latest while picking corners, shown again by Redo. Dropped once the board is selected.
 	QFutureWatcher<QImage> m_warped; //!< The latest board, warped off the GUI thread.
 	bool m_warping{false};           //!< Until onWarped(). The watcher stops running earlier, a new future would drop the result.
 	bool m_failed{false};            //!< The status shows a camera error, until frames come again.
