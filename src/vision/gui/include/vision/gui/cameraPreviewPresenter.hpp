@@ -28,8 +28,10 @@ private:
 	void refreshDevices();
 	void chooseDevice(int index);
 	void pickCorner(QPointF corner);
-	void redo(); //!< Drop the corners and go back to picking.
+	void redo();         //!< Drop the corners and go back to picking.
+	void showProgress(); //!< What to do next.
 
+	void onFailed(const QString& reason);
 	void onFrame(const QImage& frame);
 	void onWarped();
 
@@ -42,6 +44,7 @@ private:
 	QImage m_frame;                  //!< The latest, shown again by Redo.
 	QFutureWatcher<QImage> m_warped; //!< The latest board, warped off the GUI thread.
 	bool m_warping{false};           //!< Until onWarped(). The watcher stops running earlier, a new future would drop the result.
+	bool m_failed{false};            //!< The status shows a camera error, until frames come again.
 };
 
 } // namespace tengen::vision::gui
