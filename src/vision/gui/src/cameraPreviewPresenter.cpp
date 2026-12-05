@@ -79,7 +79,7 @@ void CameraPreviewPresenter::chooseDevice(const int index) {
 }
 
 void CameraPreviewPresenter::pickCorner(const QPointF corner) {
-	if (m_picked == m_corners.size()) {
+	if (m_picked == m_corners.size() || m_frame.isNull()) { // No frame to pick on, e.g. the warped board right after Redo.
 		return;
 	}
 	m_corners[m_picked++] = Point{.x = static_cast<float>(corner.x()), .y = static_cast<float>(corner.y())};
@@ -88,6 +88,7 @@ void CameraPreviewPresenter::pickCorner(const QPointF corner) {
 		m_view.addCorner(corner);
 	} else {
 		m_view.clearCorners(); // They mark the frame, not the warped board.
+		m_frame = {};          // Only the board counts from now on.
 	}
 	showProgress();
 }
@@ -95,8 +96,11 @@ void CameraPreviewPresenter::pickCorner(const QPointF corner) {
 void CameraPreviewPresenter::redo() {
 	m_picked = 0;
 	m_view.clearCorners();
-	m_view.showImage(m_frame); // Not the warped board: no frame to pick corners on.
-	if (!m_failed) {           // Else the error stays: no frames to pick on.
+	// Without a frame what is shown stays until the next one replaces it, no flicker. Clicks wait for it.
+	if (!m_frame.isNull()) {
+		m_view.showImage(m_frame);
+	}
+	if (!m_failed) { // Else the error stays: no frames to pick on.
 		showProgress();
 	}
 }
@@ -125,12 +129,12 @@ void CameraPreviewPresenter::onFailed(const QString& reason) {
 }
 
 void CameraPreviewPresenter::onFrame(const QImage& frame) {
-	m_frame = frame;
 	if (m_failed) { // Running again, e.g. plugged back in.
 		m_failed = false;
 		showProgress();
 	}
 	if (m_picked < m_corners.size()) {
+		m_frame = frame;
 		m_view.showImage(frame);
 	} else if (!m_warping) { // Else skip the frame, the next one is newer.
 		m_warping = true;

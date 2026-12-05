@@ -54,6 +54,9 @@ void CameraSource::select(const int index) {
 	m_capture = std::make_unique<Capture>(); // Also without a camera: the next one plugged in runs.
 	m_capture->session.setVideoSink(&m_capture->sink);
 	connect(&m_capture->sink, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame& frame) {
+		if (!m_camera) { // Unplugged: the frames still queued belong to no camera.
+			return;
+		}
 		// Null when the camera stops or sends a broken frame.
 		if (const QImage image = frame.toImage(); !image.isNull()) {
 			emit frameReady(image);
