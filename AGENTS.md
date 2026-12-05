@@ -86,6 +86,7 @@ Images for tests, training and docs are Git LFS: new image paths must be covered
 
 - **GUI = presenter pattern.** View layer is thin: no state (game, runtime or workflow, e.g. selections or counts) and no decision logic. It shows what the presenter tells it and emits user input as signals. Presenters get collaborators (other views/dialogs, I/O) injected; the composition root is `main`.
 - **No global state; dependency injection preferred.**
+- **Privacy first.** Camera code and anything else that could record the user follows [`docs/Privacy.md`](docs/Privacy.md), always: ask first, no device access until needed, let go when done, keep only the board, never a microphone. A change that breaks a rule doesn't go in; ask the developer instead.
 - **`include/<project>/` for public headers (future); `src/` for private today.** New code should follow this split.
 
 ## Licensing (REUSE)
@@ -116,7 +117,7 @@ Valid with `reuse lint`. **Never remove or change license headers.** When adding
 ## Docs
 
 See `docs/` for deeper guidance beyond what belongs in an agent instruction file:
-[`Compilation.md`](docs/Compilation.md) · [`Core.md`](docs/Core.md) · [`GUI.md`](docs/GUI.md) · [`Networking.md`](docs/Networking.md) · [`Engine.md`](docs/Engine.md) · [`Release.md`](docs/Release.md) · [`stoneClassifier/`](docs/stoneClassifier/) (CNN primer, PDF) · [`patterns/`](docs/patterns/README.md) (non-obvious code patterns, e.g. the variant state machine)
+[`Compilation.md`](docs/Compilation.md) · [`Core.md`](docs/Core.md) · [`GUI.md`](docs/GUI.md) · [`Networking.md`](docs/Networking.md) · [`Engine.md`](docs/Engine.md) · [`Release.md`](docs/Release.md) · [`Privacy.md`](docs/Privacy.md) · [`stoneClassifier/`](docs/stoneClassifier/) (CNN primer, PDF) · [`patterns/`](docs/patterns/README.md) (non-obvious code patterns, e.g. the variant state machine)
 
 ## General rules
 
