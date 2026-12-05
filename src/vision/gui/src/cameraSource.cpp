@@ -34,11 +34,13 @@ QStringList CameraSource::refresh() {
 }
 
 std::optional<int> CameraSource::selected() const {
-	if (!m_camera) { // Not isActive(): a camera that failed to start stays selected, its error tells why.
+	// Not isActive(): a camera that failed to start stays selected, its error tells why.
+	if (!m_camera) {
 		return std::nullopt;
 	}
 	const qsizetype index = m_devices.indexOf(m_camera->cameraDevice());
-	if (index < 0) { // Gone at the last refresh().
+	// Gone at the last refresh().
+	if (index < 0) {
 		return std::nullopt;
 	}
 	return static_cast<int>(index);
@@ -54,7 +56,8 @@ void CameraSource::select(const int index) {
 	m_capture = std::make_unique<Capture>(); // Also without a camera: the next one plugged in runs.
 	m_capture->session.setVideoSink(&m_capture->sink);
 	connect(&m_capture->sink, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame& frame) {
-		if (!m_camera) { // Unplugged: the frames still queued belong to no camera.
+		// Unplugged: the frames still queued belong to no camera.
+		if (!m_camera) {
 			return;
 		}
 		// Null when the camera stops or sends a broken frame.
@@ -80,7 +83,8 @@ int CameraSource::defaultIndex() const {
 void CameraSource::run(const QCameraDevice& device) {
 	m_camera = std::make_unique<QCamera>(device);
 	connect(m_camera.get(), &QCamera::errorOccurred, this, [this](QCamera::Error, const QString& reason) { emit failed(reason); });
-	if (m_camera->error() != QCamera::NoError) { // Raised while constructing, before the connect above. start() reports its own.
+	// Raised while constructing, before the connect above. start() reports its own.
+	if (m_camera->error() != QCamera::NoError) {
 		emit failed(m_camera->errorString());
 	}
 	m_capture->session.setCamera(m_camera.get());
@@ -93,7 +97,8 @@ void CameraSource::onDevicesChanged() {
 		m_camera.reset(); // Linux reports no error, the frames just stop.
 		emit failed(tr("The camera was unplugged."));
 	}
-	if (!m_camera && !m_devices.isEmpty()) { // Only called while started.
+	// Only called while started.
+	if (!m_camera && !m_devices.isEmpty()) {
 		run(m_devices[defaultIndex()]);
 		emit restarted();
 	}

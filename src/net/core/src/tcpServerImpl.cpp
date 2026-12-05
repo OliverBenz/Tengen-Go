@@ -165,7 +165,8 @@ void TcpServer::Implementation::retryAccept() {
 
 ConnectionId TcpServer::Implementation::nextConnectionId() {
 	ConnectionId id{m_nextConnectionId++};
-	if (id == ConnectionId::Empty) { // The counter wrapped around.
+	// The counter wrapped around.
+	if (id == ConnectionId::Empty) {
 		id = ConnectionId{m_nextConnectionId++};
 	}
 	return id;

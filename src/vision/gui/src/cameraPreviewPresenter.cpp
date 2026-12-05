@@ -63,13 +63,15 @@ void CameraPreviewPresenter::open() {
 void CameraPreviewPresenter::refreshDevices() {
 	const QStringList names = m_camera.refresh(); // First: selected() counts in the new list.
 	m_view.showDevices(names, m_camera.selected());
-	if (names.isEmpty() && !m_failed) { // Keeps why the last one went.
+	// Keeps why the last one went.
+	if (names.isEmpty() && !m_failed) {
 		onFailed(tr("No camera connected."));
 	}
 }
 
 void CameraPreviewPresenter::chooseDevice(const int index) {
-	if (!m_failed && m_camera.selected() == index) { // Running already. After an error: try again.
+	// Running already. After an error: try again.
+	if (!m_failed && m_camera.selected() == index) {
 		return;
 	}
 	m_failed = false; // Another camera, its own errors.
@@ -79,7 +81,8 @@ void CameraPreviewPresenter::chooseDevice(const int index) {
 }
 
 void CameraPreviewPresenter::pickCorner(const QPointF corner) {
-	if (m_picked == m_corners.size() || m_frame.isNull()) { // No frame to pick on, e.g. the warped board right after Redo.
+	// No frame to pick on, e.g. the warped board right after Redo.
+	if (m_picked == m_corners.size() || m_frame.isNull()) {
 		return;
 	}
 	m_corners[m_picked++] = Point{.x = static_cast<float>(corner.x()), .y = static_cast<float>(corner.y())};
@@ -100,7 +103,8 @@ void CameraPreviewPresenter::redo() {
 	if (!m_frame.isNull()) {
 		m_view.showImage(m_frame);
 	}
-	if (!m_failed) { // Else the error stays: no frames to pick on.
+	// Else the error stays: no frames to pick on.
+	if (!m_failed) {
 		showProgress();
 	}
 }
@@ -129,14 +133,16 @@ void CameraPreviewPresenter::onFailed(const QString& reason) {
 }
 
 void CameraPreviewPresenter::onFrame(const QImage& frame) {
-	if (m_failed) { // Running again, e.g. plugged back in.
+	// Running again, e.g. plugged back in.
+	if (m_failed) {
 		m_failed = false;
 		showProgress();
 	}
+	// While warping, skip the frame, the next one is newer.
 	if (m_picked < m_corners.size()) {
 		m_frame = frame;
 		m_view.showImage(frame);
-	} else if (!m_warping) { // Else skip the frame, the next one is newer.
+	} else if (!m_warping) {
 		m_warping = true;
 		m_warped.setFuture(QtConcurrent::run([frame, corners = m_corners] { return toQImage(warpPickedBoard(toImage(frame), corners)); }));
 	}
@@ -144,7 +150,8 @@ void CameraPreviewPresenter::onFrame(const QImage& frame) {
 
 void CameraPreviewPresenter::onWarped() {
 	m_warping = false;
-	if (m_picked < m_corners.size() || m_failed) { // Redone or failed in the meantime.
+	// Redone or failed in the meantime.
+	if (m_picked < m_corners.size() || m_failed) {
 		return;
 	}
 	const QImage board = m_warped.result();

@@ -59,13 +59,15 @@ void ManualSetupPresenter::showPicking() {
 }
 
 void ManualSetupPresenter::showFrame(const QImage& frame) {
-	if (!m_setup.isApplied()) { // A frame queued before apply() is outdated.
+	// A frame queued before apply() is outdated.
+	if (!m_setup.isApplied()) {
 		m_view.showImage(frame);
 	}
 }
 
 void ManualSetupPresenter::showSnapshot(const QImage& warped, const QImage& rectified, const unsigned boardSize) {
-	if (!m_setup.isApplied()) { // Analysed just before redo().
+	// Analysed just before redo().
+	if (!m_setup.isApplied()) {
 		return;
 	}
 
