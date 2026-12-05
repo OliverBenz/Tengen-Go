@@ -7,7 +7,7 @@
 function(tengen_deploy_qt targetName)
 	if(WIN32)
 		add_custom_command(TARGET ${targetName} POST_BUILD
-			COMMAND Qt6::windeployqt --no-translations --no-compiler-runtime --verbose 0 "$<TARGET_FILE:${targetName}>"
+			COMMAND Qt6::windeployqt --no-translations --no-compiler-runtime --no-ffmpeg --exclude-plugins ffmpegmediaplugin "$<TARGET_FILE:${targetName}>"
 		)
 	endif()
 endfunction()
