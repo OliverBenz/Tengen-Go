@@ -27,6 +27,7 @@ public:
 	void addCorner(QPointF corner);                                          //!< In image coordinates.
 	void clearCorners();
 	void showStatus(const QString& text);
+	bool askCameraUse(); //!< True if the user agrees.
 
 signals:
 	void deviceChosen(int index);
