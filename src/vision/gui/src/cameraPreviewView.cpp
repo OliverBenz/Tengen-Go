@@ -63,8 +63,9 @@ void CameraPreviewView::showDevices(const QStringList& names, const std::optiona
 	m_redo->setVisible(!names.isEmpty());
 }
 
-void CameraPreviewView::showImage(const QImage& image) {
+void CameraPreviewView::showImage(const QImage& image, const QList<QPolygonF>& lines) {
 	m_image->setImage(image);
+	m_image->setLines(lines);
 }
 
 void CameraPreviewView::addCorner(const QPointF corner) {

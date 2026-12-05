@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QImage>
+#include <QList>
 #include <QPointF>
+#include <QPolygonF>
 #include <QRectF>
 #include <QWidget>
 
@@ -9,7 +11,7 @@
 
 namespace tengen::vision::gui {
 
-//! Shows an image scaled to fit, with markers on top. Reports clicks in image coordinates.
+//! Shows an image scaled to fit, with lines and markers on top. Reports clicks in image coordinates.
 class ImageView final : public QWidget {
 	Q_OBJECT
 
@@ -17,7 +19,8 @@ public:
 	explicit ImageView(QWidget* parent = nullptr);
 
 	void setImage(const QImage& image);
-	void addMarker(QPointF marker); //!< In image coordinates.
+	void setLines(const QList<QPolygonF>& lines); //!< In image coordinates.
+	void addMarker(QPointF marker);               //!< In image coordinates.
 	void clearMarkers();
 
 signals:
@@ -33,6 +36,7 @@ private:
 
 private:
 	QImage m_image{};
+	QList<QPolygonF> m_lines{};
 	std::vector<QPointF> m_markers{};
 };
 
