@@ -113,11 +113,17 @@ jobs:
     # tengen.exe doesn't start without these, so never publish a package that misses them.
     - name: Check package
       run: |
-        foreach ($pattern in 'tengen.exe', 'Qt6Core.dll', 'Qt6Multimedia.dll', 'opencv_world*.dll', 'plugins\platforms\qwindows.dll') {
+        foreach ($pattern in 'tengen.exe', 'Qt6Core.dll', 'Qt6Multimedia.dll', 'opencv_world*.dll', 'plugins\platforms\qwindows.dll', 'plugins\multimedia\windowsmediaplugin.dll') {
           if (-not (Test-Path "$env:PACKAGE\$pattern")) {
             Write-Output "::error::$pattern is missing from the package."
             exit 1
           }
+        }
+        # No FFmpeg anywhere: NOTICES.md doesn't cover its LGPL obligations.
+        $ffmpeg = Get-ChildItem "$env:PACKAGE" -Recurse -Include avcodec*.dll, avformat*.dll, avutil*.dll, swresample*.dll, swscale*.dll, ffmpegmediaplugin*.dll, opencv_videoio_ffmpeg*.dll
+        if ($ffmpeg) {
+          Write-Output "::error::FFmpeg must not be in the package: $($ffmpeg.Name -join ', ')"
+          exit 1
         }
 
     - name: Package

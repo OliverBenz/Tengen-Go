@@ -48,7 +48,6 @@ Only in the Windows package. On Linux these come from the system.
 
 Qt itself contains third-party code under further licenses, listed in [Licenses Used in Qt][qt-licenses].
 OpenCV contains third-party libraries under their own licenses (e.g. image codecs and Intel IPP). Their texts are in `3rdparty/opencv/`, copied from OpenCV's package.
-OpenCV's FFmpeg video plugin (`opencv_videoio_ffmpeg*.dll`) contains FFmpeg under LGPL-2.1-or-later, see `3rdparty/opencv/`.
 
 Qt is linked dynamically. You may replace its DLLs next to `tengen.exe` with your own builds of the same libraries.
 Its source code: <https://download.qt.io/official_releases/qt/6.12/6.12.0/single/>.

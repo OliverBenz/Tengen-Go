@@ -73,5 +73,7 @@ install(DIRECTORY "${CMAKE_CURRENT_LIST_DIR}/3rdparty/licenses/" DESTINATION "${
 
 # The official OpenCV package for Windows brings the licenses of the libraries it contains.
 if(WIN32 AND EXISTS "${OpenCV_DIR}/etc/licenses")
-	install(DIRECTORY "${OpenCV_DIR}/etc/licenses/" DESTINATION "${TENGEN_INSTALL_LICENSEDIR}/3rdparty/opencv")
+	install(DIRECTORY "${OpenCV_DIR}/etc/licenses/" DESTINATION "${TENGEN_INSTALL_LICENSEDIR}/3rdparty/opencv"
+		PATTERN "ffmpeg-*" EXCLUDE # Its FFmpeg plugin isn't shipped.
+	)
 endif()
