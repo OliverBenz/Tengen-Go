@@ -10,6 +10,8 @@ namespace tengen::vision {
 struct Point {
 	float x{0.f};
 	float y{0.f};
+
+	bool operator==(const Point&) const = default;
 };
 
 //! The board corners as picked on a frame. The first one is where the game has Coord{0, 0}, the others in any order.

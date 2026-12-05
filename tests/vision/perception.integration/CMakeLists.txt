@@ -3,6 +3,7 @@ include_guard(GLOBAL)
 set(targetName visionPerception.integration)
 
 add_executable(${targetName}
+    "${CMAKE_CURRENT_LIST_DIR}/boardReader.gtest.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/boardWarp.gtest.cpp"
 )
 
@@ -10,6 +11,7 @@ target_link_libraries(${targetName}
     PRIVATE
         tengen::vision::core
         tengen::vision::perception
+        nlohmann_json::nlohmann_json
         GTest::gtest_main
 )
 set_target_properties(${targetName}

@@ -21,3 +21,10 @@ This corresponds to a $D_4$ symmetry of the board.
 The user breaks it while picking the board corners on a camera frame: the first one is where the game has `Coord{0, 0}`, at its top left.
 `warpPickedBoard` turns the board until that corner is at the top left, which fixes the rotation.
 The reflection stays as the camera shows it: a camera that mirrors its image mirrors the board.
+
+
+## Design Choices
+### Frames in, readings out
+`BoardReader::read()` takes a frame and the picked corners and returns what it reads: the board image and its grid.
+It never opens a camera: whoever has the frames calls it, off the GUI thread if needed.
+It keeps no frame, only the grid found within the corners.

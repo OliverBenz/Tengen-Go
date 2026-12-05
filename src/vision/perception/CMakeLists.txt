@@ -9,9 +9,12 @@ find_package(OpenCV ${TENGEN_OPENCV_MIN_VERSION} REQUIRED)
 set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/image.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/boardWarp.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/include/vision/boardReader.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/boardWarpInternal.hpp"
 )
 set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardWarp.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/boardReader.cpp"
 )
 
 add_library(${targetName} STATIC ${headers} ${sources})
