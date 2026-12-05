@@ -104,6 +104,7 @@ Valid with `reuse lint`. **Never remove or change license headers.** When adding
 ## Code conventions (summary — see `.clang-format` / `.clang-tidy` for full config)
 
 - **Ownership:** `unique_ptr` first, `shared_ptr` only for genuine shared ownership. No `new`/`delete`/`malloc`.
+- **Composition over inheritance:** build behaviour from injected parts, not base classes. Inherit only to implement an interface or where a framework requires it (e.g. `QWidget`, `QObject`).
 - **Class layout:** public section on top, private at the bottom.
 - **Naming:** descriptive but concise; self-documenting code over comments.
 - **Comments:** `//!` / `//!<` for documented symbols, `//` for general notes. Short and only when important.

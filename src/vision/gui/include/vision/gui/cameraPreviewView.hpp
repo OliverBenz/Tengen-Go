@@ -1,7 +1,10 @@
 #pragma once
 
 #include <QImage>
+#include <QList>
 #include <QPointF>
+#include <QPolygonF>
+#include <QRectF>
 #include <QStringList>
 #include <QWidget>
 
@@ -23,8 +26,9 @@ public:
 	explicit CameraPreviewView(QWidget* parent = nullptr);
 
 	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names greys the choice out and hides the image and Redo.
-	void showImage(const QImage& image);                                     //!< A null image clears it.
-	void addCorner(QPointF corner);                                          //!< In image coordinates.
+	//! A null image clears it. The lines and stone outlines go on top, in image coordinates.
+	void showImage(const QImage& image, const QList<QPolygonF>& lines = {}, const QList<QRectF>& blackStones = {}, const QList<QRectF>& whiteStones = {});
+	void addCorner(QPointF corner); //!< In image coordinates.
 	void clearCorners();
 	void showStatus(const QString& text);
 	bool askCameraUse(); //!< True if the user agrees.

@@ -63,8 +63,10 @@ void CameraPreviewView::showDevices(const QStringList& names, const std::optiona
 	m_redo->setVisible(!names.isEmpty());
 }
 
-void CameraPreviewView::showImage(const QImage& image) {
+void CameraPreviewView::showImage(const QImage& image, const QList<QPolygonF>& lines, const QList<QRectF>& blackStones, const QList<QRectF>& whiteStones) {
 	m_image->setImage(image);
+	m_image->setLines(lines);
+	m_image->setStones(blackStones, whiteStones);
 }
 
 void CameraPreviewView::addCorner(const QPointF corner) {

@@ -7,14 +7,11 @@ find_package(OpenCV ${TENGEN_OPENCV_MIN_VERSION} REQUIRED)
 
 # Get files to build
 set(headers
-	"${CMAKE_CURRENT_LIST_DIR}/include/vision/source.hpp"
-	"${CMAKE_CURRENT_LIST_DIR}/include/vision/vision.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/image.hpp"
-	"${CMAKE_CURRENT_LIST_DIR}/include/vision/boardWarp.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/include/vision/boardReader.hpp"
 )
 set(sources
-	"${CMAKE_CURRENT_LIST_DIR}/src/vision.cpp"
-	"${CMAKE_CURRENT_LIST_DIR}/src/boardWarp.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/boardReader.cpp"
 )
 
 add_library(${targetName} STATIC ${headers} ${sources})

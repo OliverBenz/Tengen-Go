@@ -116,8 +116,7 @@ TEST(StoneFinder, DISABLED_Ideal_Angled_Hard) {
 	runTest("angled_hard", 8u);
 }
 
-// The setup images show a single stone on an empty board and are used to set up the perception algorithm.
-// We only check here that the gauge stone is detected. The more complex checks on these images are in the perception tests.
+// The setup images show a single stone on an empty board.
 TEST(StoneFinder, Setup_SingleStone) {
 	static constexpr std::array<std::pair<std::string_view, StoneState>, 12> CASES = {{
 	        {"C2_1.png", StoneState::Black},
