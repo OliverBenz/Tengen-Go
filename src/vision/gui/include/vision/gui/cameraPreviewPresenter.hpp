@@ -9,6 +9,8 @@
 
 #include <cstddef>
 
+class QSettings;
+
 namespace tengen::vision::gui {
 
 class CameraPreviewView;
@@ -19,10 +21,10 @@ class CameraPreviewPresenter : public QObject {
 	Q_OBJECT
 
 public:
-	CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera);
+	CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera, QSettings& settings);
 
 public slots:
-	void open(); //!< Show the view. The camera runs until it is closed.
+	void open(); //!< Show the view. The camera runs until it is closed. The first time asks whether the camera may be used.
 
 private:
 	void refreshDevices();
@@ -38,6 +40,7 @@ private:
 private:
 	CameraPreviewView& m_view;
 	CameraSource& m_camera;
+	QSettings& m_settings; //!< Remembers that the camera may be used.
 
 	BoardCorners m_corners{};        //!< In frame coordinates.
 	std::size_t m_picked{0};         //!< How many of them.

@@ -6,6 +6,7 @@
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QStyle>
 #include <QToolButton>
@@ -76,6 +77,13 @@ void CameraPreviewView::clearCorners() {
 
 void CameraPreviewView::showStatus(const QString& text) {
 	m_status->setText(text);
+}
+
+bool CameraPreviewView::askCameraUse() {
+	const QString text = tr("The camera preview finds the board of a real game with a camera. "
+	                        "Tengen looks for cameras and uses one only while the preview is open.\n\n"
+	                        "Use a camera?");
+	return QMessageBox::question(parentWidget(), tr("Camera"), text) == QMessageBox::Yes; // Over the main window: the preview isn't shown yet.
 }
 
 void CameraPreviewView::closeEvent(QCloseEvent* event) {

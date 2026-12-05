@@ -3,11 +3,14 @@
 #include "vision/gui/cameraPreviewView.hpp"
 #include "vision/gui/cameraSource.hpp"
 
+#include <QSettings>
 #include <QtConcurrentRun>
 
 #include <cstddef>
 
 namespace tengen::vision::gui {
+
+constexpr char CAMERA_ALLOWED[] = "camera/allowed";
 
 static Image toImage(const QImage& image) {
 	const QImage rgb = image.convertToFormat(QImage::Format_RGB888);
@@ -24,8 +27,8 @@ static QImage toQImage(const Image& image) {
 	return QImage(image.rgb.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_RGB888).copy();
 }
 
-CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera)
-    : m_view(view), m_camera(camera) {
+CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera, QSettings& settings)
+    : m_view(view), m_camera(camera), m_settings(settings) {
 	connect(&m_view, &CameraPreviewView::deviceChosen, this, &CameraPreviewPresenter::chooseDevice);
 	connect(&m_view, &CameraPreviewView::refreshRequested, this, &CameraPreviewPresenter::refreshDevices);
 	connect(&m_view, &CameraPreviewView::cornerPicked, this, &CameraPreviewPresenter::pickCorner);
@@ -40,6 +43,12 @@ CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSo
 }
 
 void CameraPreviewPresenter::open() {
+	if (!m_settings.value(CAMERA_ALLOWED, false).toBool()) {
+		if (!m_view.askCameraUse()) {
+			return; // Asked again next time.
+		}
+		m_settings.setValue(CAMERA_ALLOWED, true);
+	}
 	if (!m_view.isVisible()) {
 		m_frame  = {}; // From the last time.
 		m_failed = false;
