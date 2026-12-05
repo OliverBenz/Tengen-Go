@@ -9,6 +9,7 @@
 
 class QComboBox;
 class QLabel;
+class QPushButton;
 
 namespace tengen::vision::gui {
 
@@ -21,7 +22,7 @@ class CameraPreviewView : public QWidget {
 public:
 	explicit CameraPreviewView(QWidget* parent = nullptr);
 
-	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names greys the choice out and hides the rest.
+	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names greys the choice out and hides the image and Redo.
 	void showImage(const QImage& image);                                     //!< A null image clears it.
 	void addCorner(QPointF corner);                                          //!< In image coordinates.
 	void clearCorners();
@@ -39,9 +40,10 @@ protected:
 
 private:
 	QComboBox* m_devices{nullptr}; //!< Camera choice.
-	QWidget* m_preview{nullptr};   //!< Image, status and redo. Hidden without a camera.
+	QWidget* m_preview{nullptr};   //!< The image. Hidden without a camera.
 	ImageView* m_image{nullptr};   //!< With the picked corners.
-	QLabel* m_status{nullptr};     //!< What to do next, or what went wrong.
+	QLabel* m_status{nullptr};     //!< What to do next, or what went wrong. Also without a camera.
+	QPushButton* m_redo{nullptr};
 };
 
 } // namespace tengen::vision::gui
