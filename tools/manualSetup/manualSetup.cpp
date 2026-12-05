@@ -1,4 +1,4 @@
-#include "vision/manualSetup.hpp"
+#include "manualSetup.hpp"
 
 #include "camera.hpp"
 #include "vision/core/boardFinder.hpp"
