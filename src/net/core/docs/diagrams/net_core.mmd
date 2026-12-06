@@ -1,0 +1,186 @@
+---
+title: net/core
+---
+classDiagram
+    class C_0017385946306032941168["ConnectionId"]
+    class C_0017385946306032941168 {
+        <<enumeration>>
+        Empty
+    }
+    class C_0005398579936151614296["BasicMessageHeader"]
+    class C_0005398579936151614296 {
+        +payload_size : std::uint32_t
+    }
+    class C_0011142473092467601696["TcpServer"]
+    class C_0011142473092467601696 {
+        +TcpServer(Callbacks ca...) void
+        +~TcpServer() void
+        +TcpServer(const TcpSer...) void
+        +TcpServer(TcpServer &&) void
+        +operator=(const TcpSer...) TcpServer &
+        +operator=(TcpServer &&) TcpServer &
+        +start() bool
+        +stop() void
+        +send(ConnectionId...) bool
+        +disconnect(ConnectionId...) void
+        -m_pimpl : std::unique_ptr&lt;Implementation&gt;
+    }
+    class C_0011721860260930458929["TcpServer::Callbacks"]
+    class C_0011721860260930458929 {
+        +onConnect : std::function&lt;void &lpar;const ConnectionId &&rpar;&gt;
+        +onMessage : std::function&lt;void &lpar;const ConnectionId &,Message&rpar;&gt;
+        +onDisconnect : std::function&lt;void &lpar;const ConnectionId &&rpar;&gt;
+    }
+    class C_0006288920353507404071["Connection"]
+    class C_0006288920353507404071 {
+        +Connection(asio::ip::tc...) void
+        +~Connection() void
+        +start() void
+        +stop() void
+        +close() void
+        +send(Message msg) void
+        +connectionId() [const] ConnectionId
+        -startRead() void
+        -startWrite() void
+        -doDisconnect() void
+        -m_running : std::atomic&lt;bool&gt;
+        -m_socket : asio::ip::tcp::socket
+        -m_strand : asio::strand&lt;asio::any_io_executor&gt;
+        -m_connectionId : ConnectionId
+        -m_callbacks : Callbacks
+        -m_writeQueue : std::deque&lt;Message&gt;
+        -m_writeInProgress : bool
+        -m_closing : bool
+    }
+    class C_0008744805931349414965["Connection::Callbacks"]
+    class C_0008744805931349414965 {
+        +onConnect : std::function&lt;void &lpar;Connection &&rpar;&gt;
+        +onMessage : std::function&lt;void &lpar;Connection &,Message&rpar;&gt;
+        +onDisconnect : std::function&lt;void &lpar;Connection &&rpar;&gt;
+    }
+    class C_0014819771305441906999["TcpServer::Implementation"]
+    class C_0014819771305441906999 {
+        +Implementation(Callbacks ca...) void
+        +start() bool
+        +stop() void
+        +send(ConnectionId...) bool
+        +disconnect(ConnectionId...) void
+        -setupAcceptor(std::uint16_...) void
+        -doAccept() void
+        -retryAccept() void
+        -nextConnectionId() ConnectionId
+        -createConnection(asio::ip::tc...) std::shared_ptr&lt;Connection&gt;
+        -m_ioContext : asio::io_context
+        -m_acceptor : asio::ip::tcp::acceptor
+        -m_acceptRetryTimer : asio::steady_timer
+        -m_workGuard : std::optional&lt;asio::executor_work_guard&lt;asio::io_context::executor_type&gt;&gt;
+        -m_acceptorReady : bool
+        -m_ioThread : std::thread
+        -m_state : std::atomic&lt;State&gt;
+        -m_lifecycleMutex : std::mutex
+        -m_callbacks : const Callbacks
+        -m_nextConnectionId : std::underlying_type_t&lt;ConnectionId&gt;
+        -m_connections : std::unordered_map&lt;ConnectionId,std::shared_ptr&lt;Connection&gt;&gt;
+        -m_connectionsMutex : std::mutex
+        -m_connectionsGone : std::condition_variable
+    }
+    class C_0010757730640203537390["TcpServer::Implementation::State"]
+    class C_0010757730640203537390 {
+        <<enumeration>>
+        Created
+        Running
+        Stopped
+    }
+    class C_0002336849480392466078["DisconnectReason"]
+    class C_0002336849480392466078 {
+        <<enumeration>>
+        Requested
+        ConnectFailed
+        ConnectionLost
+    }
+    class C_0005250952736079785392["TcpClient"]
+    class C_0005250952736079785392 {
+        +TcpClient(Callbacks ca...) void
+        +~TcpClient() void
+        +TcpClient(const TcpCli...) void
+        +TcpClient(TcpClient &&) void
+        +operator=(const TcpCli...) TcpClient &
+        +operator=(TcpClient &&) TcpClient &
+        +connect(std::string ...) bool
+        +send(const Messag...) bool
+        +disconnect() bool
+        +isConnected() [const] bool
+        -m_pimpl : std::unique_ptr&lt;Implementation&gt;
+    }
+    class C_0007507808943404360121["TcpClient::Callbacks"]
+    class C_0007507808943404360121 {
+        +onConnecting : std::function&lt;void &lpar;&rpar;&gt;
+        +onMessage : std::function&lt;void &lpar;const Message &&rpar;&gt;
+        +onDisconnect : std::function&lt;void &lpar;DisconnectReason&rpar;&gt;
+    }
+    class C_0009878757296882339840["TcpClient::Implementation"]
+    class C_0009878757296882339840 {
+        +Implementation(Callbacks ca...) void
+        +~Implementation() void
+        +connect(std::string ...) bool
+        +disconnect() bool
+        +isConnected() [const] bool
+        +send(const Messag...) bool
+        -onConnected(const std::s...) void
+        -onConnectFailed(const std::s...) void
+        -onConnectionMessage(const Connec...) void
+        -onConnectionEnded(const Connec...) void
+        -release() bool
+        -isCurrent(const Connec...) [const] bool
+        -isIoThread() [const] bool
+        -m_ioContext : asio::io_context
+        -m_workGuard : asio::executor_work_guard&lt;asio::io_context::executor_type&gt;
+        -m_ioThread : std::thread
+        -m_callbacks : Callbacks
+        -m_callbackMutex : std::recursive_mutex
+        -m_mutex : std::mutex
+        -m_state : State
+        -m_resolver : std::shared_ptr&lt;asio::ip::tcp::resolver&gt;
+        -m_socket : std::shared_ptr&lt;asio::ip::tcp::socket&gt;
+        -m_connection : std::shared_ptr&lt;Connection&gt;
+        -m_pending : std::vector&lt;Message&gt;
+    }
+    class C_0014279425694208658228["TcpClient::Implementation::State"]
+    class C_0014279425694208658228 {
+        <<enumeration>>
+        Idle
+        Connecting
+        Connected
+    }
+    C_0011142473092467601696 ..> C_0011721860260930458929 : 
+    C_0011142473092467601696 ..> C_0017385946306032941168 : 
+    C_0011142473092467601696 ()-- C_0011721860260930458929 : 
+    C_0011721860260930458929 --> C_0017385946306032941168 : +onConnect
+    C_0011721860260930458929 --> C_0017385946306032941168 : +onMessage
+    C_0011721860260930458929 --> C_0017385946306032941168 : +onDisconnect
+    C_0006288920353507404071 o-- C_0017385946306032941168 : -m_connectionId
+    C_0006288920353507404071 o-- C_0008744805931349414965 : -m_callbacks
+    C_0006288920353507404071 ()-- C_0008744805931349414965 : 
+    C_0008744805931349414965 --> C_0006288920353507404071 : +onConnect
+    C_0008744805931349414965 --> C_0006288920353507404071 : +onMessage
+    C_0008744805931349414965 --> C_0006288920353507404071 : +onDisconnect
+    C_0011142473092467601696 ()-- C_0014819771305441906999 : 
+    C_0014819771305441906999 o-- C_0011721860260930458929 : -m_callbacks
+    C_0014819771305441906999 o-- C_0017385946306032941168 : -m_nextConnectionId
+    C_0014819771305441906999 o-- C_0017385946306032941168 : -m_connections
+    C_0014819771305441906999 o-- C_0006288920353507404071 : -m_connections
+    C_0014819771305441906999 ()-- C_0010757730640203537390 : 
+    C_0005250952736079785392 ..> C_0007507808943404360121 : 
+    C_0005250952736079785392 ()-- C_0007507808943404360121 : 
+    C_0007507808943404360121 ..> C_0002336849480392466078 : +onDisconnect
+    C_0005250952736079785392 ()-- C_0009878757296882339840 : 
+    C_0009878757296882339840 o-- C_0007507808943404360121 : -m_callbacks
+    C_0009878757296882339840 o-- C_0014279425694208658228 : -m_state
+    C_0009878757296882339840 --> C_0006288920353507404071 : -m_connection
+    C_0009878757296882339840 ()-- C_0014279425694208658228 : 
+    C_0005250952736079785392 *-- C_0009878757296882339840 : -m_pimpl
+    C_0011142473092467601696 *-- C_0014819771305441906999 : -m_pimpl
+    C_0014819771305441906999 o-- C_0010757730640203537390 : -m_state
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

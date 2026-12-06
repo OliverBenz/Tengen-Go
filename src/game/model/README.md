@@ -15,3 +15,8 @@ Keep these ideas in mind when you add something to the model library.
 
 ## Data UML
 ![Data UML](docs/data_uml.svg)
+
+## Class diagram
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/game_model.svg)

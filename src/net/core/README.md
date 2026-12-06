@@ -48,3 +48,9 @@ Payload size is bounded by `MAX_PAYLOAD_BYTES`. Oversized payloads are rejected 
 - `src/net/core/tcpServer.*` for accept loop and connection ownership.
 - `src/net/core/tcpClient.*` for the client: connecting, its states, and when callbacks may run.
 - `src/net/core/include/network/core/protocol.hpp` for framing constants and byte order helpers.
+
+## Class diagram
+
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/net_core.svg)

@@ -1,0 +1,157 @@
+---
+title: game/engine
+---
+classDiagram
+    class C_0005706017200171772324["Resign"]
+    class C_0005706017200171772324 {
+    }
+    class C_0007512718923693529213["IEngineListener"]
+    class C_0007512718923693529213 {
+        <<abstract>>
+        +~IEngineListener() [default,constexpr] void
+        +onEngineReady() void*
+        +onMoveGenerated(const BotMov...) void*
+        +onEngineFailed() void*
+    }
+    class C_0007090586844232155663["GtpEngine"]
+    class C_0007090586844232155663 {
+        <<abstract>>
+        +~GtpEngine() void
+        +GtpEngine(const GtpEng...) void
+        +GtpEngine(GtpEngine &&) void
+        #GtpEngine() void
+        +operator=(const GtpEng...) GtpEngine &
+        +operator=(GtpEngine &&) GtpEngine &
+        +registerListener(IEngineListe...) bool
+        +start(const GameCo...) void*
+        +stop() void
+        +isRunning() [const] bool
+        +place(tengen::Coor...) bool
+        +pass() bool
+        +genmove() void
+        #launch(Launch comma...) void
+        -m_pimpl : std::unique_ptr&lt;Implementation&gt;
+    }
+    class C_0006536380639341711000["GtpEngine::Launch"]
+    class C_0006536380639341711000 {
+        +argv : std::vector&lt;std::string&gt;
+        +requiredFiles : std::vector&lt;std::string&gt;
+        +logFile : std::string
+        +setupCommands : std::vector&lt;std::string&gt;
+    }
+    class C_0013813188456696194911["SubProcess"]
+    class C_0013813188456696194911 {
+        +SubProcess() void
+        +SubProcess(const SubPro...) void
+        +~SubProcess() void
+        +operator=(const SubPro...) SubProcess &
+        +start(const std::v...) bool
+        +stop() void
+        +isRunning() [const] bool
+        +sendLine(const std::s...) bool
+        +readUntil(std::string ...) bool
+        -waitForExit() void
+        -closePipes() void
+        -m_pimpl : std::unique_ptr&lt;Pimpl&gt;
+        -m_stopped : std::atomic&lt;bool&gt;
+    }
+    class C_0009945338055694784836["GtpEngine::Implementation"]
+    class C_0009945338055694784836 {
+        +Implementation() [default] void
+        +registerListener(IEngineListe...) bool
+        +start(Launch comma...) void
+        +stop() void
+        +isRunning() [const] bool
+        +place(tengen::Coor...) bool
+        +pass() bool
+        +genmove() void
+        -post(std::functio...) void
+        -engineLoop() void
+        -canNotify() [const] bool
+        -launch(const Launch...) bool
+        -setupGame(const std::v...) bool
+        -sendCommand(const std::s...) bool
+        -m_process : SubProcess
+        -m_listener : IEngineListener *
+        -m_botColour : tengen::Player
+        -m_gameConfig : GameConfig
+        -m_running : std::atomic&lt;bool&gt;
+        -m_engineThread : std::thread
+        -m_requestMutex : std::mutex
+        -m_requestReady : std::condition_variable
+        -m_pendingRequest : std::function&lt;void &lpar;&rpar;&gt;
+    }
+    class C_0000414263147926086864["SubProcess::Pimpl"]
+    class C_0000414263147926086864 {
+        +execChild(char *const ...) void
+        +m_pid : pid_t
+        +m_inPipe : int[2]
+        +m_outPipe : int[2]
+    }
+    class C_0012746820393407313735["KataGoFiles"]
+    class C_0012746820393407313735 {
+        +executable : std::filesystem::path
+        +model : std::filesystem::path
+        +humanModel : std::filesystem::path
+        +gtpConfig : std::filesystem::path
+    }
+    class C_0002530642891656433519["KataGoConfig"]
+    class C_0002530642891656433519 {
+        +files : KataGoFiles
+        +rank : Skill
+        +weakestRank : const Skill
+        +strongestRank : const Skill
+    }
+    class C_0007553057145564122331["KataGo"]
+    class C_0007553057145564122331 {
+        +KataGo(KataGoConfig...) void
+        +start(const GameCo...) void
+        +setRulesCommand(const GameRu...) std::string$
+        +acceptsKomi(float komi) bool$
+        -m_config : KataGoConfig
+    }
+    class C_0002267612142245969473["GnuGoFiles"]
+    class C_0002267612142245969473 {
+        +executable : std::filesystem::path
+    }
+    class C_0003159922046086214379["GnuGoConfig"]
+    class C_0003159922046086214379 {
+        +files : GnuGoFiles
+        +level : int
+        +weakestLevel : const int
+        +strongestLevel : const int
+    }
+    class C_0010702727490492880744["GnuGo"]
+    class C_0010702727490492880744 {
+        +GnuGo(GnuGoConfig ...) void
+        +start(const GameCo...) void
+        +ruleArguments(const GameRu...) std::vector&lt;std::string&gt;$
+        -m_config : GnuGoConfig
+    }
+    class C_0011112516785102141182["InstalledEngines"]
+    class C_0011112516785102141182 {
+        +gnuGo : std::optional&lt;GnuGoConfig&gt;
+        +kataGo : std::optional&lt;KataGoConfig&gt;
+    }
+    C_0007512718923693529213 ..> C_0005706017200171772324 : 
+    C_0007090586844232155663 ..> C_0007512718923693529213 : 
+    C_0007090586844232155663 ..> C_0006536380639341711000 : 
+    C_0007090586844232155663 ()-- C_0006536380639341711000 : 
+    C_0007090586844232155663 ()-- C_0009945338055694784836 : 
+    C_0009945338055694784836 ..> C_0006536380639341711000 : 
+    C_0009945338055694784836 o-- C_0013813188456696194911 : -m_process
+    C_0009945338055694784836 --> C_0007512718923693529213 : -m_listener
+    C_0013813188456696194911 ()-- C_0000414263147926086864 : 
+    C_0002530642891656433519 o-- C_0012746820393407313735 : +files
+    C_0007553057145564122331 o-- C_0002530642891656433519 : -m_config
+    C_0007090586844232155663 <|-- C_0007553057145564122331 : 
+    C_0003159922046086214379 o-- C_0002267612142245969473 : +files
+    C_0010702727490492880744 o-- C_0003159922046086214379 : -m_config
+    C_0007090586844232155663 <|-- C_0010702727490492880744 : 
+    C_0011112516785102141182 o-- C_0003159922046086214379 : +gnuGo
+    C_0011112516785102141182 o-- C_0002530642891656433519 : +kataGo
+    C_0007090586844232155663 *-- C_0009945338055694784836 : -m_pimpl
+    C_0013813188456696194911 *-- C_0000414263147926086864 : -m_pimpl
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

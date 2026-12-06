@@ -42,3 +42,9 @@ and vision signals are flakey.
 They should be seen as "hey, i might have found something" and not as a "there is a definite change of state".
 
 Thus we are working with callback functions here.
+
+## Class diagram
+
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/vision_perception.svg)

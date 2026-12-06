@@ -1,0 +1,18 @@
+# clang-uml config (https://github.com/bkryza/clang-uml). Regenerate with scripts/gen_diagrams.sh.
+# Paths are relative to this directory.
+compilation_database_dir: ../../../build/Linux64-Debug
+output_directory: docs/diagrams
+diagrams:
+  game_core:
+    type: class
+    title: game/core
+    glob:
+      - src/*.cpp
+    using_namespace: tengen
+    include:
+      paths:
+        - .
+    exclude:
+      namespaces: [std]
+    generate_method_arguments: abbreviated
+    member_order: as_is

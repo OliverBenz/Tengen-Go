@@ -14,3 +14,9 @@ User -> Widget -> Presenter -> SessionManager
 
 
 Keep the Widgets dumb and in the game::gui library so we can reuse them for other projects (like tools).
+
+## Class diagram
+
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/apps_tengen.svg)

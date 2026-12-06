@@ -20,3 +20,9 @@ A game is constructed with its `GameConfig` and refuses moves until a `StartEven
 - `eventHub.*`, `IGameSignalListener.hpp`, `IGameStateListener.hpp` — the notification system.
 - `zobristHash.hpp` / `IZobristHash.hpp` — hashing.
 - `sgfHandler.*`, `serializer.*` — coordinate and text-board conversion utilities.
+
+## Class diagram
+
+Generated with `scripts/gen_diagrams.sh`.
+
+![Class diagram](docs/diagrams/game_core.svg)

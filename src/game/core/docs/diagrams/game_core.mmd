@@ -1,0 +1,195 @@
+---
+title: game/core
+---
+classDiagram
+    class C_0004032177841780581334["IZobristHash"]
+    class C_0004032177841780581334 {
+        <<abstract>>
+        +~IZobristHash() [default,constexpr] void
+        +stone(Coord c, Pla...) uint64_t*
+    }
+    class C_0010492199578284670104["GamePosition"]
+    class C_0010492199578284670104 {
+        +GamePosition(unsigned int...) void
+        +play(Board nextBo...) void
+        +pass() void
+        +board : Board
+        +currentPlayer : Player
+        +hash : uint64_t
+        +moveId : unsigned int
+    }
+    class C_0009951016647493759015["PositionHistory"]
+    class C_0009951016647493759015 {
+        +PositionHistory(Ko rule) void
+        +allows(uint64_t boa...) [const] bool
+        +record(uint64_t boa...) void
+        -m_rule : Ko
+        -m_previousBoard : std::optional&lt;uint64_t&gt;
+        -m_currentBoard : std::optional&lt;uint64_t&gt;
+        -m_seenBoards : std::array&lt;std::unordered_set&lt;uint64_t&gt;,2&gt;
+    }
+    class C_0007033110673532248143["GameState"]
+    class C_0007033110673532248143 {
+        +GameState(const GameCo...) void
+        +start() bool
+        +place(Player playe...) std::optional&lt;std::vector&lt;Coord&gt;&gt;
+        +pass(Player player) bool
+        +resign(Player player) bool
+        +isActive() [const] bool
+        +result() [const] const std::optional&lt;GameResult&gt; &
+        +config() [const] const GameConfig &
+        +position() [const] const GamePosition &
+        -m_started : bool
+        -m_result : std::optional&lt;GameResult&gt;
+        -m_consecutivePasses : unsigned int
+        -m_config : GameConfig
+        -m_position : GamePosition
+        -m_hasher : std::unique_ptr&lt;IZobristHash&gt;
+        -m_history : PositionHistory
+    }
+    class C_0004415828892367390320["Placement"]
+    class C_0004415828892367390320 {
+        +board : Board
+        +captured : std::vector&lt;Coord&gt;
+        +selfCaptured : std::vector&lt;Coord&gt;
+    }
+    class C_0008776123720484672321["ZobristHash&lt;std::size_t SIZE&gt;"]
+    class C_0008776123720484672321 {
+        +ZobristHash() void
+        +stone(Coord c, Pla...) uint64_t
+        -initRandomTable() void
+        -m_table : std::array&lt;std::array&lt;std::array&lt;uint64_t,2&gt;,SIZE&gt;,SIZE&gt;
+    }
+    class C_0004396792313733419907["SafeQueue&lt;Entry&gt;"]
+    class C_0004396792313733419907 {
+        +Push(const Entry ...) void
+        +Push(Entry && value) void
+        +Pop() Entry
+        +Empty() [const] bool
+        #m_queue : std::deque&lt;Entry&gt;
+        #m_mutex : std::mutex
+        #m_condition : std::condition_variable
+    }
+    class C_0009889463020136397200["StartEvent"]
+    class C_0009889463020136397200 {
+    }
+    class C_0003784956627434741825["PutStoneEvent"]
+    class C_0003784956627434741825 {
+        +player : Player
+        +c : Coord
+    }
+    class C_0017668836067167389914["PassEvent"]
+    class C_0017668836067167389914 {
+        +player : Player
+    }
+    class C_0010642361228273525048["ResignEvent"]
+    class C_0010642361228273525048 {
+        +player : Player
+    }
+    class C_0014777537079760609650["ShutdownEvent"]
+    class C_0014777537079760609650 {
+    }
+    class C_0011757933396745634011["GameSignal"]
+    class C_0011757933396745634011 {
+        <<enumeration>>
+        GS_None
+        GS_BoardChange
+        GS_PlayerChange
+        GS_StateChange
+    }
+    class C_0006599064433308629923["IGameSignalListener"]
+    class C_0006599064433308629923 {
+        <<abstract>>
+        +~IGameSignalListener() [default,constexpr] void
+        +onGameEvent(GameSignal s...) void*
+    }
+    class C_0006470817044853091713["IGameStateListener"]
+    class C_0006470817044853091713 {
+        <<abstract>>
+        +~IGameStateListener() [default,constexpr] void
+        +onGameStart(const GameCo...) void*
+        +onGameDelta(const GameDe...) void*
+        +onGameEnd(const GameRe...) void*
+    }
+    class C_0015365472338113730045["EventHub"]
+    class C_0015365472338113730045 {
+        +subscribe(IGameSignalL...) void
+        +unsubscribe(IGameSignalL...) void
+        +subscribe(IGameStateLi...) void
+        +unsubscribe(IGameStateLi...) void
+        -signal(GameSignal s...) void
+        -signalStart(const GameCo...) void
+        -signalDelta(const GameDe...) void
+        -signalEnd(const GameRe...) void
+        -m_listenerMutex : std::mutex
+        -m_signalListeners : std::vector&lt;SignalListenerEntry&gt;
+        -m_stateListeners : std::vector&lt;StateListenerEntry&gt;
+    }
+    class C_0014424137381914876736["EventHub::SignalListenerEntry"]
+    class C_0014424137381914876736 {
+        +listener : IGameSignalListener *
+        +signalMask : uint64_t
+    }
+    class C_0009626430613804258088["EventHub::StateListenerEntry"]
+    class C_0009626430613804258088 {
+        +listener : IGameStateListener *
+    }
+    class C_0007726535416035136483["SafeQueue&lt;std::variant&lt;StartEvent,PutStoneEvent,PassEvent,ResignEvent,ShutdownEvent&gt;&gt;"]
+    class C_0007726535416035136483 {
+    }
+    class C_0005846957910192921764["Game"]
+    class C_0005846957910192921764 {
+        +Game(const GameCo...) void
+        +run() void
+        +pushEvent(GameEvent event) void
+        +subscribeSignals(IGameSignalL...) void
+        +unsubscribeSignals(IGameSignalL...) void
+        +subscribeState(IGameStateLi...) void
+        +unsubscribeState(IGameStateLi...) void
+        -handleEvent(const StartE...) void
+        -handleEvent(const PutSto...) void
+        -handleEvent(const PassEv...) void
+        -handleEvent(const Resign...) void
+        -handleEvent(const Shutdo...) void
+        -m_running : bool
+        -m_state : GameState
+        -m_eventQueue : EventQueue
+        -m_eventHub : EventHub
+    }
+    class C_0016295216418971461374["Group"]
+    class C_0016295216418971461374 {
+        +stones : std::vector&lt;Coord&gt;
+        +liberties : std::size_t
+    }
+    class C_0017524702733284275875["SerializeFormat"]
+    class C_0017524702733284275875 {
+        <<enumeration>>
+        dotBW
+    }
+    C_0007033110673532248143 o-- C_0010492199578284670104 : -m_position
+    C_0007033110673532248143 o-- C_0004032177841780581334 : -m_hasher
+    C_0007033110673532248143 o-- C_0009951016647493759015 : -m_history
+    C_0004032177841780581334 <|-- C_0008776123720484672321 : 
+    C_0006599064433308629923 ..> C_0011757933396745634011 : 
+    C_0015365472338113730045 ..> C_0006599064433308629923 : 
+    C_0015365472338113730045 ..> C_0006470817044853091713 : 
+    C_0015365472338113730045 ..> C_0011757933396745634011 : 
+    C_0015365472338113730045 <.. C_0005846957910192921764 : +[friend]
+    C_0015365472338113730045 ()-- C_0014424137381914876736 : 
+    C_0014424137381914876736 --> C_0006599064433308629923 : +listener
+    C_0015365472338113730045 ()-- C_0009626430613804258088 : 
+    C_0009626430613804258088 --> C_0006470817044853091713 : +listener
+    C_0007726535416035136483 ..|> C_0004396792313733419907 : 
+    C_0005846957910192921764 ..> C_0009889463020136397200 : 
+    C_0005846957910192921764 ..> C_0003784956627434741825 : 
+    C_0005846957910192921764 ..> C_0017668836067167389914 : 
+    C_0005846957910192921764 ..> C_0010642361228273525048 : 
+    C_0005846957910192921764 ..> C_0014777537079760609650 : 
+    C_0005846957910192921764 ..> C_0006599064433308629923 : 
+    C_0005846957910192921764 ..> C_0006470817044853091713 : 
+    C_0005846957910192921764 o-- C_0007033110673532248143 : -m_state
+    C_0005846957910192921764 o-- C_0007726535416035136483 : -m_eventQueue
+    C_0005846957910192921764 o-- C_0015365472338113730045 : -m_eventHub
+
+%% Generated with clang-uml, version 0.6.3
+%% LLVM version clang version 21.1.8

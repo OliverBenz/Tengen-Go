@@ -1,0 +1,21 @@
+# clang-uml config (https://github.com/bkryza/clang-uml). Regenerate with scripts/gen_diagrams.sh.
+# Paths are relative to this directory.
+compilation_database_dir: ../../../build/Linux64-Debug
+output_directory: docs/diagrams
+diagrams:
+  vision_core:
+    type: class
+    title: vision/core
+    glob:
+      - src/*.cpp
+      - src/*/*.cpp
+    using_namespace: tengen::vision::core
+    include:
+      paths:
+        - .
+    exclude:
+      # Implementation details only used by free functions, which class diagrams can't show.
+      namespaces: [std, tengen::vision::core::internal]
+      elements: [tengen::vision::core::Line1D, tengen::vision::core::LatticeScore]
+    generate_method_arguments: abbreviated
+    member_order: as_is
