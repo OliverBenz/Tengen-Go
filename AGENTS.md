@@ -82,9 +82,20 @@ Executables (`tengen`, `server`) are thin: input/output + presentation. Business
 `tools/` holds dev tools (`visionTuner`, `boardViewer`, `manualSetup`, `geometryLabeler`, `stoneClassifier` in Python). The Qt tools follow the same presenter/view rules. `geometryLabeler` writes the geometry `.json` and `board.txt` described in `tests/vision/resource/README.md`; `stoneClassifier` trains on those files, see its README and the CNN primer in `docs/stoneClassifier/`.
 Images for tests, training and docs are Git LFS: new image paths must be covered by `.gitattributes`.
 
+### Designing: copy the real game
+
+Code should closely reflect a real game of Go. That's how we write understandable code.
+
+- **Start from the real game.** What components does it have (board, rules, table, chairs, players, spectators)? Who owns what? How does data flow? How do humans interact, and how does the environment look (a physical board, a camera as an eye, a robot arm as a hand)?
+- **Map it one to one.** Each real component becomes one code concept with the same job and the same owner. Signals follow the real flow: players make moves at the table, the board's changes reach everyone watching. Nobody is told "your turn": they see it.
+- **Let the model answer edge cases.** Ask what happens at a real board (e.g. no game before both players sit, leaving a running game loses it) before adding code for a special case.
+- **Keep it simple.** Fewest new parts. Don't stack a new class onto the developer's idea per problem found: re-check the problem against the real game first.
+- **Flag real inefficiencies.** If something in a real game would be really inefficient in code, tell the developer instead of copying it, or silently diverging from it.
+
 ### Key constraints
 
 - **GUI = presenter pattern.** View layer is thin: no state (game, runtime or workflow, e.g. selections or counts) and no decision logic. It shows what the presenter tells it and emits user input as signals. Presenters get collaborators (other views/dialogs, I/O) injected; the composition root is `main`.
+- **Data lives in the layer that reads it.** The layer split holds for data too: GUI-only data (names, labels, display text) stays in the GUI, runtime data stays out of core, and so on. Don't push a field down a layer for convenience or pass-through.
 - **No global state; dependency injection preferred.**
 - **Privacy first.** Camera code and anything else that could record the user follows [`docs/Privacy.md`](docs/Privacy.md), always: ask first, no device access until needed, let go when done, keep only the board, never a microphone. A change that breaks a rule doesn't go in; ask the developer instead.
 - **`include/<project>/` for public headers (future); `src/` for private today.** New code should follow this split.
