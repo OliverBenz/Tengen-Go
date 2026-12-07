@@ -140,3 +140,6 @@ See `docs/` for deeper guidance beyond what belongs in an agent instruction file
   request to implement it.
 - Do not commit unless requested.
 - When requirements are unclear, ask the developer before deciding.
+- **Simple, clean, small changes.** Stay on the topic asked and take it one step at a time. A small cleanup shouldn't grow into a redesign.
+- **Leave room to grow.** A step should not box the architecture in, so the next feature fits without another refactor. Say so briefly if a step would.
+- **Don't over-iterate a design.** Prefer few concepts the developer can hold in their head over piling on classes for every concern found. Raise only issues that matter for the current step, briefly.
