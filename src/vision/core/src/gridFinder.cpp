@@ -2,6 +2,7 @@
 
 #include "vision/core/boardFinder.hpp"
 
+#include "boardFinderInternal.hpp"
 #include "gridLatticeFinder.hpp"
 #include "statistics.hpp"
 
@@ -107,7 +108,7 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 
 	// 1. Preprocess again
 	cv::Mat gray, blur, edges;
-	cv::cvtColor(input.imageB0, gray, cv::COLOR_BGR2GRAY); // Greyscale
+	cv::cvtColor(internal::enhanceWarpContrast(input.imageB0), gray, cv::COLOR_BGR2GRAY); // Greyscale
 	if (debugger)
 		debugger->add("Grayscale", gray);
 

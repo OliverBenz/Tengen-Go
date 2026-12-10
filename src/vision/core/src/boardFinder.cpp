@@ -4,18 +4,17 @@
 
 namespace tengen::vision::core {
 
-//! Find the board in an image and crop/scale/rectify so the image is of a planar board.
-WarpResult warpToBoard(const cv::Mat& image, DebugVisualizer* debugger) {
-	const auto fail = [&](const std::string& message) -> WarpResult {
+std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger) {
+	const auto fail = [&](const std::string& message) -> std::optional<Corners> {
 		std::cerr << message << '\n';
 		if (debugger) {
 			debugger->endStage();
 		}
-		return {};
+		return std::nullopt;
 	};
 
 	if (debugger) {
-		debugger->beginStage("Warp To Board");
+		debugger->beginStage("Find Board");
 		debugger->add("Input", image);
 	}
 
@@ -74,23 +73,20 @@ WarpResult warpToBoard(const cv::Mat& image, DebugVisualizer* debugger) {
 		}
 		cv::polylines(selected, poly, true, cv::Scalar(0, 255, 0), 3);
 		debugger->add("Contour Selected", selected);
-	}
-
-	std::array<cv::Point2f, 4> corners{};
-	std::copy(bestCandidate->quad.begin(), bestCandidate->quad.end(), corners.begin());
-
-	WarpResult result = warpToCorners(image, corners);
-	if (bestCandidate->fromRelaxedPass) {
-		result.imageB0 = internal::enhanceWarpContrast(result.imageB0);
-	}
-	if (debugger) {
-		debugger->add("Warped", result.imageB0);
 		debugger->endStage();
 	}
-	return result;
+
+	Corners corners{};
+	std::copy(bestCandidate->quad.begin(), bestCandidate->quad.end(), corners.begin());
+	return corners;
 }
 
-WarpResult warpToCorners(const cv::Mat& image, const std::array<cv::Point2f, 4>& corners) {
+WarpResult warpToBoard(const cv::Mat& image, DebugVisualizer* debugger) {
+	const auto corners = findBoardCorners(image, debugger);
+	return corners ? warpToCorners(image, *corners) : WarpResult{};
+}
+
+WarpResult warpToCorners(const cv::Mat& image, const Corners& corners) {
 	const std::vector<cv::Point2f> ordered = internal::orderCorners({corners.begin(), corners.end()}); // TL, TR, BR, BL
 
 	constexpr float last               = static_cast<float>(internal::WARP_OUT_SIZE) - 1.f;
