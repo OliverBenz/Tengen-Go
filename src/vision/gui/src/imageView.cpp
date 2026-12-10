@@ -5,9 +5,15 @@
 #include <QPen>
 #include <QTransform>
 
+#include <cassert>
+#include <cstddef>
+#include <utility>
+
 namespace tengen::vision::gui {
 
-static constexpr double MARKER_RADIUS = 5.0; //!< [px]
+static constexpr double MARKER_RADIUS       = 5.0; //!< [px]
+static constexpr double INTERSECTION_RADIUS = 2.5; //!< [px]
+static constexpr double STONE_RADIUS        = 7.0; //!< [px] Smaller than a stone, so the stone shows around it.
 
 //! Maps image coordinates into the rectangle the image is drawn in.
 static QTransform imageToWidget(const QRectF& target, const QSize imageSize) {
@@ -35,6 +41,13 @@ void ImageView::clearMarkers() {
 	update();
 }
 
+void ImageView::setIntersections(std::vector<QPointF> intersections, std::vector<Stone> stones) {
+	assert(intersections.size() == stones.size());
+	m_intersections = std::move(intersections);
+	m_stones        = std::move(stones);
+	update();
+}
+
 void ImageView::paintEvent(QPaintEvent*) {
 	QPainter painter(this);
 	painter.fillRect(rect(), palette().window());
@@ -48,6 +61,28 @@ void ImageView::paintEvent(QPaintEvent*) {
 
 	const QTransform toWidget = imageToWidget(target, m_image.size());
 	painter.setRenderHint(QPainter::Antialiasing);
+	for (std::size_t i = 0; i < m_intersections.size(); ++i) {
+		const QPointF at = toWidget.map(m_intersections[i]);
+		switch (m_stones[i]) {
+		case Stone::Empty:
+			painter.setPen(Qt::NoPen);
+			painter.setBrush(Qt::red);
+			painter.drawEllipse(at, INTERSECTION_RADIUS, INTERSECTION_RADIUS);
+			break;
+		case Stone::Black:
+			painter.setPen(QPen(Qt::white, 2.0));
+			painter.setBrush(Qt::black);
+			painter.drawEllipse(at, STONE_RADIUS, STONE_RADIUS);
+			break;
+		case Stone::White:
+			painter.setPen(QPen(Qt::black, 2.0));
+			painter.setBrush(Qt::white);
+			painter.drawEllipse(at, STONE_RADIUS, STONE_RADIUS);
+			break;
+		}
+	}
+
+	painter.setBrush(Qt::NoBrush);
 	painter.setPen(QPen(Qt::green, 2.0));
 	for (const QPointF& marker: m_markers) {
 		painter.drawEllipse(toWidget.map(marker), MARKER_RADIUS, MARKER_RADIUS);
