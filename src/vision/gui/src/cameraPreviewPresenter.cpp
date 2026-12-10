@@ -6,7 +6,10 @@
 #include <QSettings>
 #include <QtConcurrentRun>
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
+#include <vector>
 
 namespace tengen::vision::gui {
 
@@ -39,7 +42,11 @@ CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSo
 	connect(&m_camera, &CameraSource::failed, this, &CameraPreviewPresenter::onFailed);
 	connect(&m_camera, &CameraSource::devicesChanged, this, &CameraPreviewPresenter::refreshDevices);
 	connect(&m_camera, &CameraSource::restarted, this, &CameraPreviewPresenter::redo); // Maybe another camera.
-	connect(&m_warped, &QFutureWatcher<QImage>::finished, this, &CameraPreviewPresenter::onWarped);
+	connect(&m_read, &QFutureWatcher<BoardReading>::finished, this, &CameraPreviewPresenter::onRead);
+}
+
+CameraPreviewPresenter::~CameraPreviewPresenter() {
+	m_read.waitForFinished();
 }
 
 void CameraPreviewPresenter::open() {
@@ -122,9 +129,9 @@ void CameraPreviewPresenter::showProgress() {
 void CameraPreviewPresenter::onClosed() {
 	m_camera.stop();
 	m_frame  = {};
-	m_picked = 0;           // A warp still running is ignored when it finishes.
-	m_warped.setFuture({}); // Drops the last warped board.
-	m_warping = false;
+	m_picked = 0;         // A read still running is ignored when it finishes.
+	m_read.setFuture({}); // Drops the last board.
+	m_reading = false;
 	m_view.showImage({}); // Nothing of the camera stays, see docs/Privacy.md.
 }
 
@@ -141,29 +148,36 @@ void CameraPreviewPresenter::onFrame(const QImage& frame) {
 		m_failed = false;
 		showProgress();
 	}
-	// While warping, skip the frame, the next one is newer.
+	// While reading, skip the frame, the next one is newer.
 	if (m_picked < m_corners.size()) {
 		m_frame = frame;
 		m_view.showImage(frame);
-	} else if (!m_warping) {
-		m_warping = true;
-		m_warped.setFuture(QtConcurrent::run([frame, corners = m_corners] { return toQImage(warpPickedBoard(toImage(frame), corners)); }));
+	} else if (!m_reading) {
+		m_reading = true;
+		m_read.setFuture(QtConcurrent::run([this, frame, corners = m_corners] { return m_reader.read(toImage(frame), corners); }));
 	}
 }
 
-void CameraPreviewPresenter::onWarped() {
-	m_warping = false;
+void CameraPreviewPresenter::onRead() {
+	m_reading = false;
 	// Redone or failed in the meantime.
 	if (m_picked < m_corners.size() || m_failed) {
 		return;
 	}
-	const QImage board = m_warped.result();
-	if (board.isNull()) {
+	const BoardReading reading = m_read.result();
+	if (reading.board.rgb.empty()) {
 		redo();
 		m_view.showStatus(tr("These corners span no board. Pick them again."));
 		return;
 	}
-	m_view.showImage(board);
+	std::vector<QPointF> intersections;
+	std::ranges::transform(reading.intersections, std::back_inserter(intersections), [](const Point p) { return QPointF(p.x, p.y); });
+	m_view.showBoard(toQImage(reading.board), intersections, reading.stones);
+	if (reading.size == 0) {
+		m_view.showStatus(tr("No grid found on the board. More light may help, or Redo to pick other corners."));
+	} else {
+		showProgress();
+	}
 }
 
 } // namespace tengen::vision::gui

@@ -65,6 +65,12 @@ void CameraPreviewView::showDevices(const QStringList& names, const std::optiona
 
 void CameraPreviewView::showImage(const QImage& image) {
 	m_image->setImage(image);
+	m_image->setIntersections({}, {});
+}
+
+void CameraPreviewView::showBoard(const QImage& board, const std::vector<QPointF>& intersections, const std::vector<Stone>& stones) {
+	m_image->setImage(board);
+	m_image->setIntersections(intersections, stones);
 }
 
 void CameraPreviewView::addCorner(const QPointF corner) {
