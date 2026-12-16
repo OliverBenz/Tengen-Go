@@ -16,10 +16,9 @@ struct BoardGeometry;
 
 //! What a frame shows of the board within the picked corners.
 struct BoardReading {
-	Image board{};                      //!< The first corner at the top left, as warpPickedBoard. Only warped if no grid was found.
-	unsigned size{0};                   //!< Lines per side. 0 if no grid was found.
-	std::vector<Point> intersections{}; //!< In board image coordinates.
-	std::vector<Board::Stone> stones{}; //!< One per intersection. Steady over a few frames, at first all empty.
+	Image image{};                      //!< The board, seen from above.
+	std::vector<Point> intersections{}; //!< Where the lines cross in the image, column by column.
+	Board board{0u};                    //!< The stones, debounced. Size 0 without a grid.
 };
 
 //! Reads the grid and the stones of the board on frames. One read at a time.
@@ -29,7 +28,7 @@ public:
 	BoardReader(); //!< \throws std::runtime_error if the stone classifier does not load.
 	~BoardReader();
 
-	//! Empty board image if the corners span no board, see warpPickedBoard.
+	//! The image is empty if the corners span no board.
 	BoardReading read(const Image& frame, const BoardCorners& corners);
 
 private:
