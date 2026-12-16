@@ -24,7 +24,7 @@ struct BoardReading {
 	Image board{};                      //!< The first corner at the top left, as warpPickedBoard. Only warped if no grid was found.
 	unsigned size{0};                   //!< Lines per side. 0 if no grid was found.
 	std::vector<Point> intersections{}; //!< In board image coordinates.
-	std::vector<Stone> stones{};        //!< One per intersection.
+	std::vector<Stone> stones{};        //!< One per intersection. Steady over a few frames, at first all empty.
 };
 
 //! Reads the grid and the stones of the board on frames. One read at a time.
@@ -38,10 +38,13 @@ public:
 	BoardReading read(const Image& frame, const BoardCorners& corners);
 
 private:
+	struct DebouncedStone;
+
 	std::unique_ptr<core::StoneClassifier> m_classifier;
 
 	BoardCorners m_corners{};                    //!< The grid belongs to these.
 	std::unique_ptr<core::BoardGeometry> m_grid; //!< Kept until the corners change. Null until found.
+	std::vector<DebouncedStone> m_stones;        //!< One per intersection of the grid.
 };
 
 } // namespace tengen::vision
