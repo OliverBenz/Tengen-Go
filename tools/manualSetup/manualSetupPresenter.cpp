@@ -10,7 +10,7 @@ namespace tengen::vision::gui {
 
 //! A copy that owns its pixels, so it outlives the image.
 static QImage toQImage(const Image& image) {
-	return QImage(image.rgb.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_RGB888).copy();
+	return QImage(image.data.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_BGR888).copy();
 }
 
 ManualSetupPresenter::ManualSetupPresenter(ManualSetupView& view, const int cameraIndex)

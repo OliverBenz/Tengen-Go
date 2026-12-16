@@ -22,20 +22,20 @@ static bool spanBoard(const std::array<cv::Point2f, 4>& corners, const cv::Size 
 }
 
 Image warpPickedBoard(const Image& frame, const BoardCorners& corners) {
-	assert(frame.rgb.size() == static_cast<std::size_t>(frame.width) * static_cast<std::size_t>(frame.height) * 3); // Else the Mat below reads past it.
-	if (frame.rgb.empty()) {
+	assert(frame.data.size() == static_cast<std::size_t>(frame.width) * static_cast<std::size_t>(frame.height) * 3); // Else the Mat below reads past it.
+	if (frame.data.empty()) {
 		return {};
 	}
-	const cv::Mat rgb(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.rgb.data())); // Only read.
+	const cv::Mat bgrImage(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.data.data())); // Only read.
 	std::array<cv::Point2f, 4> quad{};
 	std::ranges::transform(corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
 
-	if (!spanBoard(quad, rgb.size())) {
+	if (!spanBoard(quad, bgrImage.size())) {
 		return {};
 	}
 
-	const cv::Mat board = core::warpToCorners(rgb, quad).imageB0; // Keeps the channel order: RGB in, RGB out.
-	return {.width = board.cols, .height = board.rows, .rgb = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
+	const cv::Mat board = core::warpToCorners(bgrImage, quad).imageB0;
+	return {.width = board.cols, .height = board.rows, .data = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
 }
 
 } // namespace tengen::vision

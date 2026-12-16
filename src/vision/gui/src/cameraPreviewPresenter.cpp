@@ -16,18 +16,18 @@ namespace tengen::vision::gui {
 constexpr char CAMERA_ALLOWED[] = "camera/allowed";
 
 static Image toImage(const QImage& image) {
-	const QImage rgb = image.convertToFormat(QImage::Format_RGB888);
-	Image result{.width = rgb.width(), .height = rgb.height(), .rgb = {}};
-	result.rgb.reserve(std::size_t{3} * static_cast<std::size_t>(rgb.width()) * static_cast<std::size_t>(rgb.height()));
-	for (int y = 0; y < rgb.height(); ++y) { // Its rows may be padded, an Image's are not.
-		result.rgb.insert(result.rgb.end(), rgb.constScanLine(y), rgb.constScanLine(y) + qsizetype{3} * rgb.width());
+	const QImage bgrImage = image.convertToFormat(QImage::Format_BGR888);
+	Image result{.width = bgrImage.width(), .height = bgrImage.height(), .data = {}};
+	result.data.reserve(std::size_t{3} * static_cast<std::size_t>(bgrImage.width()) * static_cast<std::size_t>(bgrImage.height()));
+	for (int y = 0; y < bgrImage.height(); ++y) { // Its rows may be padded, an Image's are not.
+		result.data.insert(result.data.end(), bgrImage.constScanLine(y), bgrImage.constScanLine(y) + qsizetype{3} * bgrImage.width());
 	}
 	return result;
 }
 
 //! A copy that owns its pixels, so it outlives the image.
 static QImage toQImage(const Image& image) {
-	return QImage(image.rgb.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_RGB888).copy();
+	return QImage(image.data.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_BGR888).copy();
 }
 
 CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, CameraSource& camera, QSettings& settings)
@@ -165,7 +165,7 @@ void CameraPreviewPresenter::onRead() {
 		return;
 	}
 	const BoardReading reading = m_read.result();
-	if (reading.board.rgb.empty()) {
+	if (reading.board.data.empty()) {
 		redo();
 		m_view.showStatus(tr("These corners span no board. Pick them again."));
 		return;
