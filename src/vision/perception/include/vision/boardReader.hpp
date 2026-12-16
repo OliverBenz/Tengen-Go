@@ -10,7 +10,8 @@ namespace tengen::vision {
 
 namespace core {
 class StoneClassifier;
-}
+struct BoardGeometry;
+} // namespace core
 
 enum class Stone {
 	Empty,
@@ -27,6 +28,7 @@ struct BoardReading {
 };
 
 //! Reads the grid and the stones of the board on frames. One read at a time.
+//! Keeps the grid once found, so a hand over the board does not move it.
 class BoardReader {
 public:
 	BoardReader(); //!< \throws std::runtime_error if the stone classifier does not load.
@@ -37,6 +39,9 @@ public:
 
 private:
 	std::unique_ptr<core::StoneClassifier> m_classifier;
+
+	BoardCorners m_corners{};                    //!< The grid belongs to these.
+	std::unique_ptr<core::BoardGeometry> m_grid; //!< Kept until the corners change. Null until found.
 };
 
 } // namespace tengen::vision

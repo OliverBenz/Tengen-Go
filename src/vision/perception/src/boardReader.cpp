@@ -39,9 +39,24 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 	core::Corners quad{};
 	std::ranges::transform(corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
 
-	const core::WarpResult warped        = core::warpToCorners(bgrImage, quad);
-	const core::BoardGeometry geometry   = core::analyseGeometry(warped);
-	const core::RectifiedBoard rectified = core::transformImage(bgrImage, geometry);
+
+	// Update corners if new ones selectec
+	if (corners != m_corners) {
+		m_corners = corners;
+		m_grid.reset();
+	}
+
+	// Only do geometry detection if not done yet
+	if (!m_grid) {
+		const core::BoardGeometry grid = core::analyseGeometry(core::warpToCorners(bgrImage, quad));
+		if (!core::isValidGeometry(grid)) {
+			return reading; // Try again on the next frame.
+		}
+		m_grid = std::make_unique<core::BoardGeometry>(grid);
+	}
+
+	// Image transformation and stone finding
+	const core::RectifiedBoard rectified = core::transformImage(bgrImage, *m_grid);
 	if (!core::isValidRectifiedBoard(rectified)) {
 		return reading;
 	}
@@ -50,12 +65,14 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 		return reading;
 	}
 
-	reading.size = geometry.boardSize;
-	std::ranges::transform(geometry.intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
+	// Prepare output
+	reading.size = m_grid->boardSize;
+	std::ranges::transform(m_grid->intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
 	std::ranges::transform(result.stones, std::back_inserter(reading.stones), toStone);
 
 	const cv::Mat& board = rectified.imageB;
 	reading.board        = {.width = board.cols, .height = board.rows, .data = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
+
 	return reading;
 }
 
