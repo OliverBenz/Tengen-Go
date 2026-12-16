@@ -129,8 +129,9 @@ void CameraPreviewPresenter::showProgress() {
 void CameraPreviewPresenter::onClosed() {
 	m_camera.stop();
 	m_frame  = {};
-	m_picked = 0;         // A read still running is ignored when it finishes.
-	m_read.setFuture({}); // Drops the last board.
+	m_picked = 0;             // onRead() is still called once, this makes it return.
+	m_read.waitForFinished(); // It uses the reader.
+	m_read.setFuture({});     // Drops the last board.
 	m_reading = false;
 	m_view.showImage({}); // Nothing of the camera stays, see docs/Privacy.md.
 }
