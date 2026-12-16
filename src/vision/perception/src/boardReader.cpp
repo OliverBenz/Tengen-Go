@@ -8,7 +8,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cstddef>
 #include <cstdint>
 #include <iterator>
 
@@ -24,32 +23,6 @@ static Stone toStone(const core::StoneState state) {
 		break;
 	}
 	return Stone::Empty;
-}
-
-//! Turns the image counterclockwise by the given number of quarter turns. The points on it turn along.
-static cv::Mat turn(const cv::Mat& image, std::vector<Point>& points, const std::ptrdiff_t quarters) {
-	static constexpr std::array TURNS{cv::ROTATE_90_COUNTERCLOCKWISE, cv::ROTATE_180, cv::ROTATE_90_CLOCKWISE};
-	if (quarters == 0) {
-		return image;
-	}
-	const float right  = static_cast<float>(image.cols - 1);
-	const float bottom = static_cast<float>(image.rows - 1);
-	for (Point& p: points) {
-		switch (quarters) {
-		case 1:
-			p = {.x = p.y, .y = right - p.x};
-			break;
-		case 2:
-			p = {.x = right - p.x, .y = bottom - p.y};
-			break;
-		default:
-			p = {.x = bottom - p.y, .y = p.x};
-			break;
-		}
-	}
-	cv::Mat turned;
-	cv::rotate(image, turned, TURNS[static_cast<std::size_t>(quarters - 1)]);
-	return turned;
 }
 
 BoardReader::BoardReader()
@@ -86,12 +59,9 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 	std::ranges::transform(geometry.intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
 	std::ranges::transform(result.stones, std::back_inserter(reading.stones), toStone);
 
-	// Core keeps the camera's top left, see warpPickedBoard.
-	cv::Mat rgbBoard;
-	cv::cvtColor(rectified.imageB, rgbBoard, cv::COLOR_BGR2RGB);
-	const auto firstCorner = std::ranges::find(warped.contourCorners, quad.front()) - warped.contourCorners.begin(); // TL, TR, BR, BL.
-	const cv::Mat board    = turn(rgbBoard, reading.intersections, firstCorner);
-	reading.board          = {.width = board.cols, .height = board.rows, .rgb = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
+	cv::Mat board;
+	cv::cvtColor(rectified.imageB, board, cv::COLOR_BGR2RGB);
+	reading.board = {.width = board.cols, .height = board.rows, .rgb = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
 	return reading;
 }
 
