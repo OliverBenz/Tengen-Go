@@ -23,10 +23,7 @@ static Image toImage(const cv::Mat& bgr) {
 	if (bgr.empty()) {
 		return {};
 	}
-
-	cv::Mat rgb;
-	cv::cvtColor(bgr, rgb, cv::COLOR_BGR2RGB);
-	return {.width = rgb.cols, .height = rgb.rows, .rgb = std::vector<std::uint8_t>(rgb.data, rgb.data + rgb.total() * rgb.elemSize())};
+	return {.width = bgr.cols, .height = bgr.rows, .data = std::vector<std::uint8_t>(bgr.data, bgr.data + bgr.total() * bgr.elemSize())};
 }
 
 //! The rectified board with its grid points dotted green and every stone found circled: red for black, blue for white.

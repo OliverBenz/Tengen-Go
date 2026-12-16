@@ -5,11 +5,11 @@
 
 namespace tengen::vision {
 
-//! An 8 bit RGB image, row after row.
+//! An 8 bit colour image.
 struct Image {
-	int width{0};
-	int height{0};
-	std::vector<std::uint8_t> rgb{};
+	int width{0};                     //!< Width of the image.
+	int height{0};                    //!< Height of the image.
+	std::vector<std::uint8_t> data{}; //!< In BGR format, row after row.
 };
 
 } // namespace tengen::vision
