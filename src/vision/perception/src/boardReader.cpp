@@ -6,10 +6,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 
 namespace tengen::vision {
+
+static constexpr unsigned STABLE_FRAMES = 10; //!< Outlasts flicker and short glare.
 
 static Stone toStone(const core::StoneState state) {
 	switch (state) {
@@ -22,6 +25,21 @@ static Stone toStone(const core::StoneState state) {
 	}
 	return Stone::Empty;
 }
+
+//! Changes only once the same stone, or none, is seen STABLE_FRAMES frames in a row.
+struct BoardReader::DebouncedStone {
+	Stone shown{Stone::Empty};
+	Stone seen{Stone::Empty}; //!< In the last frame.
+	unsigned streak{0};       //!< Frames in a row that showed seen.
+
+	void see(const Stone stone) {
+		streak = stone == seen ? streak + 1 : 1;
+		seen   = stone;
+		if (streak >= STABLE_FRAMES) {
+			shown = seen;
+		}
+	}
+};
 
 BoardReader::BoardReader()
     : m_classifier(std::make_unique<core::StoneClassifier>()) {
@@ -53,6 +71,7 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 			return reading; // Try again on the next frame.
 		}
 		m_grid = std::make_unique<core::BoardGeometry>(grid);
+		m_stones.assign(grid.intersections.size(), {}); // None seen yet.
 	}
 
 	// Image transformation and stone finding
@@ -65,10 +84,14 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 		return reading;
 	}
 
+	for (std::size_t i = 0; i < m_stones.size(); ++i) {
+		m_stones[i].see(toStone(result.stones[i]));
+	}
+
 	// Prepare output
 	reading.size = m_grid->boardSize;
 	std::ranges::transform(m_grid->intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
-	std::ranges::transform(result.stones, std::back_inserter(reading.stones), toStone);
+	std::ranges::transform(m_stones, std::back_inserter(reading.stones), &DebouncedStone::shown);
 
 	const cv::Mat& board = rectified.imageB;
 	reading.board        = {.width = board.cols, .height = board.rows, .data = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
