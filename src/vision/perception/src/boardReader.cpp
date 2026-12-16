@@ -16,25 +16,25 @@ namespace tengen::vision {
 
 static constexpr unsigned STABLE_FRAMES = 10; //!< Outlasts flicker and short glare.
 
-static Stone toStone(const core::StoneState state) {
+static Board::Stone toStone(const core::StoneState state) {
 	switch (state) {
 	case core::StoneState::Black:
-		return Stone::Black;
+		return Board::Stone::Black;
 	case core::StoneState::White:
-		return Stone::White;
+		return Board::Stone::White;
 	case core::StoneState::Empty:
 		break;
 	}
-	return Stone::Empty;
+	return Board::Stone::Empty;
 }
 
 //! Changes only once the same stone, or none, is seen STABLE_FRAMES frames in a row.
 struct BoardReader::DebouncedStone {
-	Stone shown{Stone::Empty};
-	Stone seen{Stone::Empty}; //!< In the last frame.
-	unsigned streak{0};       //!< Frames in a row that showed seen.
+	Board::Stone shown{Board::Stone::Empty};
+	Board::Stone seen{Board::Stone::Empty}; //!< In the last frame.
+	unsigned streak{0};                     //!< Frames in a row that showed seen.
 
-	void see(const Stone stone) {
+	void see(const Board::Stone stone) {
 		streak = stone == seen ? streak + 1 : 1;
 		seen   = stone;
 		if (streak >= STABLE_FRAMES) {

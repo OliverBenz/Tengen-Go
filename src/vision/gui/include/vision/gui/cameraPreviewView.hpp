@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vision/boardReader.hpp"
+#include "model/board.hpp"
 
 #include <QImage>
 #include <QPointF>
@@ -28,7 +28,7 @@ public:
 	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names greys the choice out and hides the image and Redo.
 	void showImage(const QImage& image);                                     //!< A null image clears it.
 	//! The board with the stone found on each intersection, in image coordinates.
-	void showBoard(const QImage& board, const std::vector<QPointF>& intersections, const std::vector<Stone>& stones);
+	void showBoard(const QImage& board, const std::vector<QPointF>& intersections, const std::vector<Board::Stone>& stones);
 	void addCorner(QPointF corner); //!< In image coordinates.
 	void clearCorners();
 	void showStatus(const QString& text);

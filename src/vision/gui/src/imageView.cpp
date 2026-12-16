@@ -41,7 +41,7 @@ void ImageView::clearMarkers() {
 	update();
 }
 
-void ImageView::setIntersections(std::vector<QPointF> intersections, std::vector<Stone> stones) {
+void ImageView::setIntersections(std::vector<QPointF> intersections, std::vector<Board::Stone> stones) {
 	assert(intersections.size() == stones.size());
 	m_intersections = std::move(intersections);
 	m_stones        = std::move(stones);
@@ -64,17 +64,17 @@ void ImageView::paintEvent(QPaintEvent*) {
 	for (std::size_t i = 0; i < m_intersections.size(); ++i) {
 		const QPointF at = toWidget.map(m_intersections[i]);
 		switch (m_stones[i]) {
-		case Stone::Empty:
+		case Board::Stone::Empty:
 			painter.setPen(Qt::NoPen);
 			painter.setBrush(Qt::red);
 			painter.drawEllipse(at, INTERSECTION_RADIUS, INTERSECTION_RADIUS);
 			break;
-		case Stone::Black:
+		case Board::Stone::Black:
 			painter.setPen(QPen(Qt::white, 2.0));
 			painter.setBrush(Qt::black);
 			painter.drawEllipse(at, STONE_RADIUS, STONE_RADIUS);
 			break;
-		case Stone::White:
+		case Board::Stone::White:
 			painter.setPen(QPen(Qt::black, 2.0));
 			painter.setBrush(Qt::white);
 			painter.drawEllipse(at, STONE_RADIUS, STONE_RADIUS);
