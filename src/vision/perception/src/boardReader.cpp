@@ -6,9 +6,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
+#include <utility>
 
 namespace tengen::vision {
 
@@ -48,54 +50,46 @@ BoardReader::BoardReader()
 BoardReader::~BoardReader() = default;
 
 BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) {
-	BoardReading reading{.board = warpPickedBoard(frame, corners)};
-	if (reading.board.data.empty()) {
-		return reading;
-	}
+	// Map to openCV style image
+	const cv::Mat bgrImage(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.data.data()));
 
-	const cv::Mat bgrImage(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.data.data())); // Only read.
-	core::Corners quad{};
-	std::ranges::transform(corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
-
-
-	// Update corners if new ones selectec
+	// New corners, new grid.
 	if (corners != m_corners) {
 		m_corners = corners;
 		m_grid.reset();
 	}
-
-	// Only do geometry detection if not done yet
 	if (!m_grid) {
+		Image warped = warpPickedBoard(frame, corners);
+		if (warped.data.empty()) {
+			return {}; // The corners span no board.
+		}
+
+		core::Corners quad{};
+		std::ranges::transform(corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
 		const core::BoardGeometry grid = core::analyseGeometry(core::warpToCorners(bgrImage, quad));
 		if (!core::isValidGeometry(grid)) {
-			return reading; // Try again on the next frame.
+			return {.board = std::move(warped)}; // Try again on the next frame.
 		}
 		m_grid = std::make_unique<core::BoardGeometry>(grid);
 		m_stones.assign(grid.intersections.size(), {}); // None seen yet.
 	}
 
-	// Image transformation and stone finding
+	// Find the stones.
 	const core::RectifiedBoard rectified = core::transformImage(bgrImage, *m_grid);
-	if (!core::isValidRectifiedBoard(rectified)) {
-		return reading;
-	}
-	const core::StoneResult result = core::analyseBoard(rectified, *m_classifier);
-	if (!result.success) {
-		return reading;
-	}
-
+	const core::StoneResult result       = core::analyseBoard(rectified, *m_classifier);
+	assert(result.stones.size() == m_stones.size());
 	for (std::size_t i = 0; i < m_stones.size(); ++i) {
 		m_stones[i].see(toStone(result.stones[i]));
 	}
 
-	// Prepare output
-	reading.size = m_grid->boardSize;
+	// Prepare the output.
+	const cv::Mat& board = rectified.imageB;
+	BoardReading reading{
+	        .board = {.width = board.cols, .height = board.rows, .data = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())},
+	        .size  = m_grid->boardSize,
+	};
 	std::ranges::transform(m_grid->intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
 	std::ranges::transform(m_stones, std::back_inserter(reading.stones), &DebouncedStone::shown);
-
-	const cv::Mat& board = rectified.imageB;
-	reading.board        = {.width = board.cols, .height = board.rows, .data = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
-
 	return reading;
 }
 
