@@ -18,7 +18,7 @@ struct WarpResult {
 
 //! Detect the rough Go board outline in an image.
 //! \param [in] image Original unwarped image of a Go board.
-//! \return     The 4 outline corners in image space, unordered. Empty if no board was found.
+//! \return     The 4 outline corners in image space, the top left one first. Empty if no board was found.
 //! \note       It is not defined whether the outline is the board or the grid border. This is done in the second step (analyseGeometry + transformImage).
 std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger = nullptr);
 
@@ -26,7 +26,7 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 WarpResult warpToBoard(const cv::Mat& image, DebugVisualizer* debugger = nullptr);
 
 //! Warp to a board whose corners are already known, e.g. picked by hand or found by findBoardCorners.
-//! \param [in] corners Board corners in image space, in any order.
+//! \param [in] corners Board corners in image space. The first one ends up at the top left, the others in any order.
 WarpResult warpToCorners(const cv::Mat& image, const Corners& corners);
 
 bool isValidBoard(const WarpResult& board);

@@ -21,19 +21,6 @@ static bool spanBoard(const std::array<cv::Point2f, 4>& corners, const cv::Size 
 	return hull.size() == corners.size() && cv::contourArea(hull) >= MIN_AREA_SHARE * frame.area();
 }
 
-//! Turns the warped board so the corner first ends up at the top left.
-static cv::Mat turnToFirst(const core::WarpResult& warped, const cv::Point2f first) {
-	const auto corner = std::ranges::find(warped.contourCorners, first) - warped.contourCorners.begin(); // TL, TR, BR, BL.
-	if (corner == 0) {
-		return warped.imageB0;
-	}
-
-	static constexpr std::array TURNS{cv::ROTATE_90_COUNTERCLOCKWISE, cv::ROTATE_180, cv::ROTATE_90_CLOCKWISE};
-	cv::Mat turned;
-	cv::rotate(warped.imageB0, turned, TURNS[static_cast<std::size_t>(corner - 1)]);
-	return turned;
-}
-
 Image warpPickedBoard(const Image& frame, const BoardCorners& corners) {
 	assert(frame.rgb.size() == static_cast<std::size_t>(frame.width) * static_cast<std::size_t>(frame.height) * 3); // Else the Mat below reads past it.
 	if (frame.rgb.empty()) {
@@ -47,10 +34,7 @@ Image warpPickedBoard(const Image& frame, const BoardCorners& corners) {
 		return {};
 	}
 
-	// core::warpToCorners orders the corners by where they lie in the frame: the warped board is upright as the camera sees it.
-	// The game needs it upright as the player picked it, the first corner at the top left. So turn it once more.
-	const core::WarpResult warped = core::warpToCorners(rgb, quad); // Keeps the channel order: RGB in, RGB out.
-	const cv::Mat board           = turnToFirst(warped, quad.front());
+	const cv::Mat board = core::warpToCorners(rgb, quad).imageB0; // Keeps the channel order: RGB in, RGB out.
 	return {.width = board.cols, .height = board.rows, .rgb = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())};
 }
 

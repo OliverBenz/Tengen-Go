@@ -2,6 +2,8 @@
 
 #include "boardFinderInternal.hpp"
 
+#include <algorithm>
+
 namespace tengen::vision::core {
 
 std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger) {
@@ -87,7 +89,8 @@ WarpResult warpToBoard(const cv::Mat& image, DebugVisualizer* debugger) {
 }
 
 WarpResult warpToCorners(const cv::Mat& image, const Corners& corners) {
-	const std::vector<cv::Point2f> ordered = internal::orderCorners({corners.begin(), corners.end()}); // TL, TR, BR, BL
+	std::vector<cv::Point2f> ordered = internal::orderCorners({corners.begin(), corners.end()}); // Clockwise.
+	std::ranges::rotate(ordered, std::ranges::find(ordered, corners.front()));                   // The first one goes to the top left.
 
 	constexpr float last               = static_cast<float>(internal::WARP_OUT_SIZE) - 1.f;
 	const std::vector<cv::Point2f> dst = {{0.f, 0.f}, {last, 0.f}, {last, last}, {0.f, last}};

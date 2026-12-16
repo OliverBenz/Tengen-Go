@@ -16,7 +16,7 @@ struct Point {
 using BoardCorners = std::array<Point, 4>;
 
 //! The board within the corners, warped square with the first corner at the top left, as the game shows it.
-//! Unlike core::warpToCorners, which keeps the camera's top left. Empty if the corners span no board.
+//! Empty if the corners span no board.
 Image warpPickedBoard(const Image& frame, const BoardCorners& corners);
 
 } // namespace tengen::vision
