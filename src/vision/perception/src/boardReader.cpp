@@ -7,7 +7,6 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
-#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <utility>
@@ -68,7 +67,7 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 		std::ranges::transform(corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
 		const core::BoardGeometry grid = core::analyseGeometry(core::warpToCorners(bgrImage, quad));
 		if (!core::isValidGeometry(grid)) {
-			return {.board = std::move(warped)}; // Try again on the next frame.
+			return {.image = std::move(warped)}; // Try again on the next frame.
 		}
 		m_grid = std::make_unique<core::BoardGeometry>(grid);
 		m_stones.assign(grid.intersections.size(), {}); // None seen yet.
@@ -78,18 +77,22 @@ BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) 
 	const core::RectifiedBoard rectified = core::transformImage(bgrImage, *m_grid);
 	const core::StoneResult result       = core::analyseBoard(rectified, *m_classifier);
 	assert(result.stones.size() == m_stones.size());
-	for (std::size_t i = 0; i < m_stones.size(); ++i) {
+	const unsigned size = m_grid->boardSize;
+	Board board(size);
+	for (unsigned i = 0; i < m_stones.size(); ++i) {
 		m_stones[i].see(toStone(result.stones[i]));
+		if (m_stones[i].shown != Board::Stone::Empty) {
+			board.place(Coord{.x = i / size, .y = i % size}, m_stones[i].shown); // Column by column.
+		}
 	}
 
 	// Prepare the output.
-	const cv::Mat& board = rectified.imageB;
+	const cv::Mat& image = rectified.imageB;
 	BoardReading reading{
-	        .board = {.width = board.cols, .height = board.rows, .data = std::vector<std::uint8_t>(board.data, board.data + board.total() * board.elemSize())},
-	        .size  = m_grid->boardSize,
+	        .image = {.width = image.cols, .height = image.rows, .data = std::vector<std::uint8_t>(image.data, image.data + image.total() * image.elemSize())},
+	        .board = std::move(board),
 	};
 	std::ranges::transform(m_grid->intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
-	std::ranges::transform(m_stones, std::back_inserter(reading.stones), &DebouncedStone::shown);
 	return reading;
 }
 

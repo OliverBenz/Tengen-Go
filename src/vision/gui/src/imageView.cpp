@@ -41,10 +41,10 @@ void ImageView::clearMarkers() {
 	update();
 }
 
-void ImageView::setIntersections(std::vector<QPointF> intersections, std::vector<Board::Stone> stones) {
-	assert(intersections.size() == stones.size());
+void ImageView::setIntersections(std::vector<QPointF> intersections, Board board) {
+	assert(intersections.size() == std::size_t{board.size()} * board.size());
 	m_intersections = std::move(intersections);
-	m_stones        = std::move(stones);
+	m_board         = std::move(board);
 	update();
 }
 
@@ -61,9 +61,9 @@ void ImageView::paintEvent(QPaintEvent*) {
 
 	const QTransform toWidget = imageToWidget(target, m_image.size());
 	painter.setRenderHint(QPainter::Antialiasing);
-	for (std::size_t i = 0; i < m_intersections.size(); ++i) {
+	for (unsigned i = 0; i < m_intersections.size(); ++i) {
 		const QPointF at = toWidget.map(m_intersections[i]);
-		switch (m_stones[i]) {
+		switch (m_board.get({.x = i / m_board.size(), .y = i % m_board.size()})) {
 		case Board::Stone::Empty:
 			painter.setPen(Qt::NoPen);
 			painter.setBrush(Qt::red);

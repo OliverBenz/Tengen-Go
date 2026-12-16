@@ -166,15 +166,15 @@ void CameraPreviewPresenter::onRead() {
 		return;
 	}
 	const BoardReading reading = m_read.result();
-	if (reading.board.data.empty()) {
+	if (reading.image.data.empty()) {
 		redo();
 		m_view.showStatus(tr("These corners span no board. Pick them again."));
 		return;
 	}
 	std::vector<QPointF> intersections;
 	std::ranges::transform(reading.intersections, std::back_inserter(intersections), [](const Point p) { return QPointF(p.x, p.y); });
-	m_view.showBoard(toQImage(reading.board), intersections, reading.stones);
-	if (reading.size == 0) {
+	m_view.showBoard(toQImage(reading.image), intersections, reading.board);
+	if (reading.board.size() == 0) {
 		m_view.showStatus(tr("No grid found on the board. More light may help, or Redo to pick other corners."));
 	} else {
 		showProgress();

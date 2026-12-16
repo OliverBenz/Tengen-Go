@@ -27,8 +27,8 @@ public:
 
 	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names greys the choice out and hides the image and Redo.
 	void showImage(const QImage& image);                                     //!< A null image clears it.
-	//! The board with the stone found on each intersection, in image coordinates.
-	void showBoard(const QImage& board, const std::vector<QPointF>& intersections, const std::vector<Board::Stone>& stones);
+	//! Marks the stones on the image. Intersections go column by column.
+	void showBoard(const QImage& image, const std::vector<QPointF>& intersections, const Board& board);
 	void addCorner(QPointF corner); //!< In image coordinates.
 	void clearCorners();
 	void showStatus(const QString& text);
