@@ -27,6 +27,8 @@ public:
 	bool isEmpty(Coord c) const; //!< True if the given coordinate is empty.
 	unsigned size() const;       //!< Size of the board.
 
+	bool operator==(const Board&) const = default;
+
 private:
 	unsigned m_size{0u};          //!< Board size (typically 9, 13, 19)
 	std::vector<Stone> m_board{}; //!< Board data.

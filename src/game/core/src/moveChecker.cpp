@@ -114,6 +114,43 @@ std::optional<Placement> playStone(const Board& board, const Player player, cons
 	return placement;
 }
 
+std::optional<Coord> findMove(const Board& before, const Board& after, const Player player) {
+	if (before.size() != after.size()) {
+		return std::nullopt;
+	}
+
+	std::optional<Coord> move;
+	bool stonesMissing = false;
+	for (unsigned y = 0; y < before.size(); ++y) {
+		for (unsigned x = 0; x < before.size(); ++x) {
+			const Coord c{x, y};
+			if (after.get(c) == before.get(c)) {
+				continue;
+			}
+			if (after.isEmpty(c)) {
+				stonesMissing = true;
+				continue;
+			}
+
+			// Only one new stone, on a free point and of the player's colour.
+			if (move || !before.isEmpty(c) || after.get(c) != toStone(player)) {
+				return std::nullopt;
+			}
+			move = c;
+		}
+	}
+	if (!move || !stonesMissing) {
+		return move;
+	}
+
+	// The missing stones must be exactly the captured ones.
+	const auto placement = playStone(before, player, *move, false);
+	if (!placement || placement->board != after) {
+		return std::nullopt;
+	}
+	return move;
+}
+
 std::size_t computeGroupLiberties(const Board& board, const Coord c, const Player player) {
 	if (!inBounds(board, c)) {
 		return 0;
