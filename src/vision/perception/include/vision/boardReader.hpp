@@ -1,5 +1,6 @@
 #pragma once
 
+#include "model/board.hpp"
 #include "vision/boardWarp.hpp"
 #include "vision/image.hpp"
 
@@ -13,18 +14,12 @@ class StoneClassifier;
 struct BoardGeometry;
 } // namespace core
 
-enum class Stone {
-	Empty,
-	Black,
-	White
-};
-
 //! What a frame shows of the board within the picked corners.
 struct BoardReading {
 	Image board{};                      //!< The first corner at the top left, as warpPickedBoard. Only warped if no grid was found.
 	unsigned size{0};                   //!< Lines per side. 0 if no grid was found.
 	std::vector<Point> intersections{}; //!< In board image coordinates.
-	std::vector<Stone> stones{};        //!< One per intersection. Steady over a few frames, at first all empty.
+	std::vector<Board::Stone> stones{}; //!< One per intersection. Steady over a few frames, at first all empty.
 };
 
 //! Reads the grid and the stones of the board on frames. One read at a time.

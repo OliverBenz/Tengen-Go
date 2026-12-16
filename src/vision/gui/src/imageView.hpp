@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vision/boardReader.hpp"
+#include "model/board.hpp"
 
 #include <QImage>
 #include <QPointF>
@@ -21,7 +21,7 @@ public:
 	void setImage(const QImage& image);
 	void addMarker(QPointF marker); //!< In image coordinates.
 	void clearMarkers();
-	void setIntersections(std::vector<QPointF> intersections, std::vector<Stone> stones); //!< In image coordinates, one stone per intersection.
+	void setIntersections(std::vector<QPointF> intersections, std::vector<Board::Stone> stones); //!< In image coordinates, one stone per intersection.
 
 signals:
 	void clicked(QPointF imagePoint); //!< Only for left clicks on the image.
@@ -38,7 +38,7 @@ private:
 	QImage m_image{};
 	std::vector<QPointF> m_markers{};
 	std::vector<QPointF> m_intersections{};
-	std::vector<Stone> m_stones{};
+	std::vector<Board::Stone> m_stones{};
 };
 
 } // namespace tengen::vision::gui
