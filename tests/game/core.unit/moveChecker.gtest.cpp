@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
+
 namespace tengen::gtest {
 
 // Liberties of single stones at all board positions
@@ -360,6 +362,86 @@ TEST(MoveChecker, LoneStoneSuicideIsNeverLegal) {
 	board.place({2u, 1u}, Board::Stone::Black);
 
 	EXPECT_FALSE(playStone(board, Player::White, {1u, 1u}, true).has_value());
+}
+
+static void expectMove(const std::optional<Coord>& move, const Coord expected) {
+	ASSERT_TRUE(move.has_value());
+	EXPECT_EQ(move->x, expected.x);
+	EXPECT_EQ(move->y, expected.y);
+}
+
+TEST(MoveChecker, FindMove_OneNewStone) {
+	Board before(9u);
+	before.place({2u, 2u}, Board::Stone::White);
+	Board after = before;
+	after.place({3u, 5u}, Board::Stone::Black);
+
+	expectMove(findMove(before, after, Player::Black), {3u, 5u});
+	EXPECT_FALSE(findMove(before, after, Player::White)); // Wrong colour.
+}
+
+TEST(MoveChecker, FindMove_OtherChanges) {
+	Board before(9u);
+	before.place({2u, 2u}, Board::Stone::White);
+	EXPECT_FALSE(findMove(before, before, Player::Black));    // Nothing new.
+	EXPECT_FALSE(findMove(before, Board(9u), Player::Black)); // Only a stone missing.
+
+	Board otherSize(13u);
+	otherSize.place({2u, 2u}, Board::Stone::White);
+	otherSize.place({3u, 5u}, Board::Stone::Black);
+	EXPECT_FALSE(findMove(before, otherSize, Player::Black));
+
+	Board twoNew = before;
+	twoNew.place({3u, 5u}, Board::Stone::Black);
+	twoNew.place({4u, 5u}, Board::Stone::Black);
+	EXPECT_FALSE(findMove(before, twoNew, Player::Black));
+
+	Board moved(9u); // The white stone is gone without being captured.
+	moved.place({3u, 5u}, Board::Stone::Black);
+	EXPECT_FALSE(findMove(before, moved, Player::Black));
+
+	Board replaced(9u);
+	replaced.place({2u, 2u}, Board::Stone::Black);
+	EXPECT_FALSE(findMove(before, replaced, Player::Black));
+}
+
+TEST(MoveChecker, FindMove_Suicide) {
+	// Black has no liberty in the corner.
+	Board before(9u);
+	before.place({1u, 0u}, Board::Stone::White);
+	before.place({0u, 1u}, Board::Stone::White);
+	before.place({8u, 8u}, Board::Stone::White);
+
+	Board after = before;
+	after.place({0u, 0u}, Board::Stone::Black);
+	expectMove(findMove(before, after, Player::Black), {0u, 0u}); // Illegal, but that is up to the game.
+
+	after.remove({8u, 8u});
+	EXPECT_FALSE(findMove(before, after, Player::Black)); // Captured nothing.
+}
+
+TEST(MoveChecker, FindMove_Capture) {
+	// Two white stones in the corner with their last liberty at (2, 0).
+	Board before(9u);
+	before.place({0u, 0u}, Board::Stone::White);
+	before.place({1u, 0u}, Board::Stone::White);
+	before.place({0u, 1u}, Board::Stone::Black);
+	before.place({1u, 1u}, Board::Stone::Black);
+	before.place({8u, 8u}, Board::Stone::White); // Not captured.
+
+	Board after = before;
+	after.place({2u, 0u}, Board::Stone::Black);
+	expectMove(findMove(before, after, Player::Black), {2u, 0u}); // Still on the board.
+
+	after.remove({0u, 0u});
+	EXPECT_FALSE(findMove(before, after, Player::Black)); // Half taken off.
+
+	Board wrongStone = after;
+	wrongStone.remove({8u, 8u});
+	EXPECT_FALSE(findMove(before, wrongStone, Player::Black)); // As many as captured, but not the same.
+
+	after.remove({1u, 0u});
+	expectMove(findMove(before, after, Player::Black), {2u, 0u}); // All taken off.
 }
 
 } // namespace tengen::gtest
