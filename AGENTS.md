@@ -106,6 +106,9 @@ Valid with `reuse lint`. **Never remove or change license headers.** When adding
 - **Ownership:** `unique_ptr` first, `shared_ptr` only for genuine shared ownership. No `new`/`delete`/`malloc`.
 - **Class layout:** public section on top, private at the bottom.
 - **Naming:** descriptive but concise; self-documenting code over comments.
+- **Readable flow:** code reads top to bottom in a clean structure. Variable names say what a value means (`gameBoard`, `cameraBoard`, not `board`, `seen`),
+  and larger logical checks get a name that describes the intent (`caughtUp`).
+  Don't litter classes with small private helper functions; a short, inlineable lambda is fine where it makes the logic easier to read.
 - **Comments:** `//!` / `//!<` for documented symbols, `//` for general notes. Short and only when important.
 
 ## CMake rules
