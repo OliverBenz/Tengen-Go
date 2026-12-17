@@ -33,6 +33,12 @@ MainWindowPresenter::MainWindowPresenter(gui::MainWindow& mainWindow, gui::Style
 
 MainWindowPresenter::~MainWindowPresenter() = default;
 
+void MainWindowPresenter::onCameraBoardRead(const Board& cameraBoard) {
+	if (auto* physicalBoard = m_sessions.physicalBoard()) {
+		physicalBoard->tryPlaceFrom(cameraBoard);
+	}
+}
+
 void MainWindowPresenter::startOpenPlay(const GameConfig& config) {
 	resetPresenters();
 	showLocalPlayers();

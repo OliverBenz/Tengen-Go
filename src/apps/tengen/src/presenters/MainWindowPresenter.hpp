@@ -20,6 +20,9 @@ public:
 	MainWindowPresenter(gui::MainWindow& mainWindow, gui::StyleStore& styleStore);
 	~MainWindowPresenter() override;
 
+public slots:
+	void onCameraBoardRead(const Board& cameraBoard); //!< The camera is optional, nothing else depends on this being called.
+
 private slots:
 	void onNewLocalGameRequested(const GameConfig& config);
 	void onBotDialogRequested();

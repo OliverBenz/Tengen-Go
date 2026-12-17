@@ -178,6 +178,7 @@ void CameraPreviewPresenter::onRead() {
 		m_view.showStatus(tr("No grid found on the board. More light may help, or Redo to pick other corners."));
 	} else {
 		showProgress();
+		emit boardRead(reading.board);
 	}
 }
 

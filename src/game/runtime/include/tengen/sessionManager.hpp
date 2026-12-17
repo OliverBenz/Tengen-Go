@@ -6,8 +6,10 @@
 #include "tengen/IChatSession.hpp"
 #include "tengen/IGameSession.hpp"
 #include "tengen/INetworkSession.hpp"
+#include "tengen/physicalBoard.hpp"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
 
@@ -34,13 +36,15 @@ public:
 	bool host(const GameConfig& config, Player hostColour); //!< Host a game and join it as hostColour. False if it cannot be hosted. Needs startNetwork() first.
 
 
-	IGameSession* game();       //!< Null without a session.
-	IChatSession* chat();       //!< Null unless the session has a chat.
-	INetworkSession* network(); //!< Null unless the session runs over the network.
+	IGameSession* game();           //!< Null without a session.
+	IChatSession* chat();           //!< Null unless the session has a chat.
+	INetworkSession* network();     //!< Null unless the session runs over the network.
+	PhysicalBoard* physicalBoard(); //!< Null without a session.
 
 private:
 	using Session = std::variant<OpenSession, BotSession, NetworkSession>;
-	std::unique_ptr<Session> m_session{nullptr}; //!< The active session, null without one. Behind a pointer, so the sessions stay out of this header.
+	std::unique_ptr<Session> m_session{nullptr};  //!< The active session, null without one. Behind a pointer, so the sessions stay out of this header.
+	std::optional<PhysicalBoard> m_physicalBoard; //!< Plays in the active session, so it comes and goes with it.
 };
 
 } // namespace tengen::app
