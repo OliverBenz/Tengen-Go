@@ -12,41 +12,52 @@
 #include <QSettings>
 #include <QStandardPaths>
 
+namespace tengen {
+
+//! Creates everything the app consists of and connects it.
+class Application {
+public:
+	Application() {
+		QObject::connect(&m_styleStore, &gui::StyleStore::styleChanged, &m_styleStore, [this](const gui::Style& style) { gui::saveStyle(m_settings, style); });
+		QObject::connect(&m_window, &gui::MainWindow::cameraPreviewRequested, &m_previewPresenter, &vision::gui::CameraPreviewPresenter::open);
+
+		// Moves on the real board go straight to the running game
+		QObject::connect(&m_boardReader, &vision::gui::CameraBoardReader::boardRead, &m_boardReader, [this](const vision::BoardReading& reading) {
+			if (auto* physicalBoard = m_sessions.physicalBoard()) {
+				physicalBoard->tryPlaceFrom(reading.board);
+			}
+		});
+	}
+
+	void show() {
+		m_window.resize(1200, 900);
+		m_window.show();
+	}
+
+private: // In this order: each one only uses those above it.
+	// Same readable file on every platform, instead of e.g. the Windows registry.
+	QSettings m_settings{QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.ini", QSettings::IniFormat};
+	app::SessionManager m_sessions;
+
+	gui::StyleStore m_styleStore{gui::loadStyle(m_settings)};
+	gui::MainWindow m_window{m_styleStore.style()};
+	MainWindowPresenter m_presenter{m_window, m_sessions, m_styleStore};
+
+	// Camera, optional
+	vision::gui::CameraSource m_camera;
+	vision::gui::CameraBoardReader m_boardReader{m_camera};
+	vision::gui::CameraPreviewView m_preview{&m_window};
+	vision::gui::CameraPreviewPresenter m_previewPresenter{m_preview, m_camera, m_boardReader, m_settings};
+};
+
+} // namespace tengen
+
 int main(int argc, char* argv[]) {
-	QApplication application(argc, argv);
+	QApplication qtApplication(argc, argv);
 	QApplication::setApplicationName("tengen"); // Names our data folders, whatever the executable is called.
 	QApplication::setApplicationVersion(TENGEN_VERSION);
 
-	// Same readable file on every platform, instead of e.g. the Windows registry.
-	QSettings settings(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.ini", QSettings::IniFormat);
-	tengen::app::SessionManager sessions; // Outlives the presenter, which holds on to its session.
-
-	tengen::gui::StyleStore styleStore(tengen::gui::loadStyle(settings));
-	QObject::connect(&styleStore, &tengen::gui::StyleStore::styleChanged, &styleStore, [&settings](const tengen::gui::Style& style) {
-		tengen::gui::saveStyle(settings, style);
-	});
-
-	// Setup and show UI
-	tengen::gui::MainWindow window(styleStore.style());
-	tengen::MainWindowPresenter presenter(window, sessions, styleStore);
-
-	// Camera preview, opened from the menu
-	tengen::vision::gui::CameraSource camera;
-	tengen::vision::gui::CameraBoardReader boardReader(camera);
-	tengen::vision::gui::CameraPreviewView preview(&window);
-	tengen::vision::gui::CameraPreviewPresenter previewPresenter(preview, camera, boardReader, settings);
-	QObject::connect(&window, &tengen::gui::MainWindow::cameraPreviewRequested, &previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::open);
-
-	// Moves on the real board go straight to the running game
-	QObject::connect(&boardReader, &tengen::vision::gui::CameraBoardReader::boardRead, &boardReader, [&sessions](const tengen::vision::BoardReading& reading) {
-		if (auto* physicalBoard = sessions.physicalBoard()) {
-			physicalBoard->tryPlaceFrom(reading.board);
-		}
-	});
-
-	window.resize(1200, 900);
-	window.show();
-
-	const auto exitCode = application.exec();
-	return exitCode;
+	tengen::Application application;
+	application.show();
+	return QApplication::exec();
 }
