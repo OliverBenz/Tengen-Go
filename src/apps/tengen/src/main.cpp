@@ -2,6 +2,7 @@
 #include "MainWindowPresenter.hpp"
 #include "gui/styleSettings.hpp"
 #include "gui/styleStore.hpp"
+#include "tengen/sessionManager.hpp"
 #include "vision/gui/cameraPreviewPresenter.hpp"
 #include "vision/gui/cameraPreviewView.hpp"
 #include "vision/gui/cameraSource.hpp"
@@ -17,6 +18,8 @@ int main(int argc, char* argv[]) {
 
 	// Same readable file on every platform, instead of e.g. the Windows registry.
 	QSettings settings(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) + "/settings.ini", QSettings::IniFormat);
+	tengen::app::SessionManager sessions; // Outlives the presenter, which holds on to its session.
+
 	tengen::gui::StyleStore styleStore(tengen::gui::loadStyle(settings));
 	QObject::connect(&styleStore, &tengen::gui::StyleStore::styleChanged, &styleStore, [&settings](const tengen::gui::Style& style) {
 		tengen::gui::saveStyle(settings, style);
@@ -24,14 +27,20 @@ int main(int argc, char* argv[]) {
 
 	// Setup and show UI
 	tengen::gui::MainWindow window(styleStore.style());
-	tengen::MainWindowPresenter presenter(window, styleStore);
+	tengen::MainWindowPresenter presenter(window, sessions, styleStore);
 
 	// Camera preview, opened from the menu
 	tengen::vision::gui::CameraSource camera;
 	tengen::vision::gui::CameraPreviewView preview(&window);
 	tengen::vision::gui::CameraPreviewPresenter previewPresenter(preview, camera, settings);
 	QObject::connect(&window, &tengen::gui::MainWindow::cameraPreviewRequested, &previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::open);
-	QObject::connect(&previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::boardRead, &presenter, &tengen::MainWindowPresenter::onCameraBoardRead);
+
+	// Moves on the real board go straight to the running game
+	QObject::connect(&previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::boardRead, &previewPresenter, [&sessions](const tengen::Board& cameraBoard) {
+		if (auto* physicalBoard = sessions.physicalBoard()) {
+			physicalBoard->tryPlaceFrom(cameraBoard);
+		}
+	});
 
 	window.resize(1200, 900);
 	window.show();
