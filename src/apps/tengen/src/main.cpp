@@ -3,6 +3,7 @@
 #include "gui/styleSettings.hpp"
 #include "gui/styleStore.hpp"
 #include "tengen/sessionManager.hpp"
+#include "vision/gui/cameraBoardReader.hpp"
 #include "vision/gui/cameraPreviewPresenter.hpp"
 #include "vision/gui/cameraPreviewView.hpp"
 #include "vision/gui/cameraSource.hpp"
@@ -31,14 +32,15 @@ int main(int argc, char* argv[]) {
 
 	// Camera preview, opened from the menu
 	tengen::vision::gui::CameraSource camera;
+	tengen::vision::gui::CameraBoardReader boardReader(camera);
 	tengen::vision::gui::CameraPreviewView preview(&window);
-	tengen::vision::gui::CameraPreviewPresenter previewPresenter(preview, camera, settings);
+	tengen::vision::gui::CameraPreviewPresenter previewPresenter(preview, camera, boardReader, settings);
 	QObject::connect(&window, &tengen::gui::MainWindow::cameraPreviewRequested, &previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::open);
 
 	// Moves on the real board go straight to the running game
-	QObject::connect(&previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::boardRead, &previewPresenter, [&sessions](const tengen::Board& cameraBoard) {
+	QObject::connect(&boardReader, &tengen::vision::gui::CameraBoardReader::boardRead, &boardReader, [&sessions](const tengen::vision::BoardReading& reading) {
 		if (auto* physicalBoard = sessions.physicalBoard()) {
-			physicalBoard->tryPlaceFrom(cameraBoard);
+			physicalBoard->tryPlaceFrom(reading.board);
 		}
 	});
 
