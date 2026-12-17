@@ -10,6 +10,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/tengen/IChatSession.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/tengen/INetworkSession.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/tengen/gameServer.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/include/tengen/physicalBoard.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/botSession.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/networkSession.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/openSession.hpp"
@@ -30,6 +31,7 @@ set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/sessionChatInfo.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/sessionNetworkInfo.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/gameServer.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/physicalBoard.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/logging.cpp"
 )
 
