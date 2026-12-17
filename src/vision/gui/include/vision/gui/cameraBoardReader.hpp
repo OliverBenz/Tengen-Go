@@ -10,14 +10,14 @@
 
 namespace tengen::vision::gui {
 
-class CameraSource;
+class Camera;
 
-//! Reads the board on the camera's frames, off the GUI thread. Needs no window and never starts the camera.
+//! Reads the board on the camera's frames, off the GUI thread. Needs no window. Stops when the camera turns off.
 class CameraBoardReader : public QObject {
 	Q_OBJECT
 
 public:
-	explicit CameraBoardReader(CameraSource& camera);
+	explicit CameraBoardReader(Camera& camera);
 	~CameraBoardReader() override; //!< Waits for a read still running, it uses the reader.
 
 	void start(const BoardCorners& corners); //!< Read the board within the corners, in frame coordinates.

@@ -1,6 +1,6 @@
 #include "vision/gui/cameraBoardReader.hpp"
 
-#include "vision/gui/cameraSource.hpp"
+#include "vision/gui/camera.hpp"
 
 #include <QtConcurrentRun>
 
@@ -18,8 +18,9 @@ static Image toImage(const QImage& image) {
 	return result;
 }
 
-CameraBoardReader::CameraBoardReader(CameraSource& camera) {
-	connect(&camera, &CameraSource::frameReady, this, &CameraBoardReader::onFrame);
+CameraBoardReader::CameraBoardReader(Camera& camera) {
+	connect(&camera, &Camera::frameReady, this, &CameraBoardReader::onFrame);
+	connect(&camera, &Camera::turnedOff, this, &CameraBoardReader::stop);
 	connect(&m_read, &QFutureWatcher<BoardReading>::finished, this, &CameraBoardReader::onRead);
 }
 

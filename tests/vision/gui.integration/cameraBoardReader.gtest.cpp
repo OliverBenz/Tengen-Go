@@ -1,12 +1,13 @@
 #include "vision/gui/cameraBoardReader.hpp"
 #include "core/serializer.hpp"
-#include "vision/gui/cameraSource.hpp"
+#include "vision/gui/camera.hpp"
 
 #include <gtest/gtest.h>
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QImage>
+#include <QSettings>
 
 #include <cstddef>
 #include <vector>
@@ -16,7 +17,7 @@ namespace gtest {
 
 static constexpr BoardCorners CORNERS{{{435.f, 346.f}, {1040.f, 337.f}, {1137.f, 870.f}, {381.f, 932.f}}};
 
-//! Photos stand in for the camera, which is never started.
+//! Photos stand in for the camera, which is never turned on.
 class CameraBoardReaderTest : public ::testing::Test {
 protected:
 	CameraBoardReaderTest() {
@@ -39,7 +40,8 @@ protected:
 	QCoreApplication application{argc, argv};
 
 	QImage photo{PATH_TEST_IMG "game_simple/size_13/move_3.png"};
-	CameraSource camera;
+	QSettings settings;
+	Camera camera{settings, [] { return false; }};
 	CameraBoardReader reader{camera};
 	std::vector<Board> boards; //!< All that were read.
 };
@@ -60,6 +62,18 @@ TEST_F(CameraBoardReaderTest, ReadsNothingWhileStopped) {
 	reader.start(CORNERS);
 	emit camera.frameReady(photo);
 	reader.stop(); // The read is still running.
+	emit camera.frameReady(photo);
+
+	for (const QDeadlineTimer deadline(300); !deadline.hasExpired();) {
+		QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+	}
+	EXPECT_TRUE(boards.empty());
+}
+
+TEST_F(CameraBoardReaderTest, StopsWhenCameraTurnsOff) {
+	reader.start(CORNERS);
+	emit camera.frameReady(photo);
+	emit camera.turnedOff(); // The read is still running.
 	emit camera.frameReady(photo);
 
 	for (const QDeadlineTimer deadline(300); !deadline.hasExpired();) {

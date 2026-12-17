@@ -58,7 +58,6 @@ void CameraPreviewView::showDevices(const QStringList& names, const std::optiona
 	m_devices->clear();
 	m_devices->addItems(names);
 	m_devices->setCurrentIndex(selected.value_or(-1)); // -1 shows none.
-	m_devices->setEnabled(!names.isEmpty());
 	m_preview->setVisible(!names.isEmpty());
 	m_redo->setVisible(!names.isEmpty());
 }
@@ -85,7 +84,7 @@ void CameraPreviewView::showStatus(const QString& text) {
 	m_status->setText(text);
 }
 
-bool CameraPreviewView::askCameraUse() {
+bool CameraPreviewView::askMayUseCamera() {
 	const QString text = tr("The camera preview finds the board of a real game with a camera. "
 	                        "Tengen looks for cameras and uses one only while the preview is open.\n\n"
 	                        "Use a camera?");

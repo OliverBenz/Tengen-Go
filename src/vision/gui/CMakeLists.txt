@@ -7,7 +7,7 @@ find_package(Qt6 ${TENGEN_QT_MIN_VERSION} REQUIRED COMPONENTS Widgets Multimedia
 # Get files to build
 set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/manualSetupView.hpp"
-	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraSource.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/camera.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraBoardReader.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewView.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewPresenter.hpp"
@@ -15,7 +15,7 @@ set(headers
 )
 set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/manualSetupView.cpp"
-	"${CMAKE_CURRENT_LIST_DIR}/src/cameraSource.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/camera.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraBoardReader.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraPreviewView.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraPreviewPresenter.cpp"
