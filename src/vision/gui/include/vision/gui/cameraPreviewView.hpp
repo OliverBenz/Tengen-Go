@@ -25,14 +25,14 @@ class CameraPreviewView : public QWidget {
 public:
 	explicit CameraPreviewView(QWidget* parent = nullptr);
 
-	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names greys the choice out and hides the image and Redo.
+	void showDevices(const QStringList& names, std::optional<int> selected); //!< No names hides the image and Redo.
 	void showImage(const QImage& image);                                     //!< A null image clears it.
 	//! Marks the stones on the image. Intersections go column by column.
 	void showBoard(const QImage& image, const std::vector<QPointF>& intersections, const Board& board);
 	void addCorner(QPointF corner); //!< In image coordinates.
 	void clearCorners();
 	void showStatus(const QString& text);
-	bool askCameraUse(); //!< True if the user agrees.
+	bool askMayUseCamera(); //!< True if the user agrees.
 
 signals:
 	void deviceChosen(int index);

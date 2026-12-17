@@ -3,10 +3,10 @@
 #include "gui/styleSettings.hpp"
 #include "gui/styleStore.hpp"
 #include "tengen/sessionManager.hpp"
+#include "vision/gui/camera.hpp"
 #include "vision/gui/cameraBoardReader.hpp"
 #include "vision/gui/cameraPreviewPresenter.hpp"
 #include "vision/gui/cameraPreviewView.hpp"
-#include "vision/gui/cameraSource.hpp"
 
 #include <QApplication>
 #include <QSettings>
@@ -44,10 +44,10 @@ private: // In this order: each one only uses those above it.
 	MainWindowPresenter m_presenter{m_window, m_sessions, m_styleStore};
 
 	// Camera, optional
-	vision::gui::CameraSource m_camera;
-	vision::gui::CameraBoardReader m_boardReader{m_camera};
 	vision::gui::CameraPreviewView m_preview{&m_window};
-	vision::gui::CameraPreviewPresenter m_previewPresenter{m_preview, m_camera, m_boardReader, m_settings};
+	vision::gui::Camera m_camera{m_settings, [this] { return m_preview.askMayUseCamera(); }};
+	vision::gui::CameraBoardReader m_boardReader{m_camera};
+	vision::gui::CameraPreviewPresenter m_previewPresenter{m_preview, m_camera, m_boardReader};
 };
 
 } // namespace tengen

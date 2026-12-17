@@ -4,6 +4,7 @@ set(targetName visionGui.integration)
 
 add_executable(${targetName}
     "${CMAKE_CURRENT_LIST_DIR}/cameraBoardReader.gtest.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/camera.gtest.cpp"
 )
 
 # Link to required libraries
