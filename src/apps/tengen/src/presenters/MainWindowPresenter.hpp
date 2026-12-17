@@ -17,11 +17,8 @@ class MainWindowPresenter : public QObject {
 	Q_OBJECT
 
 public:
-	MainWindowPresenter(gui::MainWindow& mainWindow, gui::StyleStore& styleStore);
+	MainWindowPresenter(gui::MainWindow& mainWindow, app::SessionManager& sessions, gui::StyleStore& styleStore);
 	~MainWindowPresenter() override;
-
-public slots:
-	void onCameraBoardRead(const Board& cameraBoard); //!< The camera is optional, nothing else depends on this being called.
 
 private slots:
 	void onNewLocalGameRequested(const GameConfig& config);
@@ -42,8 +39,8 @@ private:
 
 private:
 	gui::MainWindow& m_mainWindow;                                 //!< The main window.
+	app::SessionManager& m_sessions;                               //!< Owns the actual game.
 	gui::StyleStore& m_styleStore;                                 //!< The style in use, shared with every widget that draws it.
-	app::SessionManager m_sessions;                                //!< Owns the actual game. Declared first, so it outlives the presenters.
 	std::unique_ptr<GamePresenter> m_gamePresenter{nullptr};       //!< The 'drawer' of the game.
 	std::unique_ptr<NetworkPresenter> m_networkPresenter{nullptr}; //!< Network games only: our seat, why the connection ended.
 };

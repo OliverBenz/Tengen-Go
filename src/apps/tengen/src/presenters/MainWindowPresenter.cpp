@@ -14,8 +14,8 @@
 
 namespace tengen {
 
-MainWindowPresenter::MainWindowPresenter(gui::MainWindow& mainWindow, gui::StyleStore& styleStore)
-    : QObject(nullptr), m_mainWindow(mainWindow), m_styleStore(styleStore) {
+MainWindowPresenter::MainWindowPresenter(gui::MainWindow& mainWindow, app::SessionManager& sessions, gui::StyleStore& styleStore)
+    : QObject(nullptr), m_mainWindow(mainWindow), m_sessions(sessions), m_styleStore(styleStore) {
 	QObject::connect(&m_mainWindow, &gui::MainWindow::gameLocalRequested, this, &MainWindowPresenter::onNewLocalGameRequested);
 	QObject::connect(&m_mainWindow, &gui::MainWindow::gameBotRequested, this, &MainWindowPresenter::onNewBotGameRequested);
 	QObject::connect(&m_mainWindow, &gui::MainWindow::gameHostRequested, this, &MainWindowPresenter::onHostRequested);
@@ -32,12 +32,6 @@ MainWindowPresenter::MainWindowPresenter(gui::MainWindow& mainWindow, gui::Style
 }
 
 MainWindowPresenter::~MainWindowPresenter() = default;
-
-void MainWindowPresenter::onCameraBoardRead(const Board& cameraBoard) {
-	if (auto* physicalBoard = m_sessions.physicalBoard()) {
-		physicalBoard->tryPlaceFrom(cameraBoard);
-	}
-}
 
 void MainWindowPresenter::startOpenPlay(const GameConfig& config) {
 	resetPresenters();
