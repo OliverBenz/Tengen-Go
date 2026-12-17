@@ -14,16 +14,19 @@ SessionManager::~SessionManager() = default;
 void SessionManager::startOpen(const GameConfig& config) {
 	shutdown();
 	m_session = std::make_unique<Session>(std::in_place_type<OpenSession>, config);
+	m_physicalBoard.emplace(*game());
 }
 
 void SessionManager::startBot(const GameConfig& config, const engine::EngineConfig& engineConfig, const bool humanPlaysBlack) {
 	shutdown();
 	m_session = std::make_unique<Session>(std::in_place_type<BotSession>, config, engine::makeEngine(engineConfig), humanPlaysBlack);
+	m_physicalBoard.emplace(*game());
 }
 
 void SessionManager::startNetwork() {
 	shutdown();
 	m_session = std::make_unique<Session>(std::in_place_type<NetworkSession>);
+	m_physicalBoard.emplace(*game());
 }
 
 void SessionManager::connect(const std::string& hostIp) {
@@ -39,6 +42,7 @@ bool SessionManager::host(const GameConfig& config, const Player hostColour) {
 }
 
 void SessionManager::shutdown() {
+	m_physicalBoard.reset();
 	if (m_session) {
 		std::visit([](auto& active) { active.shutdown(); }, *m_session);
 		m_session.reset();
@@ -58,6 +62,10 @@ IChatSession* SessionManager::chat() {
 
 INetworkSession* SessionManager::network() {
 	return std::get_if<NetworkSession>(m_session.get());
+}
+
+PhysicalBoard* SessionManager::physicalBoard() {
+	return m_physicalBoard ? &*m_physicalBoard : nullptr;
 }
 
 } // namespace tengen::app

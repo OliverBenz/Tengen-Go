@@ -31,6 +31,7 @@ int main(int argc, char* argv[]) {
 	tengen::vision::gui::CameraPreviewView preview(&window);
 	tengen::vision::gui::CameraPreviewPresenter previewPresenter(preview, camera, settings);
 	QObject::connect(&window, &tengen::gui::MainWindow::cameraPreviewRequested, &previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::open);
+	QObject::connect(&previewPresenter, &tengen::vision::gui::CameraPreviewPresenter::boardRead, &presenter, &tengen::MainWindowPresenter::onCameraBoardRead);
 
 	window.resize(1200, 900);
 	window.show();

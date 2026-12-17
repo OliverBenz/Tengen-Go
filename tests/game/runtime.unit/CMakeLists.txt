@@ -4,6 +4,7 @@ set(targetName gameRuntime.unit)
 
 add_executable(${targetName}
     "${CMAKE_CURRENT_LIST_DIR}/physicalBoard.gtest.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/sessionManager.gtest.cpp"
 )
 
 # Link to required libraries

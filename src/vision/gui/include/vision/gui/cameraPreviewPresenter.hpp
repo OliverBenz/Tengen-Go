@@ -27,6 +27,9 @@ public:
 public slots:
 	void open(); //!< Show the view. The camera runs until it is closed. The first time asks whether the camera may be used.
 
+signals:
+	void boardRead(const Board& board); //!< For every board the camera reads with its grid found.
+
 private:
 	void refreshDevices();
 	void chooseDevice(int index);
