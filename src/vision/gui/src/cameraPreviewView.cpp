@@ -2,7 +2,6 @@
 
 #include "imageView.hpp"
 
-#include <QCloseEvent>
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -85,15 +84,10 @@ void CameraPreviewView::showStatus(const QString& text) {
 }
 
 bool CameraPreviewView::askMayUseCamera() {
-	const QString text = tr("The camera preview finds the board of a real game with a camera. "
-	                        "Tengen looks for cameras and uses one only while the preview is open.\n\n"
+	const QString text = tr("Tengen can follow a game on a real board with a camera. "
+	                        "It looks for cameras and uses one only while the camera switch is on.\n\n"
 	                        "Use a camera?");
-	return QMessageBox::question(parentWidget(), tr("Camera"), text) == QMessageBox::Yes; // Over the main window: the preview isn't shown yet.
-}
-
-void CameraPreviewView::closeEvent(QCloseEvent* event) {
-	emit closed();
-	QWidget::closeEvent(event);
+	return QMessageBox::question(parentWidget(), tr("Camera"), text) == QMessageBox::Yes; // Over the main window, where the switch is.
 }
 
 } // namespace tengen::vision::gui

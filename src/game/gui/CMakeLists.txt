@@ -15,6 +15,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/gui/styleStore.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardRenderer.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/playerCard.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/switchButton.hpp"
 )
 
 set(sources
@@ -27,6 +28,7 @@ set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/styleStore.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardRenderer.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/playerCard.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/switchButton.cpp"
 )
 
 add_library(${targetName} STATIC ${headers} ${sources})

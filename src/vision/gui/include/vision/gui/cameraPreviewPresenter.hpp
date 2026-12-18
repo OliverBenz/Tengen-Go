@@ -24,10 +24,10 @@ public:
 	CameraPreviewPresenter(CameraPreviewView& view, Camera& camera, CameraBoardReader& boardReader);
 
 public slots:
-	void open(); //!< Show the view and turn the camera on. Closing it turns the camera off.
+	void open(); //!< Show the view. Does not turn the camera on.
 
 private:
-	void refreshDevices(); //!< Looks for cameras again. Tries to turn the camera on if it is off.
+	void refreshDevices(); //!< Looks for cameras again. Only while the camera is on.
 	void showDevices();
 	void chooseDevice(int index);
 	void pickCorner(QPointF corner);
@@ -42,7 +42,7 @@ private:
 
 private:
 	CameraPreviewView& m_view;
-	Camera& m_camera;                 //!< Off once the view is closed.
+	Camera& m_camera;
 	CameraBoardReader& m_boardReader; //!< Runs once all corners are picked.
 
 	QList<QCameraDevice> m_devices; //!< The ones the view lists.

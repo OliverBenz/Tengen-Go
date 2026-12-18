@@ -39,10 +39,6 @@ signals:
 	void refreshRequested();
 	void cornerPicked(QPointF corner); //!< In image coordinates.
 	void redoRequested();
-	void closed();
-
-protected:
-	void closeEvent(QCloseEvent* event) override;
 
 private:
 	QComboBox* m_devices{nullptr}; //!< Camera choice.

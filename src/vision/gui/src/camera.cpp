@@ -47,12 +47,16 @@ bool Camera::turnOn() {
 		m_settings.setValue(CAMERA_ALLOWED, true);
 	}
 
-	// None used yet, or unplugged since.
-	if (!availableCameras().contains(m_device)) {
+	if (m_device.isNull()) {
 		m_device = QMediaDevices::defaultVideoInput();
 	}
 	if (m_device.isNull()) {
 		emit failed(tr("No camera connected."));
+		return false;
+	}
+	// Never another one instead: it may film something else than the board.
+	if (!availableCameras().contains(m_device)) {
+		emit failed(tr("The chosen camera is not connected."));
 		return false;
 	}
 
