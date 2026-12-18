@@ -24,7 +24,6 @@ CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, Camera& 
 	connect(&m_view, &CameraPreviewView::refreshRequested, this, &CameraPreviewPresenter::refreshDevices);
 	connect(&m_view, &CameraPreviewView::cornerPicked, this, &CameraPreviewPresenter::pickCorner);
 	connect(&m_view, &CameraPreviewView::redoRequested, this, &CameraPreviewPresenter::redo);
-	connect(&m_view, &CameraPreviewView::closed, &m_camera, &Camera::turnOff);
 
 	connect(&m_camera, &Camera::turnedOn, this, &CameraPreviewPresenter::onTurnedOn);
 	connect(&m_camera, &Camera::turnedOff, this, &CameraPreviewPresenter::onTurnedOff);
@@ -35,9 +34,6 @@ CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, Camera& 
 }
 
 void CameraPreviewPresenter::open() {
-	if (!m_view.isVisible()) {
-		m_camera.turnOn();
-	}
 	m_view.show();
 	m_view.raise();
 	m_view.activateWindow();
@@ -46,8 +42,6 @@ void CameraPreviewPresenter::open() {
 void CameraPreviewPresenter::refreshDevices() {
 	if (m_camera.isOn()) {
 		showDevices();
-	} else {
-		m_camera.turnOn();
 	}
 }
 
@@ -68,11 +62,7 @@ void CameraPreviewPresenter::chooseDevice(const int index) {
 		return;
 	}
 
-	const bool wasOn = m_camera.isOn();
-	m_camera.use(device); // Switches over if on.
-	if (!wasOn) {
-		m_camera.turnOn(); // It is off after an error.
-	}
+	m_camera.use(device);
 }
 
 void CameraPreviewPresenter::pickCorner(const QPointF corner) {

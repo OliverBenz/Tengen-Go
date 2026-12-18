@@ -1,3 +1,4 @@
+#include "CameraPresenter.hpp"
 #include "MainWindow.hpp"
 #include "MainWindowPresenter.hpp"
 #include "gui/styleSettings.hpp"
@@ -47,6 +48,7 @@ private: // In this order: each one only uses those above it.
 	vision::gui::CameraPreviewView m_preview{&m_window};
 	vision::gui::Camera m_camera{m_settings, [this] { return m_preview.askMayUseCamera(); }};
 	vision::gui::CameraBoardReader m_boardReader{m_camera};
+	CameraPresenter m_cameraPresenter{m_window.gameWidget(), m_camera};
 	vision::gui::CameraPreviewPresenter m_previewPresenter{m_preview, m_camera, m_boardReader};
 };
 

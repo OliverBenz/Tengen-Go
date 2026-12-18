@@ -2,6 +2,7 @@
 
 #include "gui/chatWidget.hpp"
 #include "playerCard.hpp"
+#include "switchButton.hpp"
 
 #include <QHBoxLayout>
 #include <QTabWidget>
@@ -19,6 +20,7 @@ GameWidget::GameWidget(const Style& initialStyle, QWidget* parent)
 
 	connect(m_passButton, &QPushButton::clicked, this, &GameWidget::passEvent);
 	connect(m_resignButton, &QPushButton::clicked, this, &GameWidget::resignEvent);
+	connect(m_cameraSwitch, &SwitchButton::clicked, this, &GameWidget::cameraSwitchClicked);
 }
 
 GameWidget::~GameWidget() = default;
@@ -43,6 +45,15 @@ void GameWidget::setCurrentPlayer(const std::optional<Player> player) {
 
 void GameWidget::setGameStateText(const QString& text) {
 	m_statusLabel->setText(text);
+}
+
+void GameWidget::setCameraOn(const bool on) {
+	m_cameraSwitch->setOn(on);
+}
+
+void GameWidget::setCameraMessage(const QString& text) {
+	m_cameraMessage->setText(text);
+	m_cameraMessage->setVisible(!text.isEmpty());
 }
 
 void GameWidget::applyStyle(const Style& style) {
@@ -124,6 +135,23 @@ void GameWidget::buildNetworkLayout(const Style& initialStyle) {
 	// Takes the width until it is capped to the board's height (see resizeEvent), then the tabs get the rest.
 	contentLayout->addWidget(m_boardArea, 1);
 
+	auto* sideColumn = new QVBoxLayout();
+
+	auto* cameraLabel = new QLabel(tr("Camera"), this);
+	m_cameraSwitch    = new SwitchButton(this);
+	m_cameraSwitch->setAccessibleName(cameraLabel->text());
+	m_cameraMessage = new QLabel(this);
+	m_cameraMessage->setWordWrap(true);
+	m_cameraMessage->setAlignment(Qt::AlignRight);
+	m_cameraMessage->hide();
+
+	auto* cameraRow = new QHBoxLayout();
+	cameraRow->addStretch();
+	cameraRow->addWidget(cameraLabel);
+	cameraRow->addWidget(m_cameraSwitch);
+	sideColumn->addLayout(cameraRow);
+	sideColumn->addWidget(m_cameraMessage);
+
 	m_sideTabs = new QTabWidget(this);
 
 	auto* moveHistoryTab = new QWidget(m_sideTabs);
@@ -139,7 +167,8 @@ void GameWidget::buildNetworkLayout(const Style& initialStyle) {
 	chatLayout->addWidget(m_chatWidget, 1);
 	m_chatTabIndex = m_sideTabs->addTab(chatTab, "Chat");
 
-	contentLayout->addWidget(m_sideTabs);
+	sideColumn->addWidget(m_sideTabs, 1);
+	contentLayout->addLayout(sideColumn);
 	mainLayout->addLayout(contentLayout, 1);
 
 	setPlayers("White", "Black", Player::White);

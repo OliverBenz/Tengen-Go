@@ -14,6 +14,7 @@ namespace tengen::gui {
 
 class ChatWidget;
 class PlayerCard;
+class SwitchButton;
 
 class GameWidget : public QWidget {
 	Q_OBJECT
@@ -31,10 +32,13 @@ public:
 	void setCurrentPlayer(std::optional<Player> player); //!< Highlight the side to move. Nullopt if no player to move (game ended e.g.).
 	void setGameStateText(const QString& text);
 	void setChatEnabled(bool enabled);
+	void setCameraOn(bool on);
+	void setCameraMessage(const QString& text); //!< What went wrong with the camera. Empty hides it.
 
 signals:
 	void passEvent();
 	void resignEvent();
+	void cameraSwitchClicked(); //!< The switch stays as it is until setCameraOn().
 
 public slots:
 	void applyStyle(const Style& style); //!< Apply the style to the board and the player cards.
@@ -47,6 +51,9 @@ private:
 	void buildNetworkLayout(const Style& initialStyle);
 
 private:
+	SwitchButton* m_cameraSwitch = nullptr; //!< Above the tabs.
+	QLabel* m_cameraMessage      = nullptr; //!< Below the switch, only while there is something to say.
+
 	QTabWidget* m_sideTabs   = nullptr; //!< Moves and chat, right of the board.
 	ChatWidget* m_chatWidget = nullptr;
 	int m_chatTabIndex       = -1;
