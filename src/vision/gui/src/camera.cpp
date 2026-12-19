@@ -1,4 +1,5 @@
 #include "vision/gui/camera.hpp"
+#include "settings.hpp"
 
 #include <QCamera>
 #include <QMediaCaptureSession>
@@ -10,8 +11,6 @@
 #include <utility>
 
 namespace tengen::vision::gui {
-
-constexpr char CAMERA_ALLOWED[] = "camera/allowed";
 
 //! What Qt needs to run a camera.
 struct Camera::Capture {

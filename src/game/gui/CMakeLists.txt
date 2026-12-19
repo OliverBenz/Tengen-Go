@@ -15,6 +15,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/gui/styleStore.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardRenderer.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/playerCard.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/settings.hpp"
 )
 
 set(sources

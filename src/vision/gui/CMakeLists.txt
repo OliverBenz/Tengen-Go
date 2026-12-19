@@ -12,6 +12,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewView.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewPresenter.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/imageView.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/settings.hpp"
 )
 set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/manualSetupView.cpp"

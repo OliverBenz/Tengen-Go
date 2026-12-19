@@ -1,15 +1,11 @@
 #include "gui/styleSettings.hpp"
+#include "settings.hpp"
 
 #include <QSettings>
 #include <algorithm>
 
 namespace tengen::gui {
 namespace {
-
-constexpr char BOARD_TEXTURE[]    = "style/boardTexture";
-constexpr char SHOW_COORDINATES[] = "style/showCoordinates";
-constexpr char STONE_TEXTURE[]    = "style/stoneTexture";
-constexpr char STONE_SOUND[]      = "style/stoneSound";
 
 //! The choice whose settings key is stored under name. Fallback if missing or unknown.
 template <typename Choice>
