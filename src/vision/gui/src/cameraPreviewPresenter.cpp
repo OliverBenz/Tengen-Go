@@ -109,6 +109,7 @@ void CameraPreviewPresenter::showProgress() {
 void CameraPreviewPresenter::onTurnedOn() {
 	showDevices();
 	showProgress();
+	open(); // The corners are gone with every turn off, so they are needed again.
 }
 
 void CameraPreviewPresenter::onTurnedOff() {
