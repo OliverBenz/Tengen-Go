@@ -104,7 +104,8 @@ Valid with `reuse lint`. **Never remove or change license headers.** When adding
 ## Code conventions (summary — see `.clang-format` / `.clang-tidy` for full config)
 
 - **Ownership:** `unique_ptr` first, `shared_ptr` only for genuine shared ownership. No `new`/`delete`/`malloc`.
-- **Class layout:** public section on top, private at the bottom.
+- **Class layout:** functions first, then members, each ordered public, protected, private.
+- **Constants:** a `static constexpr` used by one function lives inside it. Only those used by several functions go at the top of the `.cpp`.
 - **Naming:** descriptive but concise; self-documenting code over comments.
 - **Readable flow:** code reads top to bottom in a clean structure. Variable names say what a value means (`gameBoard`, `cameraBoard`, not `board`, `seen`),
   and larger logical checks get a name that describes the intent (`caughtUp`).
