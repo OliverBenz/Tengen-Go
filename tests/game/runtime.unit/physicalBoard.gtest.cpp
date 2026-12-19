@@ -52,52 +52,84 @@ class PhysicalBoardTest : public ::testing::Test {
 protected:
 	using Moves = std::vector<FakeSession::Move>;
 
+	//! The camera shows the board long enough for a new stone to settle.
+	void see(const Board& board) {
+		for (unsigned i = 0; i < app::PhysicalBoard::SETTLE_BOARDS; ++i) {
+			physical.tryPlaceFrom(board);
+		}
+	}
+
 	FakeSession game;
 	app::PhysicalBoard physical{game};
 	Board real{9u}; //!< What lies on the table.
 };
 
 TEST_F(PhysicalBoardTest, OffersNewStone) {
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({3u, 5u}, Board::Stone::Black);
+	see(real);
+	EXPECT_EQ(game.offered, (Moves{{3u, 5u}}));
+}
+
+TEST_F(PhysicalBoardTest, WaitsForTheStoneToSettle) {
+	see(real);
+	real.place({3u, 5u}, Board::Stone::Black);
+	for (unsigned i = 1; i < app::PhysicalBoard::SETTLE_BOARDS; ++i) {
+		physical.tryPlaceFrom(real);
+	}
+	EXPECT_TRUE(game.offered.empty());
+
 	physical.tryPlaceFrom(real);
 	EXPECT_EQ(game.offered, (Moves{{3u, 5u}}));
 }
 
+TEST_F(PhysicalBoardTest, StartsOverWhenTheBoardIsCovered) {
+	see(real);
+	real.place({3u, 5u}, Board::Stone::Black);
+	for (unsigned i = 1; i < app::PhysicalBoard::SETTLE_BOARDS; ++i) {
+		physical.tryPlaceFrom(real);
+	}
+	physical.tryPlaceFrom(Board{0u}); // A hand over it.
+	for (unsigned i = 1; i < app::PhysicalBoard::SETTLE_BOARDS; ++i) {
+		physical.tryPlaceFrom(real);
+	}
+	EXPECT_TRUE(game.offered.empty());
+}
+
 TEST_F(PhysicalBoardTest, HasToMatchFirst) {
 	real.place({3u, 5u}, Board::Stone::Black); // Left from the last game.
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_TRUE(game.offered.empty());
 }
 
 TEST_F(PhysicalBoardTest, OffersRefusedMoveAgainOnlyOnceTakenBack) {
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({3u, 5u}, Board::Stone::Black);
-	physical.tryPlaceFrom(real);
-	physical.tryPlaceFrom(real);
+	see(real);
+	see(real);
 	EXPECT_EQ(game.offered.size(), 1u); // The game's board did not change: refused.
 
 	real.remove({3u, 5u});
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({3u, 5u}, Board::Stone::Black);
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_EQ(game.offered.size(), 2u);
 }
 
 TEST_F(PhysicalBoardTest, WaitsForOpponentStone) {
-	physical.tryPlaceFrom(real);
+	see(real);
 	game.gameBoard.place({2u, 2u}, Board::Stone::White); // The opponent played, the real board lacks the stone.
 
 	real.place({3u, 5u}, Board::Stone::Black);
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({2u, 2u}, Board::Stone::White);
-	physical.tryPlaceFrom(real); // Only our stone is new, but the boards never matched.
+	see(real); // Only our stone is new, but the boards never matched.
 	EXPECT_TRUE(game.offered.empty());
 
 	real.remove({3u, 5u});
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({3u, 5u}, Board::Stone::Black);
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_EQ(game.offered, (Moves{{3u, 5u}}));
 }
 
@@ -106,42 +138,42 @@ TEST_F(PhysicalBoardTest, IgnoresLeftoverCapturedStone) {
 	game.gameBoard.place({0u, 0u}, Board::Stone::White);
 	game.gameBoard.place({1u, 0u}, Board::Stone::Black);
 	real = game.gameBoard;
-	physical.tryPlaceFrom(real);
+	see(real);
 
 	real.place({0u, 1u}, Board::Stone::Black); // Captures the corner stone, which is not taken off yet.
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_EQ(game.offered, (Moves{{0u, 1u}}));
 
 	game.gameBoard.place({0u, 1u}, Board::Stone::Black); // Accepted.
 	game.gameBoard.remove({0u, 0u});
 	game.toMove = Player::White;
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_EQ(game.offered.size(), 1u); // The leftover stone is no move.
 
 	real.remove({0u, 0u});
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({4u, 4u}, Board::Stone::White);
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_EQ(game.offered, (Moves{{0u, 1u}, {4u, 4u}}));
 }
 
 TEST_F(PhysicalBoardTest, OffersOnlyOnOurTurn) {
-	physical.tryPlaceFrom(real);
+	see(real);
 	game.toMove = Player::White;
 	real.place({2u, 2u}, Board::Stone::White);
-	physical.tryPlaceFrom(real); // The opponent's to play.
+	see(real); // The opponent's to play.
 	EXPECT_TRUE(game.offered.empty());
 }
 
 TEST_F(PhysicalBoardTest, WaitsForGameStart) {
 	game.gameStatus = GameStatus::Ready; // E.g. the engine is still loading.
-	physical.tryPlaceFrom(real);
+	see(real);
 	real.place({3u, 5u}, Board::Stone::Black);
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_TRUE(game.offered.empty());
 
 	game.gameStatus = GameStatus::Active;
-	physical.tryPlaceFrom(real);
+	see(real);
 	EXPECT_EQ(game.offered, (Moves{{3u, 5u}}));
 }
 

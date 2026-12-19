@@ -4,6 +4,7 @@
 
 #include <QtConcurrentRun>
 
+#include <chrono>
 #include <cstddef>
 
 namespace tengen::vision::gui {
@@ -38,14 +39,20 @@ void CameraBoardReader::stop() {
 	m_reading = false;
 	m_read.waitForFinished(); // It uses the reader.
 	m_read.setFuture({});     // Drops the last board, see docs/Privacy.md.
+	m_reader.forget();
+	m_lastRead.invalidate();
 }
 
 void CameraBoardReader::onFrame(const QImage& frame) {
-	// While reading, skip the frame, the next one is newer.
-	if (!m_corners || m_reading) {
+	static constexpr std::chrono::milliseconds READ_PERIOD{100}; //!< 10 frames a second, as the board reader expects.
+
+	// While reading or until the next read is due, skip the frame.
+	if (!m_corners || m_reading || (m_lastRead.isValid() && m_lastRead.durationElapsed() < READ_PERIOD)) {
 		return;
 	}
+
 	m_reading = true;
+	m_lastRead.start();
 	m_read.setFuture(QtConcurrent::run([this, frame, corners = *m_corners] { return m_reader.read(toImage(frame), corners); }));
 }
 
