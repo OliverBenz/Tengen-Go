@@ -8,6 +8,7 @@
 #include <QDeadlineTimer>
 #include <QImage>
 #include <QSettings>
+#include <QTemporaryDir>
 
 #include <cstddef>
 #include <vector>
@@ -40,7 +41,8 @@ protected:
 	QCoreApplication application{argc, argv};
 
 	QImage photo{PATH_TEST_IMG "game_simple/size_13/move_3.png"};
-	QSettings settings;
+	QTemporaryDir directory;
+	QSettings settings{directory.filePath("settings.ini"), QSettings::IniFormat};
 	Camera camera{settings, [] { return false; }};
 	CameraBoardReader reader{camera};
 	std::vector<Board> boards; //!< All that were read.
