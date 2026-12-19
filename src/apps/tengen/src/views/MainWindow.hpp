@@ -6,10 +6,11 @@
 #include "model/player.hpp"
 
 #include <QCloseEvent>
-#include <QLabel>
 #include <QMainWindow>
 #include <QString>
-#include <QTabWidget>
+
+class QLabel;
+class QTabWidget;
 
 namespace tengen::gui {
 
@@ -80,7 +81,6 @@ private:
 	QLabel* m_cameraMessage      = nullptr; //!< Below the switch, only while there is something to say.
 	QTabWidget* m_sideTabs       = nullptr; //!< Moves and chat.
 	ChatWidget* m_chatWidget     = nullptr;
-	int m_chatTabIndex           = -1;
 };
 
 } // namespace tengen::gui

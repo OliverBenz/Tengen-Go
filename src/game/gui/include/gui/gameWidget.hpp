@@ -40,7 +40,7 @@ protected:
 	void resizeEvent(QResizeEvent* event) override;
 
 private:
-	//! Initial setup constructing the layout of the window.
+	//! Initial setup constructing the layout of the widget.
 	void buildLayout(const Style& initialStyle);
 
 private:

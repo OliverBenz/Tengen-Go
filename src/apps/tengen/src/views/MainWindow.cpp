@@ -12,7 +12,9 @@
 #include "gui/gameWidget.hpp"
 
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QMenuBar>
+#include <QTabWidget>
 #include <QVBoxLayout>
 #include <cassert>
 
@@ -38,10 +40,10 @@ ChatWidget& MainWindow::chatWidget() {
 }
 
 void MainWindow::setChatEnabled(const bool enabled) {
-	if (!enabled && m_sideTabs->currentIndex() == m_chatTabIndex) {
+	if (!enabled && m_sideTabs->currentWidget() == m_chatWidget) {
 		m_sideTabs->setCurrentIndex(0);
 	}
-	m_sideTabs->setTabEnabled(m_chatTabIndex, enabled);
+	m_sideTabs->setTabEnabled(m_sideTabs->indexOf(m_chatWidget), enabled);
 	m_chatWidget->setEnabled(enabled);
 }
 
@@ -145,8 +147,8 @@ void MainWindow::buildLayout(const Style& initialStyle) {
 	moveLayout->addStretch();
 	m_sideTabs->addTab(moveHistoryTab, tr("Moves"));
 
-	m_chatWidget   = new ChatWidget(m_sideTabs);
-	m_chatTabIndex = m_sideTabs->addTab(m_chatWidget, tr("Chat"));
+	m_chatWidget = new ChatWidget(m_sideTabs);
+	m_sideTabs->addTab(m_chatWidget, tr("Chat"));
 	setChatEnabled(false);
 	panels->addWidget(m_sideTabs, 1);
 }
