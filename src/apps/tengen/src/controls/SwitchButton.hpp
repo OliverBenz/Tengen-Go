@@ -5,14 +5,14 @@
 
 namespace tengen::gui {
 
-//! An on/off switch. A click only asks for the change, setOn() makes it: it never shows a state that isn't real.
+//! An on/off toggle switch.
 class SwitchButton : public QAbstractButton {
 	Q_OBJECT
 
 public:
 	explicit SwitchButton(QWidget* parent = nullptr);
 
-	void setOn(bool on);
+	void setOn(bool on); //!< Set the toggle switch to on/off (true/false).
 
 	QSize sizeHint() const override;
 

@@ -11,15 +11,15 @@
 namespace tengen::vision::gtest {
 
 static constexpr BoardCorners CORNERS{{{435.f, 346.f}, {1040.f, 337.f}, {1137.f, 870.f}, {381.f, 932.f}}};
-static const auto PHOTOS = std::filesystem::path(PATH_TEST_IMG) / "game_simple/size_13";
+static constexpr const char* PHOTOS = PATH_TEST_IMG "game_simple/size_13";
 
 static cv::Mat loadPhoto(const unsigned move) {
-	return cv::imread((PHOTOS / std::format("move_{}.png", move)).string());
+	return cv::imread((std::filesystem::path(PHOTOS) / std::format("move_{}.png", move)).string());
 }
 
 static Board loadBoard(const unsigned move) {
 	Board board{13u};
-	readBoard(PHOTOS / std::format("move_{}.txt", move), board);
+	readBoard(std::filesystem::path(PHOTOS) / std::format("move_{}.txt", move), board);
 	return board;
 }
 
