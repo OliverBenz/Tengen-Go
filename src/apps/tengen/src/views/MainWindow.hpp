@@ -6,14 +6,18 @@
 #include "model/player.hpp"
 
 #include <QCloseEvent>
+#include <QLabel>
 #include <QMainWindow>
 #include <QString>
+#include <QTabWidget>
 
 namespace tengen::gui {
 
 class BoardWidget;
+class ChatWidget;
 class GameWidget;
 enum class HelpPage;
+class SwitchButton;
 
 class MainWindow : public QMainWindow {
 	Q_OBJECT
@@ -23,6 +27,11 @@ public:
 	~MainWindow() override;
 
 	GameWidget& gameWidget();
+	ChatWidget& chatWidget();
+
+	void setChatEnabled(bool enabled);
+	void setCameraOn(bool on);
+	void setCameraMessage(const QString& text); //!< What went wrong with the camera. Empty hides it.
 
 	//! Let the user set a bot game up against one of the engines. Answers with gameBotRequested() once accepted.
 	void openBotDialog(const engine::InstalledEngines& engines);
@@ -38,6 +47,7 @@ signals:
 	void botDialogRequested();                    //!< The presenter will look for engines before opening the dialog.
 	void connectRequested(const QString& hostIp); //!< Join the game hosted at this address.
 	void cameraPreviewRequested();                //!< Show the camera preview next to the game.
+	void cameraSwitchClicked();                   //!< The switch stays as it is until setCameraOn().
 	void shutdownRequested();                     //!< The window closes. End the current game.
 
 	void styleDialogRequested();                   //!< The presenter opens the dialog with the style in use.
@@ -64,6 +74,13 @@ protected:
 
 private:
 	GameWidget* m_gameWidget = nullptr;
+
+	// Right of the game
+	SwitchButton* m_cameraSwitch = nullptr;
+	QLabel* m_cameraMessage      = nullptr; //!< Below the switch, only while there is something to say.
+	QTabWidget* m_sideTabs       = nullptr; //!< Moves and chat.
+	ChatWidget* m_chatWidget     = nullptr;
+	int m_chatTabIndex           = -1;
 };
 
 } // namespace tengen::gui

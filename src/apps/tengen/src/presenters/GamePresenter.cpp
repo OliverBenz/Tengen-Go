@@ -31,21 +31,14 @@ GamePresenter::GamePresenter(app::IGameSession& game, gui::GameWidget& gameWidge
 	QObject::connect(&m_gameWidget, &gui::GameWidget::resignEvent, this, &GamePresenter::onResignRequested);
 
 	m_boardPresenter = std::make_unique<BoardPresenter>(m_game, m_gameWidget.boardWidget());
-	m_gameWidget.setChatEnabled(false);
 
 	m_game.subscribe(this, app::AS_PlayerChange | app::AS_StateChange); // Subscribe before the first read
 	showStatus();
 }
 
 GamePresenter::~GamePresenter() {
-	m_chatPresenter.reset();
 	m_boardPresenter.reset();
 	m_game.unsubscribe(this);
-}
-
-void GamePresenter::addChatWindow(app::IChatSession& chat) {
-	m_chatPresenter = std::make_unique<ChatPresenter>(chat, m_gameWidget.chatWidget());
-	m_gameWidget.setChatEnabled(true);
 }
 
 void GamePresenter::onAppEvent(const app::AppSignalMask mask) {

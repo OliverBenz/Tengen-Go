@@ -7,9 +7,13 @@
 #include "HostDialog.hpp"
 #include "LocalGameDialog.hpp"
 #include "StyleDialog.hpp"
+#include "SwitchButton.hpp"
+#include "gui/chatWidget.hpp"
 #include "gui/gameWidget.hpp"
 
+#include <QHBoxLayout>
 #include <QMenuBar>
+#include <QVBoxLayout>
 #include <cassert>
 
 namespace tengen::gui {
@@ -27,6 +31,27 @@ MainWindow::~MainWindow() = default;
 GameWidget& MainWindow::gameWidget() {
 	assert(m_gameWidget);
 	return *m_gameWidget;
+}
+
+ChatWidget& MainWindow::chatWidget() {
+	return *m_chatWidget;
+}
+
+void MainWindow::setChatEnabled(const bool enabled) {
+	if (!enabled && m_sideTabs->currentIndex() == m_chatTabIndex) {
+		m_sideTabs->setCurrentIndex(0);
+	}
+	m_sideTabs->setTabEnabled(m_chatTabIndex, enabled);
+	m_chatWidget->setEnabled(enabled);
+}
+
+void MainWindow::setCameraOn(const bool on) {
+	m_cameraSwitch->setOn(on);
+}
+
+void MainWindow::setCameraMessage(const QString& text) {
+	m_cameraMessage->setText(text);
+	m_cameraMessage->setVisible(!text.isEmpty());
 }
 
 void MainWindow::buildLayout(const Style& initialStyle) {
@@ -82,8 +107,48 @@ void MainWindow::buildLayout(const Style& initialStyle) {
 	connect(actEngine, &QAction::triggered, this, [this] { openHelp(HelpPage::Engine); });
 	connect(actAbout, &QAction::triggered, this, &MainWindow::openAbout);
 
-	m_gameWidget = new GameWidget(initialStyle);
-	setCentralWidget(m_gameWidget);
+	auto* central = new QWidget(this);
+	auto* layout  = new QHBoxLayout(central);
+	layout->setContentsMargins(12, 12, 12, 12);
+	layout->setSpacing(12);
+	setCentralWidget(central);
+
+	// Game Widget
+	// Takes the width until it is capped to the board's height, then the panels get the rest.
+	m_gameWidget = new GameWidget(initialStyle, central);
+	layout->addWidget(m_gameWidget, 1);
+
+	// Info Panels
+	auto* panels = new QVBoxLayout();
+	layout->addLayout(panels);
+
+	auto* cameraLabel = new QLabel(tr("Camera"), central);
+	m_cameraSwitch    = new SwitchButton(central);
+	m_cameraSwitch->setAccessibleName(cameraLabel->text());
+	connect(m_cameraSwitch, &SwitchButton::clicked, this, &MainWindow::cameraSwitchClicked);
+	auto* cameraRow = new QHBoxLayout();
+	cameraRow->addStretch();
+	cameraRow->addWidget(cameraLabel);
+	cameraRow->addWidget(m_cameraSwitch);
+	panels->addLayout(cameraRow);
+
+	m_cameraMessage = new QLabel(central);
+	m_cameraMessage->setWordWrap(true);
+	m_cameraMessage->setAlignment(Qt::AlignRight);
+	m_cameraMessage->hide();
+	panels->addWidget(m_cameraMessage);
+
+	m_sideTabs           = new QTabWidget(central);
+	auto* moveHistoryTab = new QWidget(m_sideTabs);
+	auto* moveLayout     = new QVBoxLayout(moveHistoryTab);
+	moveLayout->addWidget(new QLabel(tr("Move history will be listed here."), moveHistoryTab));
+	moveLayout->addStretch();
+	m_sideTabs->addTab(moveHistoryTab, tr("Moves"));
+
+	m_chatWidget   = new ChatWidget(m_sideTabs);
+	m_chatTabIndex = m_sideTabs->addTab(m_chatWidget, tr("Chat"));
+	setChatEnabled(false);
+	panels->addWidget(m_sideTabs, 1);
 }
 
 void MainWindow::openLocalGameDialog() {

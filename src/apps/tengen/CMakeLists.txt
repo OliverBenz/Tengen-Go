@@ -30,6 +30,7 @@ add_executable(${targetName}
     "${CMAKE_CURRENT_LIST_DIR}/src/controls/RulesConfigWidget.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/controls/GnuGoConfigWidget.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/controls/KataGoConfigWidget.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/controls/SwitchButton.cpp"
 )
 
 target_include_directories(${targetName}
