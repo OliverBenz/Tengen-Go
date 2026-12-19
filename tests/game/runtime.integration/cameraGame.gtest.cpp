@@ -18,7 +18,7 @@ static vision::Image loadImage(const std::filesystem::path& path) {
 //! Plays a photographed game, one photo per move, through the board reader into a real session.
 TEST(CameraGame, PlaysAllMoves_Size13) {
 	static constexpr unsigned MOVES      = 27;
-	static constexpr unsigned MAX_FRAMES = 30; //!< Per photo. More than the reader needs to trust a new stone.
+	static constexpr unsigned MAX_FRAMES = 60; //!< Per photo. More than the reader and the game need to trust a new stone, even after a changed board (photo 19).
 	static constexpr vision::BoardCorners CORNERS{{{435.f, 346.f}, {1040.f, 337.f}, {1137.f, 870.f}, {381.f, 932.f}}};
 	const auto photos = std::filesystem::path(PATH_TEST_IMG) / "game_simple/size_13";
 

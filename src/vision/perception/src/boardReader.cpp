@@ -13,7 +13,7 @@
 
 namespace tengen::vision {
 
-static constexpr unsigned STABLE_FRAMES = 10; //!< Outlasts flicker and short glare.
+static constexpr int COMPARE_SIDE = 160; //!< Side of the small grey copies of the board. Small also smooths camera noise.
 
 static Board::Stone toStone(const core::StoneState state) {
 	switch (state) {
@@ -27,13 +27,35 @@ static Board::Stone toStone(const core::StoneState state) {
 	return Board::Stone::Empty;
 }
 
-//! Changes only once the same stone, or none, is seen STABLE_FRAMES frames in a row.
+static Image toImage(const cv::Mat& image) {
+	return {.width = image.cols, .height = image.rows, .data = std::vector<std::uint8_t>(image.data, image.data + image.total() * image.elemSize())};
+}
+
+static std::vector<Point> toPoints(const std::vector<cv::Point2f>& points) {
+	std::vector<Point> result;
+	std::ranges::transform(points, std::back_inserter(result), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
+	return result;
+}
+
+//! Whether enough pixels of the small grey view changed against the earlier one: more than camera noise and a few stones.
+static bool differs(const cv::Mat& view, std::vector<std::uint8_t>& earlier) {
+	static constexpr int PIXEL_CHANGE     = 30;   //!< Grey levels a pixel changes by to count. Above camera noise.
+	static constexpr double CHANGED_SHARE = 0.03; //!< Share of changed pixels. Above a few stones and small shadow shifts, below a hand.
+
+	cv::Mat change;
+	cv::absdiff(view, cv::Mat(COMPARE_SIDE, COMPARE_SIDE, CV_8UC1, earlier.data()), change);
+	return cv::countNonZero(change > PIXEL_CHANGE) > CHANGED_SHARE * static_cast<double>(change.total());
+}
+
+//! Changes only once the same stone, or none, is seen a few frames in a row.
 struct BoardReader::DebouncedStone {
 	Board::Stone shown{Board::Stone::Empty};
 	Board::Stone seen{Board::Stone::Empty}; //!< In the last frame.
 	unsigned streak{0};                     //!< Frames in a row that showed seen.
 
 	void see(const Board::Stone stone) {
+		static constexpr unsigned STABLE_FRAMES = 5; //!< Half a second. Outlasts flicker and short glare.
+
 		streak = stone == seen ? streak + 1 : 1;
 		seen   = stone;
 		if (streak >= STABLE_FRAMES) {
@@ -49,51 +71,99 @@ BoardReader::BoardReader()
 BoardReader::~BoardReader() = default;
 
 BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) {
-	// Map to openCV style image
-	const cv::Mat bgrImage(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.data.data()));
-
-	// New corners, new grid.
 	if (corners != m_corners) {
+		forget(); // New corners, new board.
 		m_corners = corners;
-		m_grid.reset();
 	}
 	if (!m_grid) {
 		Image warped = warpPickedBoard(frame, corners);
-		if (warped.data.empty()) {
-			return {}; // The corners span no board.
+		if (warped.data.empty() || !findGrid(frame)) {
+			return {.image = std::move(warped)}; // No board within the corners, or no grid found on it yet.
 		}
-
-		core::Corners quad{};
-		std::ranges::transform(corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
-		const core::BoardGeometry grid = core::analyseGeometry(core::warpToCorners(bgrImage, quad));
-		if (!core::isValidGeometry(grid)) {
-			return {.image = std::move(warped)}; // Try again on the next frame.
-		}
-		m_grid = std::make_unique<core::BoardGeometry>(grid);
-		m_stones.assign(grid.intersections.size(), {}); // None seen yet.
 	}
 
-	// Find the stones.
-	const core::RectifiedBoard rectified = core::transformImage(bgrImage, *m_grid);
-	const core::StoneResult result       = core::analyseBoard(rectified, *m_classifier);
+	const cv::Mat bgrImage(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.data.data()));
+	const core::RectifiedBoard board = core::transformImage(bgrImage, *m_grid);
+	if (somethingOverBoard(board)) {
+		for (DebouncedStone& stone: m_stones) {
+			stone.streak = 0; // What shows once it is gone has to be seen anew.
+		}
+		return {.image = toImage(board.imageB), .covered = true};
+	}
+
+	seeStones(board);
+	return {.image = toImage(board.imageB), .intersections = toPoints(m_grid->intersections), .board = shownStones()};
+}
+
+void BoardReader::forget() {
+	m_corners = {};
+	m_grid.reset();
+	m_stones.clear();
+	m_clearBoard = std::vector<std::uint8_t>(); // Frees the pixels, clear() would keep them.
+	m_view       = std::vector<std::uint8_t>();
+}
+
+bool BoardReader::findGrid(const Image& frame) {
+	const cv::Mat bgrImage(frame.height, frame.width, CV_8UC3, const_cast<std::uint8_t*>(frame.data.data()));
+	core::Corners quad{};
+	std::ranges::transform(m_corners, quad.begin(), [](const Point corner) { return cv::Point2f(corner.x, corner.y); });
+
+	const core::BoardGeometry grid = core::analyseGeometry(core::warpToCorners(bgrImage, quad));
+	if (!core::isValidGeometry(grid)) {
+		return false;
+	}
+
+	m_grid = std::make_unique<core::BoardGeometry>(grid);
+	m_stones.assign(grid.intersections.size(), {});
+	return true;
+}
+
+bool BoardReader::somethingOverBoard(const core::RectifiedBoard& board) {
+	static constexpr unsigned NEW_BOARD_FRAMES = 20; //!< Two seconds. A changed board that stays this long is the new clear board, e.g. after captures or in other light. A hand is rarely held this still.
+
+	cv::Mat view;
+	cv::resize(board.imageB, view, {COMPARE_SIDE, COMPARE_SIDE}, 0, 0, cv::INTER_AREA);
+	cv::cvtColor(view, view, cv::COLOR_BGR2GRAY);
+
+	// How long the view stays the same.
+	if (m_view.empty() || differs(view, m_view)) {
+		m_view.assign(view.datastart, view.dataend);
+		m_viewFrames = 0;
+	} else {
+		++m_viewFrames;
+	}
+
+	if (m_clearBoard.empty() || m_viewFrames >= NEW_BOARD_FRAMES) {
+		m_clearBoard = m_view;
+	}
+
+	return differs(view, m_clearBoard);
+}
+
+void BoardReader::seeStones(const core::RectifiedBoard& board) {
+	static constexpr float MIN_STONE_CONFIDENCE = 0.8f; //!< Below, the reading is skipped, e.g. a soft shadow. Real stones in the test photos are above 0.81.
+
+	const core::StoneResult result = core::analyseBoard(board, *m_classifier);
 	assert(result.stones.size() == m_stones.size());
+
+	for (unsigned i = 0; i < m_stones.size(); ++i) {
+		if (result.confidence[i] < MIN_STONE_CONFIDENCE) {
+			continue; // Unsure: this frame does not count for the spot.
+		}
+		m_stones[i].see(toStone(result.stones[i]));
+	}
+}
+
+Board BoardReader::shownStones() const {
 	const unsigned size = m_grid->boardSize;
+
 	Board board(size);
 	for (unsigned i = 0; i < m_stones.size(); ++i) {
-		m_stones[i].see(toStone(result.stones[i]));
 		if (m_stones[i].shown != Board::Stone::Empty) {
 			board.place(Coord{.x = i / size, .y = i % size}, m_stones[i].shown); // Column by column.
 		}
 	}
-
-	// Prepare the output.
-	const cv::Mat& image = rectified.imageB;
-	BoardReading reading{
-	        .image = {.width = image.cols, .height = image.rows, .data = std::vector<std::uint8_t>(image.data, image.data + image.total() * image.elemSize())},
-	        .board = std::move(board),
-	};
-	std::ranges::transform(m_grid->intersections, std::back_inserter(reading.intersections), [](const cv::Point2f p) { return Point{.x = p.x, .y = p.y}; });
-	return reading;
+	return board;
 }
 
 } // namespace tengen::vision

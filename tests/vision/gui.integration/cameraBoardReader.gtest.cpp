@@ -27,8 +27,8 @@ protected:
 	//! False if no board is read.
 	bool readFrame() {
 		const std::size_t before = boards.size();
-		emit camera.frameReady(photo);
 		for (const QDeadlineTimer deadline(5000); boards.size() == before && !deadline.hasExpired();) {
+			emit camera.frameReady(photo); // Like a camera, until one is read.
 			QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
 		}
 		return boards.size() == before + 1u;

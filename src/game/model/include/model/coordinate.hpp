@@ -6,6 +6,8 @@ namespace tengen {
 struct Coord {
 	unsigned x;
 	unsigned y;
+
+	bool operator==(const Coord&) const = default;
 };
 
 } // namespace tengen

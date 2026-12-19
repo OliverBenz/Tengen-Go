@@ -2,6 +2,7 @@
 
 #include "vision/boardReader.hpp"
 
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QImage>
 #include <QObject>
@@ -34,6 +35,7 @@ private:
 	std::optional<BoardCorners> m_corners; //!< Nullopt while stopped.
 	BoardReader m_reader;
 	QFutureWatcher<BoardReading> m_read; //!< The latest board.
+	QElapsedTimer m_lastRead;            //!< Since the last read started. Invalid while stopped.
 	bool m_reading{false};               //!< Until onRead(). The watcher stops running earlier, a new future would drop the result.
 };
 

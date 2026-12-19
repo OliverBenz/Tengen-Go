@@ -145,7 +145,9 @@ void CameraPreviewPresenter::onBoardRead(const BoardReading& reading) {
 	std::vector<QPointF> intersections;
 	std::ranges::transform(reading.intersections, std::back_inserter(intersections), [](const Point p) { return QPointF(p.x, p.y); });
 	m_view.showBoard(toQImage(reading.image), intersections, reading.board);
-	if (reading.board.size() == 0) {
+	if (reading.covered) {
+		m_view.showStatus(tr("Something is over the board. The stones are read once it is clear."));
+	} else if (reading.board.size() == 0) {
 		m_view.showStatus(tr("No grid found on the board. More light may help, or Redo to pick other corners."));
 	} else {
 		showProgress();
