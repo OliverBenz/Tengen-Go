@@ -17,6 +17,7 @@ public:
 	~ChatWidget() override;
 
 	void appendMessage(const std::string& line);
+	void clear(); //!< Remove all messages.
 
 signals:
 	void chatEvent(const std::string& message);

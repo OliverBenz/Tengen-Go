@@ -42,6 +42,10 @@ void ChatWidget::appendMessage(const std::string& line) {
 	m_chatList->scrollToBottom();
 }
 
+void ChatWidget::clear() {
+	m_chatList->clear();
+}
+
 void ChatWidget::onSendClicked() {
 	if (!m_chatInput) {
 		return;

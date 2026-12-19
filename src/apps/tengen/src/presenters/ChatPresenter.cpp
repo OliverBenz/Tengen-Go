@@ -20,6 +20,7 @@ ChatPresenter::ChatPresenter(app::IChatSession& chat, gui::ChatWidget& chatWidge
 
 ChatPresenter::~ChatPresenter() {
 	m_chat.unsubscribe(this);
+	m_chatWidget.clear(); // The next session starts with an empty chat.
 }
 
 void ChatPresenter::onChatRequested(const std::string& message) {
