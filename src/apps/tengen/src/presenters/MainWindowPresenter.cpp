@@ -45,7 +45,8 @@ void MainWindowPresenter::createPresenters() {
 
 	m_gamePresenter = std::make_unique<GamePresenter>(*m_sessions.game(), m_mainWindow.gameWidget());
 	if (auto* chat = m_sessions.chat()) {
-		m_gamePresenter->addChatWindow(*chat);
+		m_chatPresenter = std::make_unique<ChatPresenter>(*chat, m_mainWindow.chatWidget());
+		m_mainWindow.setChatEnabled(true);
 	}
 	if (auto* network = m_sessions.network()) {
 		m_networkPresenter = std::make_unique<NetworkPresenter>(*network, m_mainWindow.gameWidget());
@@ -54,7 +55,9 @@ void MainWindowPresenter::createPresenters() {
 
 void MainWindowPresenter::resetPresenters() {
 	m_gamePresenter.reset();
+	m_chatPresenter.reset();
 	m_networkPresenter.reset();
+	m_mainWindow.setChatEnabled(false);
 }
 
 void MainWindowPresenter::showLocalPlayers() {

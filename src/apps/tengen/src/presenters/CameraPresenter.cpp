@@ -1,16 +1,16 @@
 #include "CameraPresenter.hpp"
 
-#include "gui/gameWidget.hpp"
+#include "MainWindow.hpp"
 #include "vision/gui/camera.hpp"
 
 namespace tengen {
 
-CameraPresenter::CameraPresenter(gui::GameWidget& gameWidget, vision::gui::Camera& camera)
-    : m_gameWidget(gameWidget), m_camera(camera) {
-	connect(&m_gameWidget, &gui::GameWidget::cameraSwitchClicked, this, &CameraPresenter::toggleCamera);
+CameraPresenter::CameraPresenter(gui::MainWindow& mainWindow, vision::gui::Camera& camera)
+    : m_mainWindow(mainWindow), m_camera(camera) {
+	connect(&m_mainWindow, &gui::MainWindow::cameraSwitchClicked, this, &CameraPresenter::toggleCamera);
 	connect(&m_camera, &vision::gui::Camera::turnedOn, this, &CameraPresenter::onTurnedOn);
 	connect(&m_camera, &vision::gui::Camera::turnedOff, this, &CameraPresenter::onTurnedOff);
-	connect(&m_camera, &vision::gui::Camera::failed, &m_gameWidget, &gui::GameWidget::setCameraMessage);
+	connect(&m_camera, &vision::gui::Camera::failed, &m_mainWindow, &gui::MainWindow::setCameraMessage);
 }
 
 void CameraPresenter::toggleCamera() {
@@ -22,12 +22,12 @@ void CameraPresenter::toggleCamera() {
 }
 
 void CameraPresenter::onTurnedOn() {
-	m_gameWidget.setCameraOn(true);
-	m_gameWidget.setCameraMessage({});
+	m_mainWindow.setCameraOn(true);
+	m_mainWindow.setCameraMessage({});
 }
 
 void CameraPresenter::onTurnedOff() {
-	m_gameWidget.setCameraOn(false);
+	m_mainWindow.setCameraOn(false);
 }
 
 } // namespace tengen

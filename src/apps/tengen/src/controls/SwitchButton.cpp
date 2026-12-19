@@ -1,4 +1,4 @@
-#include "switchButton.hpp"
+#include "SwitchButton.hpp"
 
 #include <QPainter>
 

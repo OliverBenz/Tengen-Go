@@ -1,9 +1,7 @@
 #pragma once
 
 #include "BoardPresenter.hpp"
-#include "ChatPresenter.hpp"
 #include "gui/gameWidget.hpp"
-#include "tengen/IChatSession.hpp"
 #include "tengen/IGameSession.hpp"
 
 #include <QObject>
@@ -19,8 +17,6 @@ public:
 	GamePresenter(app::IGameSession& game, gui::GameWidget& gameWidget);
 	~GamePresenter() override;
 
-	void addChatWindow(app::IChatSession& chat);
-
 	void onAppEvent(app::AppSignalMask mask) override; //!< Signalled by session thread. Offload work to GUI thread.
 
 private slots:
@@ -34,7 +30,6 @@ private:
 	app::IGameSession& m_game;
 	gui::GameWidget& m_gameWidget;
 	std::unique_ptr<BoardPresenter> m_boardPresenter = nullptr;
-	std::unique_ptr<ChatPresenter> m_chatPresenter   = nullptr;
 };
 
 } // namespace tengen

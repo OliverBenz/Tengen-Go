@@ -5,7 +5,7 @@
 namespace tengen {
 
 namespace gui {
-class GameWidget;
+class MainWindow;
 }
 namespace vision::gui {
 class Camera;
@@ -16,7 +16,7 @@ class CameraPresenter : public QObject {
 	Q_OBJECT
 
 public:
-	CameraPresenter(gui::GameWidget& gameWidget, vision::gui::Camera& camera);
+	CameraPresenter(gui::MainWindow& mainWindow, vision::gui::Camera& camera);
 
 private:
 	void toggleCamera();
@@ -24,7 +24,7 @@ private:
 	void onTurnedOff();
 
 private:
-	gui::GameWidget& m_gameWidget;
+	gui::MainWindow& m_mainWindow;
 	vision::gui::Camera& m_camera;
 };
 
