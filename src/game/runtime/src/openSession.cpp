@@ -32,9 +32,9 @@ Player OpenSession::currentPlayer() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
 	return m_gameInfo.getPlayer();
 }
-std::vector<GameDelta> OpenSession::moves() const {
+std::vector<GameMove> OpenSession::movesSince(const unsigned moveId) const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
-	return m_gameInfo.getMoves();
+	return m_gameInfo.getMovesSince(moveId);
 }
 std::optional<GameMove> OpenSession::lastMove() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);

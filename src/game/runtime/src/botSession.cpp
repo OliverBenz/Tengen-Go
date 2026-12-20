@@ -38,9 +38,9 @@ Player BotSession::currentPlayer() const {
 	return m_gameInfo.getPlayer();
 }
 
-std::vector<GameDelta> BotSession::moves() const {
+std::vector<GameMove> BotSession::movesSince(const unsigned moveId) const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
-	return m_gameInfo.getMoves();
+	return m_gameInfo.getMovesSince(moveId);
 }
 
 std::optional<GameMove> BotSession::lastMove() const {

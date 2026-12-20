@@ -2,6 +2,7 @@
 #include "logging.hpp"
 
 #include <algorithm>
+#include <ranges>
 #include <variant>
 
 namespace tengen::app {
@@ -69,8 +70,11 @@ Player SessionGameInfo::getPlayer() const {
 std::optional<GameResult> SessionGameInfo::getResult() const {
 	return m_result;
 }
-const std::vector<GameDelta>& SessionGameInfo::getMoves() const {
-	return m_moves;
+std::vector<GameMove> SessionGameInfo::getMovesSince(const unsigned moveId) const {
+	// Move ids count from 1: the first moveId moves are known.
+	auto newer = m_moves | std::views::drop(moveId) | std::views::transform(&GameDelta::move);
+
+	return std::ranges::to<std::vector>(newer);
 }
 std::optional<GameMove> SessionGameInfo::getLastMove() const {
 	return m_moves.empty() ? std::nullopt : std::optional{m_moves.back().move};

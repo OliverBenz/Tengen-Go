@@ -22,13 +22,13 @@ public:
 	bool update(const GameDelta& delta);   //!< Move accepted. Returns false if the delta does not follow the last one.
 	bool update(const GameResult& result); //!< Game ended. Returns false if no game is active.
 
-	const GameConfig& getConfig() const;            //!< Get the game configuration.
-	const Board& getBoard() const;                  //!< Get the current board setup.
-	GameStatus getStatus() const;                   //!< Get the current status of the game.
-	Player getPlayer() const;                       //!< Get the current player to make a move.
-	std::optional<GameResult> getResult() const;    //!< Only set if the game has ended.
-	const std::vector<GameDelta>& getMoves() const; //!< Every move of the game so far, in order.
-	std::optional<GameMove> getLastMove() const;    //!< Empty before the first move.
+	const GameConfig& getConfig() const;                        //!< Get the game configuration.
+	const Board& getBoard() const;                              //!< Get the current board setup.
+	GameStatus getStatus() const;                               //!< Get the current status of the game.
+	Player getPlayer() const;                                   //!< Get the current player to make a move.
+	std::optional<GameResult> getResult() const;                //!< Only set if the game has ended.
+	std::vector<GameMove> getMovesSince(unsigned moveId) const; //!< The moves after moveId, in order. 0 gives every move.
+	std::optional<GameMove> getLastMove() const;                //!< Empty before the first move.
 
 private:
 	bool isDeltaApplicable(const GameDelta& delta) const; //!< Check if the delta is ok to use for the update.
