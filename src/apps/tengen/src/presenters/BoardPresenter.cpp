@@ -5,6 +5,8 @@
 #include <QObject>
 
 #include <cassert>
+#include <optional>
+#include <variant>
 
 namespace tengen {
 
@@ -13,7 +15,7 @@ BoardPresenter::BoardPresenter(app::IGameSession& game, gui::BoardWidget& boardW
 	QObject::connect(&m_boardWidget, &gui::BoardWidget::boardEvent, this, &BoardPresenter::onBoardEvent);
 
 	// Subscribe before the first read: a change in between would otherwise go unseen.
-	m_game.subscribe(this, app::AS_BoardChange | app::AS_PlayerChange | app::AS_ConnectionChange | app::AS_StonePlaced);
+	m_game.subscribe(this, app::AS_BoardChange | app::AS_PlayerChange | app::AS_ConnectionChange | app::AS_StonePlaced | app::AS_NewMove);
 	showBoard();
 	showGhostColour();
 }
@@ -26,7 +28,7 @@ void BoardPresenter::onAppEvent(const app::AppSignalMask mask) {
 	QMetaObject::invokeMethod(
 	        this,
 	        [this, mask]() {
-		        if (mask & app::AS_BoardChange) {
+		        if (mask & (app::AS_BoardChange | app::AS_NewMove)) {
 			        showBoard();
 		        }
 		        if (mask & (app::AS_PlayerChange | app::AS_ConnectionChange)) {
@@ -40,7 +42,11 @@ void BoardPresenter::onAppEvent(const app::AppSignalMask mask) {
 }
 
 void BoardPresenter::showBoard() {
-	m_boardWidget.setBoard(m_game.board());
+	// Ring the last stone played. A pass, or no move yet, rings nothing.
+	const auto lastMove   = m_game.lastMove();
+	const auto* lastStone = lastMove ? std::get_if<Place>(&lastMove->action) : nullptr;
+
+	m_boardWidget.setBoard(m_game.board(), lastStone ? std::optional{lastStone->coord} : std::nullopt);
 }
 
 void BoardPresenter::showGhostColour() {

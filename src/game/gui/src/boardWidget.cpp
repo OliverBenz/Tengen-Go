@@ -38,9 +38,10 @@ const Board& BoardWidget::board() const {
 	return m_board;
 }
 
-void BoardWidget::setBoard(const Board& board) {
+void BoardWidget::setBoard(const Board& board, const std::optional<Coord> lastMove) {
 	const auto oldSize = m_board.size();
 	m_board            = board;
+	m_lastMove         = lastMove;
 	if (m_board.size() != oldSize) {
 		m_boardRenderer->setNodes(m_board.size()); // The pixel size only changes on resize.
 	}
@@ -195,7 +196,7 @@ void BoardWidget::renderBoard() {
 
 	painter.save();
 	painter.translate(boardRect.topLeft());
-	m_boardRenderer->draw(painter, m_board, {m_ghostStone, m_ghostColour, m_ghostStoneDraw});
+	m_boardRenderer->draw(painter, m_board, {m_ghostStone, m_ghostColour, m_ghostStoneDraw}, m_lastMove);
 	painter.restore();
 
 	painter.setPen(QColor(0, 0, 0, 60)); // Thin edge so light boards stand out on light themes.

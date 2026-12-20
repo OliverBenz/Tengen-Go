@@ -6,6 +6,8 @@
 #include <QImage>
 #include <QPainter>
 
+#include <optional>
+
 namespace tengen::gui {
 
 class BoardRenderer {
@@ -30,9 +32,10 @@ public:
 	void setShowCoordinates(bool show);              //!< Add a border with standard coordinates.
 	void setStoneTexture(StoneTexture texture);      //!< Set the stone images for both players.
 
-	void draw(QPainter& painter, const Board& board, const Ghost& ghost) const; //!< Draw board, ghost stone and stones.
-	QRect stoneRect(Coord coord) const;                                         //!< Area of a stone [px].
-	bool pixelToCoord(int pX, int pY, Coord& coord) const;                      //!< Convert a pixel to a board coordinate.
+	//! Draw board, ghost stone and stones. Rings the stone at lastMove, if there is one.
+	void draw(QPainter& painter, const Board& board, const Ghost& ghost, std::optional<Coord> lastMove) const;
+	QRect stoneRect(Coord coord) const;                    //!< Area of a stone [px].
+	bool pixelToCoord(int pX, int pY, Coord& coord) const; //!< Convert a pixel to a board coordinate.
 
 private:
 	void updateLayout();                      //!< Apply nodes and requested size. Rescales only textures whose size changed.
@@ -45,6 +48,7 @@ private:
 	void drawStarPoints(QPainter& painter) const;                                         //!< Draw star points for standard board sizes.
 	void drawStones(QPainter& painter, const Board& board) const;                         //!< Draw all stones of a board.
 	void drawStone(QPainter& painter, unsigned x, unsigned y, Board::Stone player) const; //!< Draw a single stone.
+	void drawLastMoveMarker(QPainter& painter, Coord coord, Board::Stone stone) const;    //!< Ring the stone at coord.
 
 	bool pixelToCoord(int px, unsigned& coord) const; //!< Convert a pixel to a coordinate on one axis.
 

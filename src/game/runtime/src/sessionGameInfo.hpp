@@ -28,6 +28,7 @@ public:
 	Player getPlayer() const;                       //!< Get the current player to make a move.
 	std::optional<GameResult> getResult() const;    //!< Only set if the game has ended.
 	const std::vector<GameDelta>& getMoves() const; //!< Every move of the game so far, in order.
+	std::optional<GameMove> getLastMove() const;    //!< Empty before the first move.
 
 private:
 	bool isDeltaApplicable(const GameDelta& delta) const; //!< Check if the delta is ok to use for the update.

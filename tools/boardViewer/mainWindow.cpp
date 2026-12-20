@@ -19,6 +19,7 @@
 #include <QVBoxLayout>
 
 #include <fstream>
+#include <optional>
 #include <vector>
 
 using namespace tengen::vision::core;
@@ -187,7 +188,7 @@ void MainWindow::loadImage(const std::filesystem::path& imagePath) {
 	m_imageLabel->setPixmap(QPixmap::fromImage(matToQImage(overlay)).scaled(m_imageLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
 	if (hasBoard) {
-		m_boardWidget->setBoard(board);
+		m_boardWidget->setBoard(board, std::nullopt); // A photographed board has no last move.
 	}
 }
 

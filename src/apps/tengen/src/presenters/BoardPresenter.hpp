@@ -20,7 +20,7 @@ private slots:
 	void onBoardEvent(const gui::BoardWidgetEvent& event);
 
 private:
-	void showBoard();           //!< Draw the session's board.
+	void showBoard();           //!< Draw the session's board and ring its last move.
 	void showGhostColour();     //!< Show the stone our next click places.
 	void playStonePlaceSound(); //!< Play a sound when a stone is placed.
 

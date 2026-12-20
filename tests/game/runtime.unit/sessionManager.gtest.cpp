@@ -61,6 +61,7 @@ TEST(SessionManagerTest, GameKeepsItsMoves) {
 	app::SessionManager sessions;
 	sessions.startOpen(config);
 	EXPECT_TRUE(sessions.game()->moves().empty());
+	EXPECT_FALSE(sessions.game()->lastMove());
 
 	sessions.game()->tryPlace(3u, 5u);
 	ASSERT_TRUE(waitForMoves(sessions, 1u));
@@ -78,9 +79,15 @@ TEST(SessionManagerTest, GameKeepsItsMoves) {
 	EXPECT_EQ(moves[1].move.player, Player::White);
 	EXPECT_TRUE(std::holds_alternative<Pass>(moves[1].move.action));
 
+	const auto lastMove = sessions.game()->lastMove();
+	ASSERT_TRUE(lastMove);
+	EXPECT_EQ(lastMove->moveId, 2u);
+	EXPECT_TRUE(std::holds_alternative<Pass>(lastMove->action));
+
 	// A new game starts without moves.
 	sessions.startOpen(config);
 	EXPECT_TRUE(sessions.game()->moves().empty());
+	EXPECT_FALSE(sessions.game()->lastMove());
 }
 
 } // namespace tengen::gtest

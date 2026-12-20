@@ -126,7 +126,7 @@ void BoardRenderer::updateBackgroundTexture() {
 	m_scaledBackground.setDevicePixelRatio(m_devicePixelRatio);
 }
 
-void BoardRenderer::draw(QPainter& painter, const Board& board, const Ghost& ghost) const {
+void BoardRenderer::draw(QPainter& painter, const Board& board, const Ghost& ghost, const std::optional<Coord> lastMove) const {
 	if (!isReady()) {
 		return;
 	}
@@ -138,7 +138,11 @@ void BoardRenderer::draw(QPainter& painter, const Board& board, const Ghost& gho
 		drawStone(painter, ghost.coord.x, ghost.coord.y, ghost.colour);
 		painter.restore();
 	}
+
 	drawStones(painter, board);
+	if (lastMove && !board.isEmpty(*lastMove)) {
+		drawLastMoveMarker(painter, *lastMove, board.get(*lastMove));
+	}
 }
 
 QRect BoardRenderer::stoneRect(const Coord coord) const {
@@ -259,6 +263,21 @@ void BoardRenderer::drawStones(QPainter& painter, const Board& board) const {
 			}
 		}
 	}
+}
+
+void BoardRenderer::drawLastMoveMarker(QPainter& painter, const Coord coord, const Board::Stone stone) const {
+	static constexpr qreal RING_RADIUS = 0.24; //!< Relative to the stone size.
+	static constexpr qreal RING_WIDTH  = 1.0 / 14.0;
+
+	// Ring in the other stone's colour, so it shows on both.
+	const QRectF stoneArea{stoneRect(coord)};
+	const QColor ringColour = stone == Board::Stone::Black ? QColor{240, 240, 240} : QColor{20, 20, 20};
+	painter.save();
+	painter.setRenderHint(QPainter::Antialiasing, true);
+	painter.setPen(QPen{ringColour, stoneArea.width() * RING_WIDTH});
+	painter.setBrush(Qt::NoBrush);
+	painter.drawEllipse(stoneArea.center(), stoneArea.width() * RING_RADIUS, stoneArea.width() * RING_RADIUS);
+	painter.restore();
 }
 
 bool BoardRenderer::pixelToCoord(int pX, int pY, Coord& coord) const {

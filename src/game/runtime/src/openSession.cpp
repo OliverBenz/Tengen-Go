@@ -36,6 +36,10 @@ std::vector<GameDelta> OpenSession::moves() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
 	return m_gameInfo.getMoves();
 }
+std::optional<GameMove> OpenSession::lastMove() const {
+	std::lock_guard<std::mutex> lock(m_stateMutex);
+	return m_gameInfo.getLastMove();
+}
 std::optional<Player> OpenSession::localPlayer() const {
 	return std::nullopt; // We play both sides.
 }
