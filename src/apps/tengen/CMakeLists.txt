@@ -12,6 +12,7 @@ add_executable(${targetName}
     "${CMAKE_CURRENT_LIST_DIR}/src/presenters/GamePresenter.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/presenters/BoardPresenter.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/presenters/ChatPresenter.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/src/presenters/MoveListPresenter.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/presenters/CameraPresenter.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/src/presenters/NetworkPresenter.cpp"
 
