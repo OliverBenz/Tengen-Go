@@ -32,7 +32,7 @@ public:
 	void setShowCoordinates(bool show);              //!< Add a border with standard coordinates.
 	void setStoneTexture(StoneTexture texture);      //!< Set the stone images for both players.
 
-	//! Draw board, ghost stone and stones. Rings the stone at lastMove, if there is one.
+	//! Draw board, ghost stone and stones. Rings the stone at lastMove, if it is a stone on this board.
 	void draw(QPainter& painter, const Board& board, const Ghost& ghost, std::optional<Coord> lastMove) const;
 	QRect stoneRect(Coord coord) const;                    //!< Area of a stone [px].
 	bool pixelToCoord(int pX, int pY, Coord& coord) const; //!< Convert a pixel to a board coordinate.
