@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.14)
 
 project(Tengen
-	VERSION 0.5.0
+	VERSION 0.6.0
 	DESCRIPTION "A modular Go platform bridging physical and digital games."
 	LANGUAGES CXX
 )
