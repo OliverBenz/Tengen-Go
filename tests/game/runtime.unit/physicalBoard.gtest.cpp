@@ -28,7 +28,7 @@ public:
 	Player currentPlayer() const override {
 		return toMove;
 	}
-	std::vector<GameDelta> moves() const override {
+	std::vector<GameMove> movesSince(unsigned) const override {
 		return {};
 	}
 	std::optional<GameMove> lastMove() const override {

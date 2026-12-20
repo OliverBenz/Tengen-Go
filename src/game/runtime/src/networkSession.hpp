@@ -42,7 +42,7 @@ public: // IGameSession Interface
 	GameStatus status() const override;
 	Board board() const override;
 	Player currentPlayer() const override;
-	std::vector<GameDelta> moves() const override;
+	std::vector<GameMove> movesSince(unsigned moveId) const override;
 	std::optional<GameMove> lastMove() const override;
 	std::optional<Player> localPlayer() const override;
 

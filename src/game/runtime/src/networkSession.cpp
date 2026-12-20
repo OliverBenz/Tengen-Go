@@ -112,9 +112,9 @@ Player NetworkSession::currentPlayer() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
 	return m_gameInfo.getPlayer();
 }
-std::vector<GameDelta> NetworkSession::moves() const {
+std::vector<GameMove> NetworkSession::movesSince(const unsigned moveId) const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
-	return m_gameInfo.getMoves();
+	return m_gameInfo.getMovesSince(moveId);
 }
 std::optional<GameMove> NetworkSession::lastMove() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);

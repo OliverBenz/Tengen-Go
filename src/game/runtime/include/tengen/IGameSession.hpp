@@ -18,8 +18,8 @@ public:
 	virtual Board board() const          = 0;
 	virtual Player currentPlayer() const = 0;
 
-	virtual std::vector<GameDelta> moves() const     = 0; //!< Every move of the game so far, in order. Empty before the first move.
-	virtual std::optional<GameMove> lastMove() const = 0; //!< Empty before the first move.
+	virtual std::vector<GameMove> movesSince(unsigned moveId) const = 0; //!< The moves after moveId, in order. 0 gives every move.
+	virtual std::optional<GameMove> lastMove() const                = 0; //!< Empty before the first move.
 
 	//! The colour this client plays. Nullopt if it plays both sides (open play) or none (watching, not welcomed yet).
 	virtual std::optional<Player> localPlayer() const = 0;
