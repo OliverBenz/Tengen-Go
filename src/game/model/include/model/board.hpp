@@ -23,9 +23,10 @@ public:
 	bool place(Coord c, Stone value); //!< Try to place a stone at the given coordinate. False if not free.
 	bool remove(Coord c);             //!< Remove the stone at the given coordinate. False if already free.
 
-	Stone get(Coord c) const;    //!< Get the stone at the given position.
-	bool isEmpty(Coord c) const; //!< True if the given coordinate is empty.
-	unsigned size() const;       //!< Size of the board.
+	bool contains(Coord c) const; //!< True if the coordinate lies on this board.
+	Stone get(Coord c) const;     //!< Get the stone at the given position.
+	bool isEmpty(Coord c) const;  //!< True if the given coordinate is empty.
+	unsigned size() const;        //!< Size of the board.
 
 	bool operator==(const Board&) const = default;
 

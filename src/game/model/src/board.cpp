@@ -13,8 +13,8 @@ unsigned Board::size() const {
 }
 
 bool Board::place(Coord c, Stone value) {
-	assert(c.x < m_size && c.y < m_size); // Game should verify valid coordinate.
-	assert(value != Stone::Empty);        // Use remove
+	assert(contains(c));           // Game should verify valid coordinate.
+	assert(value != Stone::Empty); // Use remove
 
 	if (isEmpty(c)) {
 		m_board[c.y * m_size + c.x] = value;
@@ -24,7 +24,7 @@ bool Board::place(Coord c, Stone value) {
 }
 
 bool Board::remove(Coord c) {
-	assert(c.x < m_size && c.y < m_size); // Game should verify valid coordinate.
+	assert(contains(c)); // Game should verify valid coordinate.
 
 	if (!isEmpty(c)) {
 		m_board[c.y * m_size + c.x] = Stone::Empty;
@@ -33,13 +33,17 @@ bool Board::remove(Coord c) {
 	return false;
 }
 
+bool Board::contains(const Coord c) const {
+	return c.x < m_size && c.y < m_size;
+}
+
 Board::Stone Board::get(Coord c) const {
-	assert(c.x < m_size && c.y < m_size); // Game should verify valid coordinate.
+	assert(contains(c)); // Game should verify valid coordinate.
 	return m_board[c.y * m_size + c.x];
 }
 
 bool Board::isEmpty(Coord c) const {
-	assert(c.x < m_size && c.y < m_size); // Game should verify valid coordinate.
+	assert(contains(c)); // Game should verify valid coordinate.
 	return get(c) == Stone::Empty;
 }
 
