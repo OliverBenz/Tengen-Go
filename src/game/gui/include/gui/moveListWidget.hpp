@@ -7,7 +7,7 @@
 
 namespace tengen::gui {
 
-//! Widget displaying the moved made in a game.
+//! Widget displaying the moves made in a game.
 class MoveListWidget : public QWidget {
 	Q_OBJECT
 
