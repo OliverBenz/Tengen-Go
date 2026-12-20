@@ -10,7 +10,7 @@ void SessionGameInfo::reset(const GameConfig& config, const GameStatus status) {
 	m_config = config;
 	m_result = std::nullopt;
 	m_status = status;
-	m_moveId = 0u;
+	m_moves.clear();
 	m_player = Player::Black;
 	m_board  = Board{config.boardSize};
 }
@@ -31,7 +31,7 @@ bool SessionGameInfo::update(const GameDelta& delta) {
 		return false;
 	}
 
-	m_moveId = delta.move.moveId;
+	m_moves.push_back(delta);
 	m_player = opponent(delta.move.player); // Players alternate.
 
 	if (const auto* place = std::get_if<Place>(&delta.move.action)) {
@@ -69,6 +69,9 @@ Player SessionGameInfo::getPlayer() const {
 std::optional<GameResult> SessionGameInfo::getResult() const {
 	return m_result;
 }
+const std::vector<GameDelta>& SessionGameInfo::getMoves() const {
+	return m_moves;
+}
 
 bool SessionGameInfo::isDeltaApplicable(const GameDelta& delta) const {
 	// Check the game status
@@ -78,10 +81,11 @@ bool SessionGameInfo::isDeltaApplicable(const GameDelta& delta) const {
 	}
 
 	// Check the move order
-	if (delta.move.moveId <= m_moveId) {
+	const auto lastMoveId = static_cast<unsigned>(m_moves.size());
+	if (delta.move.moveId <= lastMoveId) {
 		Logger().Log(Logging::LogLevel::Error, "Game delta sent to client twice.");
 		return false;
-	} else if (delta.move.moveId > m_moveId + 1) {
+	} else if (delta.move.moveId > lastMoveId + 1) {
 		Logger().Log(Logging::LogLevel::Error, "Game delta missing updates; applying latest update only.");
 
 		// TODO: Query missing move and apply update first.
