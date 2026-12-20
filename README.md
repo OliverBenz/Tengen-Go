@@ -30,15 +30,14 @@ All open source, so you can tinker as you like.
 
 ## Status
 
-| Area             | Status       | Notes                                                                                            |
-| ---------------- | ------------ | ------------------------------------------------------------------------------------------------ |
-| Game Logic       | Stable       | Core data structures, rules, move validation, and deltas are implemented.                        |
-| GUI Application  | Stable       | Qt client and standalone server work. Style settings aren't saved yet.                           |
-| Networking       | Alpha        | TCP transport and game protocol exist; reconnect and some session features are still incomplete. |
-| Bot Games        | Beta         | Bot games against GNU Go and KataGo follow the selected rules; some edge cases are still open.   |
-| Board Detection  | Experimental | Board, grid, and stone detection exist, but still rely on a controlled setup.                    |
-| Board Perception | In Progress  | Setup/orientation logic exists; the live board detection loop is not finished yet.               |
-| Robot Arm        | In Progress  | The long-term goal is documented, but nothing is in the repository yet. Arm is in assembly.      |
+| Area            | Status      | Notes                                                                                                              |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| Game Logic      | Stable      | Rules, move validation, and deltas work. Territory counting and saving games as SGF aren't in yet.                 |
+| GUI Application | Stable      | Qt client and standalone server work. Style settings aren't saved yet.                                             |
+| Networking      | Alpha       | TCP transport and game protocol exist; reconnect and some session features are still incomplete.                   |
+| Bot Games       | Beta        | Bot games against GNU Go and KataGo follow the selected rules; some edge cases are still open.                     |
+| Vision          | Alpha       | Stones placed on the real board are played in the game; needs a fixed camera and even light.                       |
+| Robot Arm       | In Assembly | Arm v1.0 is out in [Tengen-Robotics](https://github.com/OliverBenz/Tengen-Robotics); no control software here yet. |
 
 **Stable**: works reliably, new features build on top. **Beta**: feature-complete for now, known gaps remain. **Alpha**: works end to end, important features missing.
 **Experimental**: works under controlled conditions only. **In Progress**: being built, not usable yet.
@@ -101,11 +100,11 @@ Per component:
 Tengen is meant to be a free, open-source product for Go enthusiasts and hobbyists, and derived versions should stay open to everyone.
 Components that are useful on their own are licensed more permissively, so you can use them in your own projects.
 
-| Part                                                                           | License                                                                      |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Tengen, everything not listed below                                            | [AGPL-3.0-only](LICENSES/AGPL-3.0-only.txt)                                  |
-| netCore (`src/net/core`)                                                       | [Apache-2.0](LICENSES/Apache-2.0.txt)                                        |
-| visionCore (`src/vision/core`)                                                 | [Apache-2.0](LICENSES/Apache-2.0.txt)                                        |
+| Part                                                                          | License                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Tengen, everything not listed below                                           | [AGPL-3.0-only](LICENSES/AGPL-3.0-only.txt)                                 |
+| netCore (`src/net/core`)                                                      | [Apache-2.0](LICENSES/Apache-2.0.txt)                                       |
+| visionCore (`src/vision/core`)                                                | [Apache-2.0](LICENSES/Apache-2.0.txt)                                       |
 | Third-party images, board textures, and own sounds in `src/game/gui/resource` | Their own licenses, listed in its [README](src/game/gui/resource/README.md) |
 
 The license of every file is listed in [`REUSE.toml`](REUSE.toml), the license texts are in [`LICENSES/`](LICENSES).
