@@ -39,6 +39,7 @@ public: // IGameSession Interface
 	Board board() const override;
 	Player currentPlayer() const override;
 	std::vector<GameDelta> moves() const override;
+	std::optional<GameMove> lastMove() const override;
 	std::optional<Player> localPlayer() const override;
 
 	void tryPlace(unsigned x, unsigned y) override;

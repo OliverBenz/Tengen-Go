@@ -72,6 +72,9 @@ std::optional<GameResult> SessionGameInfo::getResult() const {
 const std::vector<GameDelta>& SessionGameInfo::getMoves() const {
 	return m_moves;
 }
+std::optional<GameMove> SessionGameInfo::getLastMove() const {
+	return m_moves.empty() ? std::nullopt : std::optional{m_moves.back().move};
+}
 
 bool SessionGameInfo::isDeltaApplicable(const GameDelta& delta) const {
 	// Check the game status

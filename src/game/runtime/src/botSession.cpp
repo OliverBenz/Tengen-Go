@@ -43,6 +43,11 @@ std::vector<GameDelta> BotSession::moves() const {
 	return m_gameInfo.getMoves();
 }
 
+std::optional<GameMove> BotSession::lastMove() const {
+	std::lock_guard<std::mutex> lock(m_stateMutex);
+	return m_gameInfo.getLastMove();
+}
+
 std::optional<Player> BotSession::localPlayer() const {
 	return opponent(m_botColour);
 }

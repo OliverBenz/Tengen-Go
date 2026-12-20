@@ -39,7 +39,7 @@ public:
 	~BoardWidget();
 
 	const Board& board() const;
-	void setBoard(const Board& board);
+	void setBoard(const Board& board, std::optional<Coord> lastMove); //!< Show the board and ring the stone at lastMove. Nullopt shows no ring.
 	void setGhostColour(Player player);
 	void setKeyboardShortcutsEnabled(bool enabled); //!< Pass (P) and resign (R) keys. Enabled by default.
 
@@ -69,6 +69,7 @@ private:
 
 private:
 	Board m_board;
+	std::optional<Coord> m_lastMove;
 	Board::Stone m_ghostColour{Board::Stone::Black};
 	std::unique_ptr<BoardRenderer> m_boardRenderer;
 	SoundPlayer m_soundPlayer;

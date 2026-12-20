@@ -116,6 +116,10 @@ std::vector<GameDelta> NetworkSession::moves() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
 	return m_gameInfo.getMoves();
 }
+std::optional<GameMove> NetworkSession::lastMove() const {
+	std::lock_guard<std::mutex> lock(m_stateMutex);
+	return m_gameInfo.getLastMove();
+}
 std::optional<Player> NetworkSession::localPlayer() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
 	return m_networkInfo.state().localPlayer;

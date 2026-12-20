@@ -31,6 +31,9 @@ public:
 	std::vector<GameDelta> moves() const override {
 		return {};
 	}
+	std::optional<GameMove> lastMove() const override {
+		return std::nullopt;
+	}
 	std::optional<Player> localPlayer() const override {
 		return local;
 	}
