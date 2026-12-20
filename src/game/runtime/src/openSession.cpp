@@ -32,6 +32,10 @@ Player OpenSession::currentPlayer() const {
 	std::lock_guard<std::mutex> lock(m_stateMutex);
 	return m_gameInfo.getPlayer();
 }
+std::vector<GameDelta> OpenSession::moves() const {
+	std::lock_guard<std::mutex> lock(m_stateMutex);
+	return m_gameInfo.getMoves();
+}
 std::optional<Player> OpenSession::localPlayer() const {
 	return std::nullopt; // We play both sides.
 }
@@ -87,9 +91,9 @@ void OpenSession::onGameDelta(const GameDelta& delta) {
 	}
 
 	if (std::holds_alternative<Place>(delta.move.action)) {
-		m_eventHub.signal(AS_BoardChange | AS_PlayerChange | AS_StonePlaced);
+		m_eventHub.signal(AS_BoardChange | AS_PlayerChange | AS_StonePlaced | AS_NewMove);
 	} else {
-		m_eventHub.signal(AS_PlayerChange);
+		m_eventHub.signal(AS_PlayerChange | AS_NewMove);
 	}
 }
 

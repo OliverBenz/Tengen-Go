@@ -13,6 +13,7 @@ enum AppSignal : std::uint64_t {
 	AS_StonePlaced      = 1ull << 3u, //!< A move put a stone on the board.
 	AS_ConnectionChange = 1ull << 4u, //!< Connecting, welcomed or ended.
 	AS_NewChat          = 1ull << 5u, //!< New chat message received.
+	AS_NewMove          = 1ull << 6u, //!< A move (stone or pass) was added to the game's moves.
 };
 using AppSignalMask = std::uint64_t; //!< OR of AppSignal bits.
 

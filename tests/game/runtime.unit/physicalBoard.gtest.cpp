@@ -28,6 +28,9 @@ public:
 	Player currentPlayer() const override {
 		return toMove;
 	}
+	std::vector<GameDelta> moves() const override {
+		return {};
+	}
 	std::optional<Player> localPlayer() const override {
 		return local;
 	}

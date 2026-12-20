@@ -2,9 +2,11 @@
 
 #include "model/board.hpp"
 #include "model/gameStatus.hpp"
+#include "model/gameUpdates.hpp"
 #include "tengen/IAppSignal.hpp"
 
 #include <optional>
+#include <vector>
 
 namespace tengen::app {
 
@@ -12,9 +14,10 @@ class IGameSession : public IAppSignalSource {
 public:
 	virtual ~IGameSession() = default;
 
-	virtual GameStatus status() const    = 0;
-	virtual Board board() const          = 0;
-	virtual Player currentPlayer() const = 0;
+	virtual GameStatus status() const            = 0;
+	virtual Board board() const                  = 0;
+	virtual Player currentPlayer() const         = 0;
+	virtual std::vector<GameDelta> moves() const = 0; //!< Every move of the game so far, in order. Empty before the first move.
 
 	//! The colour this client plays. Nullopt if it plays both sides (open play) or none (watching, not welcomed yet).
 	virtual std::optional<Player> localPlayer() const = 0;
