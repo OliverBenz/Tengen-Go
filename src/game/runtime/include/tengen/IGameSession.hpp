@@ -1,8 +1,8 @@
 #pragma once
 
 #include "model/board.hpp"
+#include "model/gameMove.hpp"
 #include "model/gameStatus.hpp"
-#include "model/gameUpdates.hpp"
 #include "tengen/IAppSignal.hpp"
 
 #include <optional>
