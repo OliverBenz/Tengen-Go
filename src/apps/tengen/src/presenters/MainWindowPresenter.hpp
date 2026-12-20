@@ -3,6 +3,7 @@
 #include "ChatPresenter.hpp"
 #include "GamePresenter.hpp"
 #include "MainWindow.hpp"
+#include "MoveListPresenter.hpp"
 #include "NetworkPresenter.hpp"
 #include "engine/engineCatalog.hpp"
 #include "gui/styleStore.hpp"
@@ -39,12 +40,13 @@ private:
 	void showPlayers(Player ownColour, const QString& opponentName); //!< Set the player strings in the status box based given your stone colour and the opponent name. You get the name "You".
 
 private:
-	gui::MainWindow& m_mainWindow;                                 //!< The main window.
-	app::SessionManager& m_sessions;                               //!< Owns the actual game.
-	gui::StyleStore& m_styleStore;                                 //!< The style in use, shared with every widget that draws it.
-	std::unique_ptr<GamePresenter> m_gamePresenter{nullptr};       //!< The 'drawer' of the game.
-	std::unique_ptr<ChatPresenter> m_chatPresenter{nullptr};       //!< Only if the session has a chat.
-	std::unique_ptr<NetworkPresenter> m_networkPresenter{nullptr}; //!< Network games only: our seat, why the connection ended.
+	gui::MainWindow& m_mainWindow;                                   //!< The main window.
+	app::SessionManager& m_sessions;                                 //!< Owns the actual game.
+	gui::StyleStore& m_styleStore;                                   //!< The style in use, shared with every widget that draws it.
+	std::unique_ptr<GamePresenter> m_gamePresenter{nullptr};         //!< The 'drawer' of the game.
+	std::unique_ptr<MoveListPresenter> m_moveListPresenter{nullptr}; //!< The moves of the game.
+	std::unique_ptr<ChatPresenter> m_chatPresenter{nullptr};         //!< Only if the session has a chat.
+	std::unique_ptr<NetworkPresenter> m_networkPresenter{nullptr};   //!< Network games only: our seat, why the connection ended.
 };
 
 } // namespace tengen

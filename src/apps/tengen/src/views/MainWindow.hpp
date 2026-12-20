@@ -17,6 +17,7 @@ namespace tengen::gui {
 class BoardWidget;
 class ChatWidget;
 class GameWidget;
+class MoveListWidget;
 enum class HelpPage;
 class SwitchButton;
 
@@ -29,6 +30,7 @@ public:
 
 	GameWidget& gameWidget();
 	ChatWidget& chatWidget();
+	MoveListWidget& moveListWidget();
 
 	void setChatEnabled(bool enabled);
 	void setCameraOn(bool on);
@@ -77,10 +79,11 @@ private:
 	GameWidget* m_gameWidget = nullptr;
 
 	// Right of the game
-	SwitchButton* m_cameraSwitch = nullptr;
-	QLabel* m_cameraMessage      = nullptr; //!< Below the switch, only while there is something to say.
-	QTabWidget* m_sideTabs       = nullptr; //!< Moves and chat.
-	ChatWidget* m_chatWidget     = nullptr;
+	SwitchButton* m_cameraSwitch     = nullptr;
+	QLabel* m_cameraMessage          = nullptr; //!< Below the switch, only while there is something to say.
+	QTabWidget* m_sideTabs           = nullptr; //!< Moves and chat.
+	ChatWidget* m_chatWidget         = nullptr;
+	MoveListWidget* m_moveListWidget = nullptr;
 };
 
 } // namespace tengen::gui

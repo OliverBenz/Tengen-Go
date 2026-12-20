@@ -10,6 +10,7 @@
 #include "SwitchButton.hpp"
 #include "gui/chatWidget.hpp"
 #include "gui/gameWidget.hpp"
+#include "gui/moveListWidget.hpp"
 
 #include <QHBoxLayout>
 #include <QLabel>
@@ -37,6 +38,10 @@ GameWidget& MainWindow::gameWidget() {
 
 ChatWidget& MainWindow::chatWidget() {
 	return *m_chatWidget;
+}
+
+MoveListWidget& MainWindow::moveListWidget() {
+	return *m_moveListWidget;
 }
 
 void MainWindow::setChatEnabled(const bool enabled) {
@@ -143,12 +148,9 @@ void MainWindow::buildLayout(const Style& initialStyle) {
 	m_cameraMessage->hide();
 	panels->addWidget(m_cameraMessage);
 
-	m_sideTabs           = new QTabWidget(central);
-	auto* moveHistoryTab = new QWidget(m_sideTabs);
-	auto* moveLayout     = new QVBoxLayout(moveHistoryTab);
-	moveLayout->addWidget(new QLabel(tr("Move history will be listed here."), moveHistoryTab));
-	moveLayout->addStretch();
-	m_sideTabs->addTab(moveHistoryTab, tr("Moves"));
+	m_sideTabs       = new QTabWidget(central);
+	m_moveListWidget = new MoveListWidget(m_sideTabs);
+	m_sideTabs->addTab(m_moveListWidget, tr("Moves"));
 
 	m_chatWidget = new ChatWidget(m_sideTabs);
 	m_sideTabs->addTab(m_chatWidget, tr("Chat"));

@@ -43,7 +43,8 @@ void MainWindowPresenter::startOpenPlay(const GameConfig& config) {
 void MainWindowPresenter::createPresenters() {
 	assert(m_sessions.game()); // Only right after a session started.
 
-	m_gamePresenter = std::make_unique<GamePresenter>(*m_sessions.game(), m_mainWindow.gameWidget());
+	m_gamePresenter     = std::make_unique<GamePresenter>(*m_sessions.game(), m_mainWindow.gameWidget());
+	m_moveListPresenter = std::make_unique<MoveListPresenter>(*m_sessions.game(), m_mainWindow.moveListWidget());
 	if (auto* chat = m_sessions.chat()) {
 		m_chatPresenter = std::make_unique<ChatPresenter>(*chat, m_mainWindow.chatWidget());
 		m_mainWindow.setChatEnabled(true);
@@ -55,6 +56,7 @@ void MainWindowPresenter::createPresenters() {
 
 void MainWindowPresenter::resetPresenters() {
 	m_gamePresenter.reset();
+	m_moveListPresenter.reset();
 	m_chatPresenter.reset();
 	m_networkPresenter.reset();
 	m_mainWindow.setChatEnabled(false);
