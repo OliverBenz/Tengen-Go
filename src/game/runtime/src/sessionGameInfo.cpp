@@ -101,9 +101,8 @@ bool SessionGameInfo::isDeltaApplicable(const GameDelta& delta) const {
 
 	// Check place action is valid
 	if (const auto* place = std::get_if<Place>(&delta.move.action)) {
-		// Board does not check coordinates: every one from the wire has to be on it.
-		const auto size    = m_board.size();
-		const auto onBoard = [size](const Coord c) { return c.x < size && c.y < size; };
+		// Board only asserts coordinates: every one from the wire has to be on it.
+		const auto onBoard = [this](const Coord c) { return m_board.contains(c); };
 		if (!onBoard(place->coord) || !std::ranges::all_of(delta.captures, onBoard)) {
 			Logger().Log(Logging::LogLevel::Error, "Game delta coordinate outside the board.");
 			return false;
