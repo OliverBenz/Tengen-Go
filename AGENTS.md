@@ -111,6 +111,7 @@ Valid with `reuse lint`. **Never remove or change license headers.** When adding
   and larger logical checks get a name that describes the intent (`caughtUp`).
   Don't litter classes with small private helper functions; a short, inlineable lambda is fine where it makes the logic easier to read.
 - **Comments:** `//!` / `//!<` for documented symbols, `//` for general notes. Short and only when important.
+  A short comment may end a line, but never a line that opens a block with `{` (not `for (...) { // note`): put that one on its own line above.
 
 ## CMake rules
 
