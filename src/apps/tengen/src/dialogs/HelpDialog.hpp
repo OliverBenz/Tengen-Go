@@ -8,6 +8,7 @@ namespace tengen::gui {
 enum class HelpPage {
 	Rules,
 	Engine,
+	Camera,
 };
 
 class HelpDialog : public QDialog {

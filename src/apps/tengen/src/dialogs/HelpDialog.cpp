@@ -22,6 +22,7 @@ const PageInfo& pageInfo(const HelpPage page) {
 	static const std::map<HelpPage, PageInfo> pages{
 	        {HelpPage::Rules, {"Rules of Go", "rules.html"}},
 	        {HelpPage::Engine, {"Bot Engines", "engine.html"}},
+	        {HelpPage::Camera, {"Camera", "camera.html"}},
 	};
 	return pages.at(page);
 }
