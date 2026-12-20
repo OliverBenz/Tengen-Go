@@ -2,7 +2,7 @@
 
 ## Project
 
-C++20 Go (board game) engine with TCP networking, Qt 6 GUI, and OpenCV-based camera board recognition.
+C++23 Go (board game) engine with TCP networking, Qt 6 GUI, and OpenCV-based camera board recognition.
 Bridges physical and digital play: detect opponent's moves on a real board and mirror them digitally (robotic arm future).
 
 ## Prerequisites (agents often miss these)

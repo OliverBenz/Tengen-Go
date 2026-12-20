@@ -23,7 +23,7 @@ void forEachNeighbour(const Board& board, const Coord c, Visitor&& visit) {
 	static constexpr std::array<std::pair<int, int>, 4> offsets{{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}};
 
 	const auto size = static_cast<int>(board.size());
-	for (const auto [dx, dy]: offsets) {
+	for (const auto& [dx, dy]: offsets) {
 		const int x = static_cast<int>(c.x) + dx;
 		const int y = static_cast<int>(c.y) + dy;
 		if (x >= 0 && y >= 0 && x < size && y < size) {
