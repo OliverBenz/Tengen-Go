@@ -101,12 +101,15 @@ void MainWindow::buildLayout(const Style& initialStyle) {
 	auto* help      = menuBar()->addMenu(tr("&Help"));
 	auto* actRules  = new QAction("&Rules", this);
 	auto* actEngine = new QAction("&Engine", this);
+	auto* actCamera = new QAction("&Camera", this);
 	auto* actAbout  = new QAction("&About", this);
 	help->addAction(actRules);
 	help->addAction(actEngine);
+	help->addAction(actCamera);
 	help->addAction(actAbout);
 	connect(actRules, &QAction::triggered, this, [this] { openHelp(HelpPage::Rules); });
 	connect(actEngine, &QAction::triggered, this, [this] { openHelp(HelpPage::Engine); });
+	connect(actCamera, &QAction::triggered, this, [this] { openHelp(HelpPage::Camera); });
 	connect(actAbout, &QAction::triggered, this, &MainWindow::openAbout);
 
 	auto* central = new QWidget(this);

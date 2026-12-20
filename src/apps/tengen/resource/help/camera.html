@@ -1,0 +1,115 @@
+<h1>Camera</h1>
+	<p>
+		With a camera pointed at your board, you can play on a real board and Tengen
+		puts your moves into the game. This is still an <b>alpha</b> feature: it works,
+		but it likes a steady camera and good light.
+	</p>
+	<p>
+		Getting started takes four steps: turn on the camera, place it, show Tengen where the
+		board is, and play. If something doesn't work, have a look at the troubleshooting table
+		at the end.
+	</p>
+	<ul>
+		<li><a href="#Privacy">Your privacy</a></li>
+		<li><a href="#Camera">1. Turning on the camera</a></li>
+		<li><a href="#Placement">2. Placing the camera</a></li>
+		<li><a href="#Corners">3. Showing Tengen the board</a></li>
+		<li><a href="#Playing">4. Playing</a></li>
+		<li><a href="#Troubleshooting">Troubleshooting</a></li>
+	</ul>
+
+<a name="Privacy"></a>
+<h2>Your privacy</h2>
+	<p>
+		Tengen asks before it uses a camera for the first time. The camera only runs while
+		the <i>Camera</i> switch in the main window is on, and the switch is off every time
+		Tengen starts. Images stay in memory just long enough to read the board. They are
+		never saved or sent anywhere, not even in network games. The microphone is never used.
+	</p>
+
+<a name="Camera"></a>
+<h2>1. Turning on the camera</h2>
+	<p>
+		Turn on the <i>Camera</i> switch in the main window and the camera preview opens.
+		You can also open it from the <i>Vision</i> menu. If you have more than one camera,
+		pick it at the top.
+	</p>
+
+<a name="Placement"></a>
+<h2>2. Placing the camera</h2>
+	<p>
+		Watch the preview while you move the camera until it sees the whole board, ideally from
+		above or at a slight angle. Keep it still from then on, because Tengen remembers where the
+		board is in the picture. Even light helps a lot: strong shadows and glare on the stones
+		are the most common reason for wrong readings.
+	</p>
+
+<a name="Corners"></a>
+<h2>3. Showing Tengen the board</h2>
+	<p>
+		With the camera in place, click the four corners of the board in the preview, starting
+		with the one that should be the top left in the game. The other three can follow in any
+		order. If you misclick, press <i>Redo</i> to start over.
+	</p>
+	<p>
+		The preview then shows the board straightened, with the grid and the stones Tengen sees.
+		If that looks right, you're ready to play. If the camera moves later, pick the corners again.
+	</p>
+
+<a name="Playing"></a>
+<h2>4. Playing</h2>
+	<p>
+		Start a game as usual. The real board has to match the game before Tengen takes any
+		moves from it, so start with an empty board or set up the position shown in the game.
+	</p>
+	<p>
+		Place your stone and take your hand away. After a second or two the move shows up in
+		the game. Moves from a bot or an online opponent only appear on screen, so put them
+		on your board yourself, and take captured stones off as well. Later, the robot arm will
+		do this for you. Tengen waits until both boards match again.
+	</p>
+	<p>
+		If a stone doesn't show up or something looks off, the table below lists the usual causes.
+	</p>
+
+<a name="Troubleshooting"></a>
+<h2>Troubleshooting</h2>
+	<table border="1" cellspacing="0" cellpadding="6" width="100%">
+		<tr>
+			<th align="left">Problem</th>
+			<th align="left">What to do</th>
+		</tr>
+		<tr>
+			<td>"No camera connected." or "The chosen camera is not connected."</td>
+			<td>
+				Plug the camera in and press the reload button next to the camera list. Tengen won't
+				switch to another camera on its own, as it might be pointed at something else.
+			</td>
+		</tr>
+		<tr>
+			<td>"Something is over the board."</td>
+			<td>
+				Usually a hand or an arm. Tengen waits until the board is clear. If nothing is there,
+				look for moving shadows or flickering light.
+			</td>
+		</tr>
+		<tr>
+			<td>"No grid found on the board."</td>
+			<td>Try more light, or press <i>Redo</i> and click the corners closer to the edge of the board.</td>
+		</tr>
+		<tr>
+			<td>The board is turned in the game.</td>
+			<td>Press <i>Redo</i> and start with the corner that should be the top left.</td>
+		</tr>
+		<tr>
+			<td>My stone isn't played.</td>
+			<td>
+				Check that it's your turn and that the rest of your board matches the game. Stones
+				Tengen isn't sure about are ignored, so better light often helps.
+			</td>
+		</tr>
+		<tr>
+			<td>Stones appear that aren't there, or flicker in the preview.</td>
+			<td>Almost always the light. Avoid shadows and glare, and keep the camera still.</td>
+		</tr>
+	</table>
