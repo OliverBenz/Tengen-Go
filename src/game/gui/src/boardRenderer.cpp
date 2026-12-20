@@ -12,9 +12,8 @@
 
 namespace tengen::gui {
 
-static constexpr int LINE_WIDTH                  = 2;                      //!< Grid line width [px].
-static constexpr std::string_view COLUMN_LETTERS = "ABCDEFGHIJKLMNOPQRST"; //!< Standard column labels.
-static constexpr qreal LABEL_SIZE                = 0.4;                    //!< Label height relative to the stone size.
+static constexpr int LINE_WIDTH   = 2;   //!< Grid line width [px].
+static constexpr qreal LABEL_SIZE = 0.4; //!< Label height relative to the stone size.
 
 BoardRenderer::BoardRenderer(const unsigned nodes)
     : m_nodes(nodes) {
