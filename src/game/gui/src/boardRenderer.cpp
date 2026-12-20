@@ -139,7 +139,9 @@ void BoardRenderer::draw(QPainter& painter, const Board& board, const Ghost& gho
 	}
 
 	drawStones(painter, board);
-	if (lastMove && !board.isEmpty(*lastMove)) {
+
+	// The last move may not fit this board, e.g. when the game was reset after it was read.
+	if (lastMove && board.contains(*lastMove) && !board.isEmpty(*lastMove)) {
 		drawLastMoveMarker(painter, *lastMove, board.get(*lastMove));
 	}
 }
