@@ -149,7 +149,7 @@ void MainWindow::buildLayout(const Style& initialStyle) {
 	panels->addWidget(m_cameraMessage);
 
 	m_sideTabs       = new QTabWidget(central);
-	m_moveListWidget = new MoveListWidget(m_sideTabs);
+	m_moveListWidget = new MoveListWidget(initialStyle, m_sideTabs);
 	m_sideTabs->addTab(m_moveListWidget, tr("Moves"));
 
 	m_chatWidget = new ChatWidget(m_sideTabs);
@@ -201,6 +201,7 @@ void MainWindow::openStyleDialog(const Style& currentStyle) {
 
 void MainWindow::applyStyle(const Style& style) {
 	m_gameWidget->applyStyle(style);
+	m_moveListWidget->applyStyle(style);
 }
 
 void MainWindow::openHelp(const HelpPage page) {

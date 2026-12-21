@@ -15,6 +15,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/gui/styleSettings.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/gui/styleStore.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardRenderer.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/moveListStyles/kifuSheet.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/playerCard.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/settings.hpp"
 )
@@ -29,6 +30,7 @@ set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/styleSettings.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/styleStore.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardRenderer.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/moveListStyles/kifuSheet.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/playerCard.cpp"
 )
 
