@@ -85,6 +85,7 @@ Images for tests, training and docs are Git LFS: new image paths must be covered
 ### Key constraints
 
 - **GUI = presenter pattern.** View layer is thin: no state (game, runtime or workflow, e.g. selections or counts) and no decision logic. It shows what the presenter tells it and emits user input as signals. Presenters get collaborators (other views/dialogs, I/O) injected; the composition root is `main`.
+- **GUI: framework first.** Before writing GUI code, check what Qt already offers (standard widgets, model/view with a delegate, layouts) and suggest that to the developer. Hand-written layout or painting only when Qt can't do it.
 - **No global state; dependency injection preferred.**
 - **Privacy first.** Camera code and anything else that could record the user follows [`docs/Privacy.md`](docs/Privacy.md), always: ask first, no device access until needed, let go when done, keep only the board, never a microphone. A change that breaks a rule doesn't go in; ask the developer instead.
 - **`include/<project>/` for public headers (future); `src/` for private today.** New code should follow this split.
