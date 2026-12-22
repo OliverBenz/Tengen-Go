@@ -181,14 +181,13 @@ void MainWindow::loadImage(const std::filesystem::path& imagePath) {
 
 	std::filesystem::path txtPath = imagePath;
 	txtPath.replace_extension(".txt");
-	Board board(0u);
-	const bool hasBoard = readBoard(txtPath, board);
+	const auto board = readBoard(txtPath);
 
-	const cv::Mat overlay = buildOverlayImage(original, imagePath, hasBoard ? &board : nullptr, m_classifier);
+	const cv::Mat overlay = buildOverlayImage(original, imagePath, board ? &*board : nullptr, m_classifier);
 	m_imageLabel->setPixmap(QPixmap::fromImage(matToQImage(overlay)).scaled(m_imageLabel->size(), Qt::KeepAspectRatio, Qt::SmoothTransformation));
 
-	if (hasBoard) {
-		m_boardWidget->setBoard(board, std::nullopt); // A photographed board has no last move.
+	if (board) {
+		m_boardWidget->setBoard(*board, std::nullopt); // A photographed board has no last move.
 	}
 }
 

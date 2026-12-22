@@ -49,14 +49,14 @@ protected:
 };
 
 TEST_F(CameraBoardReaderTest, ReadsBoard) {
-	Board expected{13u};
-	ASSERT_TRUE(readBoard(PATH_TEST_IMG "game_simple/size_13/move_3.txt", expected));
+	const auto expected = readBoard(PATH_TEST_IMG "game_simple/size_13/move_3.txt");
+	ASSERT_TRUE(expected) << expected.error();
 
 	reader.start(CORNERS);
-	for (unsigned frame = 0; frame < 30u && (boards.empty() || boards.back() != expected); ++frame) { // Stones are debounced.
+	for (unsigned frame = 0; frame < 30u && (boards.empty() || boards.back() != *expected); ++frame) { // Stones are debounced.
 		ASSERT_TRUE(readFrame());
 	}
-	EXPECT_EQ(boards.back(), expected);
+	EXPECT_EQ(boards.back(), *expected);
 }
 
 TEST_F(CameraBoardReaderTest, ReadsNothingWhileStopped) {
