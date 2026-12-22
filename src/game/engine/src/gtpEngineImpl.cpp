@@ -37,7 +37,7 @@ void GtpEngine::Implementation::start(Launch command, const GameConfig& gameConf
 		if (ready) {
 			m_listener->onEngineReady();
 		} else {
-			m_listener->onEngineFailed();
+			m_listener->onEngineFailed(ready.error());
 		}
 	});
 }
@@ -85,7 +85,7 @@ void GtpEngine::Implementation::genmove() {
 		if (move) {
 			m_listener->onMoveGenerated(*move);
 		} else {
-			m_listener->onEngineFailed();
+			m_listener->onEngineFailed(move.error());
 		}
 	});
 }

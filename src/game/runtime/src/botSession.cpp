@@ -4,6 +4,7 @@
 #include "logging.hpp"
 
 #include <cassert>
+#include <format>
 
 namespace tengen::app {
 
@@ -207,10 +208,10 @@ void BotSession::onMoveGenerated(const engine::BotMove& move) {
 	}
 }
 
-void BotSession::onEngineFailed() {
+void BotSession::onEngineFailed(const std::string& reason) {
 	// Idle means the engine never came up. Anything else means it owes a move it cannot make anymore.
-	endSession(m_status == Status::Idle ? "[BotSession] Engine failed to start. The bot cannot answer."
-	                                    : "[BotSession] Engine failed to produce a move.");
+	endSession(m_status == Status::Idle ? std::format("[BotSession] Engine failed to start: {}. The bot cannot answer.", reason)
+	                                    : std::format("[BotSession] Engine failed to produce a move: {}", reason));
 }
 
 void BotSession::endSession(const std::string& reason) {
