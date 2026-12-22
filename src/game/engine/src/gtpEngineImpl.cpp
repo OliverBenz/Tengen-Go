@@ -1,12 +1,11 @@
 #include "gtpEngineImpl.hpp"
 
-#include "gtp.hpp"
-
 #include <algorithm>
 #include <atomic>
 #include <cassert>
 #include <condition_variable>
 #include <filesystem>
+#include <format>
 #include <functional>
 #include <mutex>
 #include <string>
@@ -31,7 +30,7 @@ void GtpEngine::Implementation::start(Launch command, const GameConfig& gameConf
 	m_running      = true;
 	m_engineThread = std::thread([this] { engineLoop(); });
 	post([this, command = std::move(command)] {
-		const bool ready = launch(command) && setupGame(command.setupCommands);
+		const auto ready = launch(command).and_then([&] { return setupGame(command.setupCommands); });
 		if (!canNotify()) {
 			return;
 		}
@@ -65,27 +64,26 @@ bool GtpEngine::Implementation::isRunning() const {
 }
 
 bool GtpEngine::Implementation::place(const tengen::Coord pos) {
-	std::string response;
-	return sendCommand(gtp::play(opponent(m_botColour), pos, m_gameConfig.boardSize), response);
+	return sendCommand(gtp::play(opponent(m_botColour), pos, m_gameConfig.boardSize)).has_value();
 }
 
 bool GtpEngine::Implementation::pass() {
-	std::string response;
-	return sendCommand(gtp::pass(opponent(m_botColour)), response);
+	return sendCommand(gtp::pass(opponent(m_botColour))).has_value();
 }
 
 void GtpEngine::Implementation::genmove() {
 	post([this] {
 		// The engine plays the move on its own board, so it must not be relayed back with place().
-		BotMove move{};
-		std::string response;
-		const bool ok = sendCommand(gtp::genmove(m_botColour), response) && gtp::parseMove(response, m_gameConfig.boardSize, move);
+		const auto move = sendCommand(gtp::genmove(m_botColour)).and_then([this](const std::string& value) {
+			return gtp::parseMove(value, m_gameConfig.boardSize);
+		});
 
 		if (!canNotify()) {
 			return;
 		}
-		if (ok) {
-			m_listener->onMoveGenerated(move);
+
+		if (move) {
+			m_listener->onMoveGenerated(*move);
 		} else {
 			m_listener->onEngineFailed();
 		}
@@ -127,49 +125,47 @@ bool GtpEngine::Implementation::canNotify() const {
 	return m_running && m_listener;
 }
 
-bool GtpEngine::Implementation::launch(const Launch& command) {
+gtp::GtpResult<void> GtpEngine::Implementation::launch(const Launch& command) {
 	std::error_code ec;
-	const auto exists = [&ec](const std::string& file) { return std::filesystem::exists(file, ec); };
-	if (!std::ranges::all_of(command.requiredFiles, exists)) {
-		return false;
+	const auto exists  = [&ec](const std::string& file) { return std::filesystem::exists(file, ec); };
+	const auto missing = std::ranges::find_if_not(command.requiredFiles, exists);
+	if (missing != command.requiredFiles.end()) {
+		return std::unexpected(std::format("Missing engine file: {}", *missing));
 	}
 
 	if (!m_process.start(command.argv, command.logFile)) {
-		return false;
+		return std::unexpected("Cannot start the engine process");
 	}
 
 	// Starting the process succeeds even when it is not an engine. Only an answer proves GTP.
-	std::string response;
-	if (!sendCommand(gtp::protocolVersion(), response)) {
+	if (const auto response = sendCommand(gtp::protocolVersion()); !response) {
 		m_process.stop();
-		return false;
+		return std::unexpected(response.error());
 	}
-	return true;
+	return {};
 }
 
-bool GtpEngine::Implementation::setupGame(const std::vector<std::string>& engineCommands) {
-	std::string response;
-	bool success = true;
-	success &= sendCommand(gtp::boardSize(m_gameConfig.boardSize), response);
-	success &= sendCommand(gtp::clearBoard(), response);
-	for (const std::string& command: engineCommands) {
-		success &= sendCommand(command, response);
-	}
+gtp::GtpResult<void> GtpEngine::Implementation::setupGame(const std::vector<std::string>& engineCommands) {
+	std::vector<std::string> commands{gtp::boardSize(m_gameConfig.boardSize), gtp::clearBoard()};
+	commands.append_range(engineCommands);
+	commands.push_back(gtp::komi(m_gameConfig.rules.komi)); // The only rule GTP itself knows. Last, as an engine may reset it along with its own rules.
 
-	// The only rule GTP itself knows. Last, as an engine may reset it along with its own rules.
-	success &= sendCommand(gtp::komi(m_gameConfig.rules.komi), response);
-	return success;
+	// Send commands in order
+	for (const auto& command: commands) {
+		if (const auto response = sendCommand(command); !response) {
+			return std::unexpected(response.error());
+		}
+	}
+	return {};
 }
 
-bool GtpEngine::Implementation::sendCommand(const std::string& command, std::string& response) {
-	response.clear();
-
+gtp::GtpResult<std::string> GtpEngine::Implementation::sendCommand(const std::string& command) {
 	std::string raw;
 	if (!m_process.sendLine(command) || !m_process.readUntil(raw, gtp::responseEnd)) {
-		return false;
+		return std::unexpected(std::format("No response to: {}", command));
 	}
 
-	return gtp::parseResponse(raw, response);
+	return gtp::parseResponse(raw);
 }
 
 } // namespace tengen::engine
