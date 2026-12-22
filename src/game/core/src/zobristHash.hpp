@@ -7,6 +7,7 @@
 #include <cassert>
 #include <cstdint>
 #include <random>
+#include <utility>
 
 namespace tengen {
 
@@ -32,10 +33,10 @@ ZobristHash<SIZE>::ZobristHash() {
 
 template <std::size_t SIZE>
 uint64_t ZobristHash<SIZE>::stone(Coord c, Player color) {
-	assert(static_cast<int>(color) == 1 || static_cast<int>(color) == 2);
+	assert(std::to_underlying(color) == 1 || std::to_underlying(color) == 2);
 	assert(c.x < SIZE && c.y < SIZE);
 
-	return m_table[c.x][c.y][static_cast<unsigned>(color) - 1u];
+	return m_table[c.x][c.y][std::to_underlying(color) - 1u];
 }
 
 template <std::size_t SIZE>

@@ -5,6 +5,7 @@
 
 #include <cassert>
 #include <format>
+#include <utility>
 
 namespace tengen::app {
 
@@ -69,19 +70,19 @@ void GameServer::onPlayerLeft(const Player player) {
 }
 
 void GameServer::onPlace(const Player player, const Coord c) {
-	Logger().Log(Logging::LogLevel::Info, std::format(LOG_REC_PUT, static_cast<int>(player), c.x, c.y));
+	Logger().Log(Logging::LogLevel::Info, std::format(LOG_REC_PUT, std::to_underlying(player), c.x, c.y));
 
 	m_game.pushEvent(PutStoneEvent{player, c});
 }
 
 void GameServer::onPass(const Player player) {
-	Logger().Log(Logging::LogLevel::Info, std::format(LOG_REC_PASS, static_cast<int>(player)));
+	Logger().Log(Logging::LogLevel::Info, std::format(LOG_REC_PASS, std::to_underlying(player)));
 
 	m_game.pushEvent(PassEvent{player});
 }
 
 void GameServer::onResign(const Player player) {
-	Logger().Log(Logging::LogLevel::Info, std::format(LOG_REC_RESIGN, static_cast<int>(player)));
+	Logger().Log(Logging::LogLevel::Info, std::format(LOG_REC_RESIGN, std::to_underlying(player)));
 
 	m_game.pushEvent(ResignEvent{player});
 }

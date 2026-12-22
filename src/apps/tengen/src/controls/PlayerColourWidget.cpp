@@ -4,6 +4,8 @@
 #include <QHBoxLayout>
 #include <QPushButton>
 
+#include <utility>
+
 namespace tengen::gui {
 
 PlayerColourWidget::PlayerColourWidget(QWidget* parent)
@@ -18,7 +20,7 @@ PlayerColourWidget::PlayerColourWidget(QWidget* parent)
 	const auto addColour = [&](const QString& name, const Player player) {
 		auto* button = new QPushButton(name, this);
 		button->setCheckable(true);
-		m_colours->addButton(button, static_cast<int>(player));
+		m_colours->addButton(button, std::to_underlying(player));
 		layout->addWidget(button);
 	};
 	addColour(tr("Black"), Player::Black);
