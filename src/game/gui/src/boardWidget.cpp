@@ -8,6 +8,7 @@
 #include <QResizeEvent>
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 
 namespace tengen::gui {
@@ -55,8 +56,8 @@ void BoardWidget::setGhostColour(const Player player) {
 	}
 
 	m_ghostColour = colour;
-	if (m_ghostStoneDraw) {
-		update(stoneRect(m_ghostStone));
+	if (m_ghostStone) {
+		update(stoneRect(*m_ghostStone));
 	}
 }
 
@@ -110,24 +111,18 @@ void BoardWidget::mouseMoveEvent(QMouseEvent* event) {
 	const auto sizePx = m_boardRenderer->boardSizePx();
 	const auto local  = event->pos() - boardOffset();
 
-	Coord newGhost{};
-	// Ghost is valid when 1) mouse in board area 2) Mouse maps to a valid coordinate.
-	bool ghostValid = sizePx != 0u && local.x() >= 0 && local.y() >= 0 && local.x() < static_cast<int>(sizePx) && local.y() < static_cast<int>(sizePx);
-	if (ghostValid) {
-		ghostValid &= m_boardRenderer->pixelToCoord(local.x(), local.y(), newGhost);
-	}
+	// Ghost is shown when 1) mouse in board area 2) Mouse maps to a valid coordinate.
+	const bool inBoard = sizePx != 0u && local.x() >= 0 && local.y() >= 0 && local.x() < static_cast<int>(sizePx) && local.y() < static_cast<int>(sizePx);
+	const auto ghost   = inBoard ? m_boardRenderer->pixelToCoord(local.x(), local.y()) : std::nullopt;
 
-	// Update only if old state differs from new
-	if (m_ghostStoneDraw != ghostValid || (ghostValid && (m_ghostStone.x != newGhost.x || m_ghostStone.y != newGhost.y))) {
-		const auto oldGhost     = m_ghostStone;
-		const bool oldGhostDraw = m_ghostStoneDraw;
-		m_ghostStone            = newGhost;
-		m_ghostStoneDraw        = ghostValid;
-		if (oldGhostDraw) {
-			update(stoneRect(oldGhost));
+	// Repaint only where the ghost was and where it is now.
+	if (ghost != m_ghostStone) {
+		if (m_ghostStone) {
+			update(stoneRect(*m_ghostStone));
 		}
-		if (m_ghostStoneDraw) {
-			update(stoneRect(m_ghostStone));
+		m_ghostStone = ghost;
+		if (m_ghostStone) {
+			update(stoneRect(*m_ghostStone));
 		}
 	}
 	event->accept();
@@ -164,9 +159,8 @@ void BoardWidget::handleClick(const QPoint& pos) {
 	}
 
 	// Try push event
-	Coord coord{};
-	if (m_boardRenderer->pixelToCoord(local.x(), local.y(), coord)) {
-		emit boardEvent(BoardWidgetEvent::place(coord));
+	if (const auto coord = m_boardRenderer->pixelToCoord(local.x(), local.y())) {
+		emit boardEvent(BoardWidgetEvent::place(*coord));
 	}
 }
 
@@ -196,7 +190,7 @@ void BoardWidget::renderBoard() {
 
 	painter.save();
 	painter.translate(boardRect.topLeft());
-	m_boardRenderer->draw(painter, m_board, {m_ghostStone, m_ghostColour, m_ghostStoneDraw}, m_lastMove);
+	m_boardRenderer->draw(painter, m_board, {m_ghostStone, m_ghostColour}, m_lastMove);
 	painter.restore();
 
 	painter.setPen(QColor(0, 0, 0, 60)); // Thin edge so light boards stand out on light themes.

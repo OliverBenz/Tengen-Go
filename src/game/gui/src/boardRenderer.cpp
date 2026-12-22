@@ -132,10 +132,10 @@ void BoardRenderer::draw(QPainter& painter, const Board& board, const Ghost& gho
 	}
 
 	drawBackground(painter);
-	if (ghost.draw) {
+	if (ghost.coord) {
 		painter.save();
 		painter.setOpacity(0.45);
-		drawStone(painter, ghost.coord.x, ghost.coord.y, ghost.colour);
+		drawStone(painter, ghost.coord->x, ghost.coord->y, ghost.colour);
 		painter.restore();
 	}
 
@@ -282,20 +282,18 @@ void BoardRenderer::drawLastMoveMarker(QPainter& painter, const Coord coord, con
 	painter.restore();
 }
 
-bool BoardRenderer::pixelToCoord(int pX, int pY, Coord& coord) const {
-	unsigned x, y;
-	if (pixelToCoord(pX, x) && pixelToCoord(pY, y)) {
-		coord = {x, y};
-		return true;
-	}
-	return false;
+std::optional<Coord> BoardRenderer::pixelToCoord(const int pX, const int pY) const {
+	const auto x = pixelToCoord(pX);
+	const auto y = pixelToCoord(pY);
+
+	return x && y ? std::optional{Coord{*x, *y}} : std::nullopt;
 }
 
-bool BoardRenderer::pixelToCoord(const int px, unsigned& coord) const {
+std::optional<unsigned> BoardRenderer::pixelToCoord(const int px) const {
 	static constexpr float TOLERANCE = 0.4f; // To avoid accidental placement of stones.
 
 	if (m_stoneSize == 0) {
-		return false;
+		return std::nullopt;
 	}
 
 	const auto coordRel =
@@ -304,11 +302,10 @@ bool BoardRenderer::pixelToCoord(const int px, unsigned& coord) const {
 
 	// Click has to be close enough to a point and on the board.
 	if (std::abs(coordRound - coordRel) > TOLERANCE || coordRound < 0 || coordRound > static_cast<float>(m_nodes) - 1) {
-		return false;
+		return std::nullopt;
 	}
 
-	coord = static_cast<unsigned>(coordRound);
-	return true;
+	return static_cast<unsigned>(coordRound);
 }
 
 } // namespace tengen::gui

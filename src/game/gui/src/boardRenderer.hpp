@@ -16,9 +16,8 @@ public:
 
 	//! Ghost stone -> Opacity stone where mouse is positioned.
 	struct Ghost {
-		Coord coord;         //!< Coord of ghost stone if exists.
-		Board::Stone colour; //!< Colour of ghost stone.
-		bool draw;           //!< Draw a ghost stone or not.
+		std::optional<Coord> coord; //!< Coord of ghost stone. Nullopt draws none.
+		Board::Stone colour;        //!< Colour of ghost stone.
 	};
 
 	unsigned nodes() const;       //!< Board size in lines.
@@ -34,8 +33,8 @@ public:
 
 	//! Draw board, ghost stone and stones. Rings the stone at lastMove, if it is a stone on this board.
 	void draw(QPainter& painter, const Board& board, const Ghost& ghost, std::optional<Coord> lastMove) const;
-	QRect stoneRect(Coord coord) const;                    //!< Area of a stone [px].
-	bool pixelToCoord(int pX, int pY, Coord& coord) const; //!< Convert a pixel to a board coordinate.
+	QRect stoneRect(Coord coord) const;                      //!< Area of a stone [px].
+	std::optional<Coord> pixelToCoord(int pX, int pY) const; //!< Board coordinate at a pixel. Nullopt if not close to a point.
 
 private:
 	void updateLayout();                      //!< Apply nodes and requested size. Rescales only textures whose size changed.
@@ -50,7 +49,7 @@ private:
 	void drawStone(QPainter& painter, unsigned x, unsigned y, Board::Stone player) const; //!< Draw a single stone.
 	void drawLastMoveMarker(QPainter& painter, Coord coord, Board::Stone stone) const;    //!< Ring the stone at coord.
 
-	bool pixelToCoord(int px, unsigned& coord) const; //!< Convert a pixel to a coordinate on one axis.
+	std::optional<unsigned> pixelToCoord(int px) const; //!< Coordinate on one axis at a pixel. Nullopt if not close to a line.
 
 private:
 	unsigned m_nodes{0};                //!< Board size in lines.
