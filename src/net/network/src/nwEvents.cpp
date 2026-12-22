@@ -12,12 +12,16 @@ namespace tengen::network {
 
 using nlohmann::json;
 
+namespace {
+
 //! Wire name of one enum value. Enums go over the wire by name - not by value.
 template <typename E>
 struct WireName {
 	E value;
 	const char* name;
 };
+
+} // namespace
 
 // Never rename an entry: the names are the protocol.
 constexpr std::array PLAYER_NAMES{

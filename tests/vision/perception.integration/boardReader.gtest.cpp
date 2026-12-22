@@ -32,6 +32,8 @@ static Image withHand(const cv::Mat& photo, const int x) {
 	return toImage(image);
 }
 
+namespace {
+
 //! Frames come at 10 a second, as the reader expects.
 class BoardReaderTest : public ::testing::Test {
 protected:
@@ -41,6 +43,8 @@ protected:
 
 	BoardReader m_reader;
 };
+
+} // namespace
 
 //! A hand slides in from the left, holds still while the stone is placed, then leaves.
 TEST_F(BoardReaderTest, ReadsNoStonesWhileAHandIsOverTheBoard) {

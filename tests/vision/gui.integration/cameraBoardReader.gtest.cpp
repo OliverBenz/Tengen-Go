@@ -18,6 +18,8 @@ namespace gtest {
 
 static constexpr BoardCorners CORNERS{{{435.f, 346.f}, {1040.f, 337.f}, {1137.f, 870.f}, {381.f, 932.f}}};
 
+namespace {
+
 //! Photos stand in for the camera, which is never turned on.
 class CameraBoardReaderTest : public ::testing::Test {
 protected:
@@ -47,6 +49,8 @@ protected:
 	CameraBoardReader reader{camera};
 	std::vector<Board> boards; //!< All that were read.
 };
+
+} // namespace
 
 TEST_F(CameraBoardReaderTest, ReadsBoard) {
 	const auto expected = readBoard(PATH_TEST_IMG "game_simple/size_13/move_3.txt");

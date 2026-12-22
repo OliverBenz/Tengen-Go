@@ -12,6 +12,8 @@
 
 namespace tengen::gtest {
 
+namespace {
+
 class TestClientHandler final : public network::IClientHandler {
 public:
 	void onConnecting() override {
@@ -86,8 +88,6 @@ private:
 	network::Server& m_server;
 	std::atomic<unsigned> m_turn{0};
 };
-
-namespace {
 
 //! Wait until the server welcomed the client, up to a second.
 bool waitForWelcome(const network::Client& client) {

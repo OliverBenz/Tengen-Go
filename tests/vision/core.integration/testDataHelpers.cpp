@@ -119,11 +119,15 @@ static std::vector<StoneState> toStoneStates(const Board& board, const unsigned 
 	return stones;
 }
 
+namespace {
+
 //! A ground truth layout in one board orientation, together with where the detection differs from it.
 struct OrientedLayout {
 	std::vector<StoneState> stones;       //!< Ground truth layout in this orientation.
 	std::vector<std::size_t> differences; //!< Intersections where the detection differs from it.
 };
+
+} // namespace
 
 //! Compare a detection against the ground truth board seen in the given orientation.
 static OrientedLayout compareToOrientation(const std::vector<StoneState>& stones, const Board& expected, const unsigned quarterTurns) {

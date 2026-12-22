@@ -8,6 +8,8 @@
 
 namespace tengen::gtest {
 
+namespace {
+
 //! Plays nothing itself: the tests set its state and read the moves it was offered.
 class FakeSession final : public app::IGameSession {
 public:
@@ -69,6 +71,8 @@ protected:
 	app::PhysicalBoard physical{game};
 	Board real{9u}; //!< What lies on the table.
 };
+
+} // namespace
 
 TEST_F(PhysicalBoardTest, OffersNewStone) {
 	see(real);

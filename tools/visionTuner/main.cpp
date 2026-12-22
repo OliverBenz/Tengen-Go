@@ -29,7 +29,7 @@ static cv::Mat loadFallbackImage(const int argc, char** argv) {
 	return image;
 }
 
-int run(int argc, char** argv) {
+static int run(int argc, char** argv) {
 	QApplication application(argc, argv);
 
 	MainWindow window;
