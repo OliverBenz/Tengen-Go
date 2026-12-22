@@ -85,8 +85,9 @@ static double computeMedianSpacing(const std::vector<double>& grid) {
 
 	std::vector<double> diffs;
 	diffs.reserve(grid.size() - 1);
-	for (size_t i = 1; i < grid.size(); ++i)
+	for (size_t i = 1; i < grid.size(); ++i) {
 		diffs.push_back(grid[i] - grid[i - 1]);
+	}
 
 	return median(diffs);
 }
@@ -115,20 +116,24 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	cv::Mat blur;
 	cv::Mat edges;
 	cv::cvtColor(internal::enhanceWarpContrast(input.imageB0), gray, cv::COLOR_BGR2GRAY); // Greyscale
-	if (debugger)
+	if (debugger) {
 		debugger->add("Grayscale", gray);
+	}
 
 	cv::GaussianBlur(gray, blur, cv::Size(9, 9), 1.5); // Blur to reduce noise
-	if (debugger)
+	if (debugger) {
 		debugger->add("Gaussian Blur", blur);
+	}
 
 	cv::Canny(blur, edges, 50, 120); // Edge detection
-	if (debugger)
+	if (debugger) {
 		debugger->add("Canny Edge", edges);
+	}
 
 	cv::dilate(edges, edges, cv::Mat(), cv::Point(-1, -1), 1); // Cleanup detected edges
-	if (debugger)
+	if (debugger) {
 		debugger->add("Dilate Canny", edges);
+	}
 
 	// 2. Find horizontal and vertical line candidates (merge close together lines but there are not necessarily our grid yet)
 	// Find line segments
@@ -152,10 +157,12 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		float angle = std::atan2(dy, dx) * 180.0f / std::numbers::pi_v<float>;
 
 		// Normalize angle to [-90, 90]
-		while (angle < -90)
+		while (angle < -90) {
 			angle += 180;
-		while (angle > 90)
+		}
+		while (angle > 90) {
 			angle -= 180;
+		}
 
 		if (std::abs(angle) < 15) {
 			horizontal.push_back(l);
@@ -201,8 +208,9 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 					const double b  = centersAreX ? static_cast<double>(s[2]) : static_cast<double>(s[3]);
 					const double mn = std::min(a, b) - coverTol;
 					const double mx = std::max(a, b) + coverTol;
-					if (c >= mn && c <= mx)
+					if (c >= mn && c <= mx) {
 						++cnt;
+					}
 				}
 				counts[i] = cnt;
 			}
@@ -210,11 +218,13 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		};
 
 		const auto pruneEdgeArtifactsByCoverage = [&](std::vector<double>& centers, const std::vector<int>& counts) {
-			if (centers.size() < 3)
+			if (centers.size() < 3) {
 				return;
+			}
 			const int maxCount = *std::ranges::max_element(counts);
-			if (maxCount <= 0)
+			if (maxCount <= 0) {
 				return;
+			}
 
 			// Only prune obvious low-coverage artifacts at the edges.
 			const int thresh = std::max(1, static_cast<int>(std::lround(0.15 * static_cast<double>(maxCount))));
@@ -223,14 +233,16 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 			pruned.reserve(centers.size());
 			for (std::size_t i = 0; i < centers.size(); ++i) {
 				const bool isEdge = (i == 0u) || (i + 1u == centers.size());
-				if (isEdge && counts[i] < thresh)
+				if (isEdge && counts[i] < thresh) {
 					continue;
+				}
 				pruned.push_back(centers[i]);
 			}
 
 			// Only accept pruning if we still have a plausible board dimension.
-			if (pruned.size() >= 9u)
+			if (pruned.size() >= 9u) {
 				centers.swap(pruned);
+			}
 		};
 
 		const auto vCoverage = computeCoverageCounts(vGrid, horizontal, /*centersAreX=*/true);
@@ -342,15 +354,17 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		for (std::size_t x = 0; x < N; ++x) {
 			for (std::size_t y = 0; y + 1 < N; ++y) {
 				const double d = cv::norm(intersectionsRefined[x * N + (y + 1)] - intersectionsRefined[x * N + y]);
-				if (std::isfinite(d) && d > 0.0)
+				if (std::isfinite(d) && d > 0.0) {
 					spacingSamples.push_back(d);
+				}
 			}
 		}
 		for (std::size_t x = 0; x + 1 < N; ++x) {
 			for (std::size_t y = 0; y < N; ++y) {
 				const double d = cv::norm(intersectionsRefined[(x + 1) * N + y] - intersectionsRefined[x * N + y]);
-				if (std::isfinite(d) && d > 0.0)
+				if (std::isfinite(d) && d > 0.0) {
 					spacingSamples.push_back(d);
+				}
 			}
 		}
 	}
@@ -359,8 +373,9 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 
 	// TODO: Rotate nicely horizontally
 
-	if (debugger)
+	if (debugger) {
 		debugger->endStage();
+	}
 
 	assert(vGrid.size() == hGrid.size()); // Grid lines equal.
 	BoardGeometry result{H, intersectionsRefined, refinedSpacing, static_cast<unsigned>(N)};
@@ -389,8 +404,9 @@ RectifiedBoard transformImage(const cv::Mat& originalImg, const BoardGeometry& g
 		debugger->add("Warp Image", result.imageB);
 		if (!geometry.intersections.empty()) {
 			cv::Mat vis = result.imageB.clone();
-			for (const auto& p: geometry.intersections)
+			for (const auto& p: geometry.intersections) {
 				cv::circle(vis, p, 4, cv::Scalar(255, 0, 0), -1);
+			}
 			debugger->add("Intersections Ref.", vis);
 		}
 		debugger->endStage();

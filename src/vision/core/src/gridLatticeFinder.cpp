@@ -44,8 +44,9 @@ namespace tengen::vision::core {
  */
 static double modeGap(const std::vector<double>& gaps, double binWidth) {
 	// 0. Guard.
-	if (gaps.empty())
+	if (gaps.empty()) {
 		return 0.0;
+	}
 
 	// 1. Determine the observed gap range.
 	const double gmin = *std::ranges::min_element(gaps); //!< Min gap (px)
@@ -63,8 +64,9 @@ static double modeGap(const std::vector<double>& gaps, double binWidth) {
 	// g = one adjacent gap (px)
 	for (const double g: gaps) {
 		const auto b = binOf(g);
-		if (b < bins)
+		if (b < bins) {
 			hist[b]++; // vote
+		}
 	}
 
 	// 3. Pick the most populated bin.
@@ -218,8 +220,9 @@ struct LatticeScore {
  */
 static bool evaluateLatticeOffset(const std::vector<double>& centersSorted, double start, double spacing, std::size_t N, LatticeScore& outScore) {
 	// 0. Guard.
-	if (N <= 0 || spacing <= 0.0)
+	if (N <= 0 || spacing <= 0.0) {
 		return false;
+	}
 
 	// 1. For each lattice index k, keep the closest detected center (best absolute residual).
 	std::vector<double> bestErr(N, std::numeric_limits<double>::infinity()); // per-k best error (px)
@@ -228,8 +231,9 @@ static bool evaluateLatticeOffset(const std::vector<double>& centersSorted, doub
 	for (const double c: centersSorted) {           // c = detected center (px)
 		const double kReal = (c - start) / spacing; // real-valued index
 		const auto k       = std::lround(kReal);    // nearest lattice index
-		if (k < 0 || std::cmp_greater_equal(k, N))
+		if (k < 0 || std::cmp_greater_equal(k, N)) {
 			continue;
+		}
 
 		const double predicted = start + static_cast<double>(k) * spacing; // lattice position for k
 		const double e         = c - predicted;                            // residual error (px)
@@ -248,16 +252,18 @@ static bool evaluateLatticeOffset(const std::vector<double>& centersSorted, doub
 	std::size_t minK = N;                  // smallest matched k
 	std::size_t maxK = 0;                  // largest matched k
 	for (std::size_t k = 0u; k < N; ++k) { // k = lattice index
-		if (has[k] == 0u)
+		if (has[k] == 0u) {
 			continue;
+		}
 		++inliers;
 		sumSq += bestErr[k] * bestErr[k];
 		minK = std::min(minK, k);
 		maxK = std::max(maxK, k);
 	}
 
-	if (inliers == 0u)
+	if (inliers == 0u) {
 		return false;
+	}
 
 	// 3. Fill output score.
 	outScore.rms     = std::sqrt(sumSq / static_cast<double>(inliers));
@@ -339,8 +345,9 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 			wStart = drop;
 		}
 
-		if (centersWindow.size() < 2)
+		if (centersWindow.size() < 2) {
 			continue;
+		}
 
 		// 3.1 Estimate spacing from adjacent gaps (windowed to reduce influence of border outliers).
 		std::vector<double> gaps; //!< Adjacent gaps (px)
@@ -397,8 +404,9 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 
 			LatticeScore score{}; //!< score for this candidate start
 			score.offset = offset;
-			if (!evaluateLatticeOffset(centersWindow, start, spacing, N, score))
+			if (!evaluateLatticeOffset(centersWindow, start, spacing, N, score)) {
 				continue;
+			}
 
 			// Selection criteria for this window:
 			// maximize explained structure first (inliers/span), then minimize alignment error.
@@ -573,29 +581,35 @@ bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hC
 		std::vector<double> vTmp; //!< Fitted vertical grid for this N
 		std::vector<double> hTmp; //!< Fitted horizontal grid for this N
 
-		if (!selectGridByLatticeFit(vCenters, N, vTmp))
+		if (!selectGridByLatticeFit(vCenters, N, vTmp)) {
 			continue;
-		if (!selectGridByLatticeFit(hCenters, N, hTmp))
+		}
+		if (!selectGridByLatticeFit(hCenters, N, hTmp)) {
 			continue;
+		}
 
 		// Just need two lines for spacing calculation
-		if (vTmp.size() < 2u || hTmp.size() < 2u)
+		if (vTmp.size() < 2u || hTmp.size() < 2u) {
 			continue;
+		}
 
 		const double vStart   = vTmp.front();      //!< Vertical grid[0] (px)
 		const double vSpacing = vTmp[1] - vTmp[0]; //!< Vertical spacing (px)
 		const double hStart   = hTmp.front();      //!< Horizontal grid[0] (px)
 		const double hSpacing = hTmp[1] - hTmp[0]; //!< Horizontal spacing (px)
-		if (!(vSpacing > 1e-6 && hSpacing > 1e-6 && std::isfinite(vSpacing) && std::isfinite(hSpacing)))
+		if (!(vSpacing > 1e-6 && hSpacing > 1e-6 && std::isfinite(vSpacing) && std::isfinite(hSpacing))) {
 			continue;
+		}
 
 		// Re-score against the full candidate lists to get robust inlier counts.
 		LatticeScore scoreV{}; //!< Vertical axis score vs all candidates
 		LatticeScore scoreH{}; //!< Horizontal axis score vs all candidates
-		if (!evaluateLatticeOffset(vCenters, vStart, vSpacing, N, scoreV))
+		if (!evaluateLatticeOffset(vCenters, vStart, vSpacing, N, scoreV)) {
 			continue;
-		if (!evaluateLatticeOffset(hCenters, hStart, hSpacing, N, scoreH))
+		}
+		if (!evaluateLatticeOffset(hCenters, hStart, hSpacing, N, scoreH)) {
 			continue;
+		}
 
 		const auto totalInliers   = scoreV.inliers + scoreH.inliers;                            //!< Total explained lines
 		const double completeness = safeRatio(totalInliers, 2u * N);                            //!< Fraction of lattice lines explained.
@@ -635,8 +649,9 @@ bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hC
 	}
 
 	// 3. Must have a valid selection.
-	if (!hasBest || best.N == 0)
+	if (!hasBest || best.N == 0) {
 		return false;
+	}
 
 	// 4. Output fitted lattices for both axes.
 	//    Even when detections happen to have exactly N candidates, one or more can still be a border artifact

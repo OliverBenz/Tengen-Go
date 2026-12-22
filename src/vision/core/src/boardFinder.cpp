@@ -28,15 +28,17 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	if (!internal::convertToGray(image, gray)) {
 		return fail("Unsupported input channel count");
 	}
-	if (debugger)
+	if (debugger) {
 		debugger->add("Grayscale", gray);
+	}
 
 	const auto settings = internal::choosePreprocessSettings(image.size());
 
 	cv::Mat blurred;
 	cv::GaussianBlur(gray, blurred, cv::Size(settings.blurKernelSize, settings.blurKernelSize), 1.5);
-	if (debugger)
+	if (debugger) {
 		debugger->add("Gaussian Blur", blurred);
+	}
 
 	const auto masks = internal::buildCandidateMasks(blurred, settings);
 	if (debugger) {
