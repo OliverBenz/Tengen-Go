@@ -56,12 +56,12 @@ static double modeGap(const std::vector<double>& gaps, double binWidth) {
 	std::vector<int> hist(bins, 0);                                                       //!< Per-bin counts
 
 	//! \param [in] g One adjacent gap (px)
-	auto binOf = [&](const double g) {
+	const auto binOf = [&](const double g) {
 		return static_cast<std::size_t>(std::max(0, static_cast<int>(std::floor((g - gmin) / binWidth)))); //!< Bin index
 	};
 
 	// g = one adjacent gap (px)
-	for (double g: gaps) {
+	for (const double g: gaps) {
 		const auto b = binOf(g);
 		if (b < bins)
 			hist[b]++; // vote
@@ -74,7 +74,7 @@ static double modeGap(const std::vector<double>& gaps, double binWidth) {
 	//    gmin, so a cluster can straddle a bin boundary and split its votes.
 	double sum        = 0.0; //!< Sum of the gaps in the dominant cluster (px)
 	std::size_t count = 0u;  //!< Number of gaps in the dominant cluster
-	for (double g: gaps) {
+	for (const double g: gaps) {
 		const auto b = binOf(g);
 		if (b < bins && b + 1u >= bestBin && b <= bestBin + 1u) { // |b - bestBin| <= 1, without unsigned underflow
 			sum += g;
@@ -123,7 +123,7 @@ static double dominantResidualPhase(const std::vector<double>& centersSorted, co
 	// 1. Compute residuals r_i = c_i mod spacing, wrapped to [0, spacing).
 	std::vector<double> residuals; // residuals in [0, spacing)
 	residuals.reserve(centersSorted.size());
-	for (auto c: centersSorted) { // c = candidate center (px)
+	for (const auto c: centersSorted) { // c = candidate center (px)
 		residuals.push_back(positiveFmod(c, spacing));
 	}
 
@@ -132,14 +132,14 @@ static double dominantResidualPhase(const std::vector<double>& centersSorted, co
 	const int bins        = std::max(8, static_cast<int>(std::ceil(spacing / binWidth))); //!< Number of bins around [0, spacing)
 	std::vector<int> hist(static_cast<std::size_t>(bins), 0);                             //!< Residual histogram
 
-	for (double r: residuals) {
+	for (const double r: residuals) {
 		int b = static_cast<int>(std::floor(r / binWidth));   //!< Bin index
 		b     = std::clamp(b, 0, static_cast<int>(bins) - 1); // Safety clamp
 		hist[static_cast<std::size_t>(b)]++;                  // Vote
 	}
 
 	//! \param [in] i Histogram bin index
-	auto smoothedCount = [&](const int i) -> int {
+	const auto smoothedCount = [&](const int i) -> int {
 		const int prev = (i - 1 + bins) % bins;                                                                                 //!< Wrap-around previous
 		const int next = (i + 1) % bins;                                                                                        //!< Wrap-around next
 		return hist[static_cast<std::size_t>(prev)] + hist[static_cast<std::size_t>(i)] + hist[static_cast<std::size_t>(next)]; // 3-bin smoothing
@@ -165,7 +165,7 @@ static double dominantResidualPhase(const std::vector<double>& centersSorted, co
 	int used      = 0;   // number of residuals used
 
 	//! r = residual (px)
-	for (double r: residuals) {
+	for (const double r: residuals) {
 		int b = static_cast<int>(std::floor(r / binWidth)); //!< Bin index
 		b     = std::clamp(b, 0, bins - 1);                 // safety clamp
 		if (b != bestBin && b != prev && b != next) {
@@ -225,7 +225,7 @@ static bool evaluateLatticeOffset(const std::vector<double>& centersSorted, doub
 	std::vector<double> bestErr(N, std::numeric_limits<double>::infinity()); // per-k best error (px)
 	std::vector<uint8_t> has(N, 0u);                                         // per-k match flag
 
-	for (double c: centersSorted) {                 // c = detected center (px)
+	for (const double c: centersSorted) {           // c = detected center (px)
 		const double kReal = (c - start) / spacing; // real-valued index
 		const auto k       = std::lround(kReal);    // nearest lattice index
 		if (k < 0 || std::cmp_greater_equal(k, N))
@@ -356,7 +356,7 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 
 		// 3.2 Gap regularity (tie-break within this N): true grid lines have near-constant adjacent gaps.
 		double gapSumSq = 0.0; //!< sum of squared gap residuals
-		for (auto g: gaps) {
+		for (const auto g: gaps) {
 			const double d = g - spacing;
 			gapSumSq += d * d;
 		}
@@ -370,14 +370,14 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 		std::vector<int> kApprox; // approx index per detection
 		kApprox.reserve(centersWindow.size());
 		// c = detected center (px)
-		for (double c: centersWindow) {
+		for (const double c: centersWindow) {
 			kApprox.push_back(static_cast<int>(std::lround((c - phase) / spacing)));
 		}
 
 		std::vector<int> offsets; // unique offsets to test
 		offsets.reserve(kApprox.size() * static_cast<std::size_t>(N));
 		// k = approximate lattice index for one detection
-		for (int k: kApprox) {
+		for (const int k: kApprox) {
 			// j = candidate lattice index [0..N-1]
 			for (int j = 0; std::cmp_less(j, N); ++j) {
 				offsets.push_back(k - j);
@@ -392,7 +392,7 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 		double bestStartForWindow = 0.0; //!< Best lattice start for this window
 
 		// offset = integer shift applied to phase
-		for (int offset: offsets) {
+		for (const int offset: offsets) {
 			const double start = phase + static_cast<double>(offset) * spacing; //!< candidate grid[0] (px)
 
 			LatticeScore score{}; //!< score for this candidate start
@@ -490,13 +490,13 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 
 bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hCenters, std::vector<double>& vGrid, std::vector<double>& hGrid,
               const std::vector<std::size_t>& candidateNs, double expectedExtentV, double expectedExtentH) {
-	auto isValidN = [](std::size_t n) { // helper: is n a legal board size?
+	const auto isValidN = [](std::size_t n) { // helper: is n a legal board size?
 		return n == 9u || n == 13u || n == 19u;
 	};
 
 	// Score how well a candidate's implied span matches the expected axis extent. 1.0 = perfect match.
 	// Rejects a smaller N that only "explains" the detections because occlusion removed some. 0 disables it.
-	auto extentFitScore = [](double span, double expectedExtent) -> double {
+	const auto extentFitScore = [](double span, double expectedExtent) -> double {
 		if (!(expectedExtent > 0.0) || !std::isfinite(span)) {
 			return 1.0;
 		}
@@ -540,16 +540,16 @@ bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hC
 		std::vector<double> h;                               //!< Fitted horizontal grid for this N
 	};
 
-	auto safeRatio = [](const std::size_t num, const std::size_t den) -> double {
+	const auto safeRatio = [](const std::size_t num, const std::size_t den) -> double {
 		return den == 0u ? 0.0 : static_cast<double>(num) / static_cast<double>(den);
 	};
 
-	auto harmonicMean = [](const double a, const double b) -> double {
+	const auto harmonicMean = [](const double a, const double b) -> double {
 		const double sum = a + b;
 		return (sum <= 0.0) ? 0.0 : (2.0 * a * b) / sum;
 	};
 
-	auto isBetterJointCandidate = [](const JointCandidate& lhs, const JointCandidate& rhs) -> bool {
+	const auto isBetterJointCandidate = [](const JointCandidate& lhs, const JointCandidate& rhs) -> bool {
 		static constexpr double SCORE_EPS = 1e-12; //!< Epsilon for score comparisons.
 		static constexpr double RMS_EPS   = 1e-6;  //!< Epsilon for RMS comparisons.
 
@@ -569,7 +569,7 @@ bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hC
 	bool hasBest = false;  // whether best is initialized
 
 	// 1 Evaluate each N and keep the best joint score.
-	for (auto N: NsAll) {
+	for (const auto N: NsAll) {
 		std::vector<double> vTmp; //!< Fitted vertical grid for this N
 		std::vector<double> hTmp; //!< Fitted horizontal grid for this N
 

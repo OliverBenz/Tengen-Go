@@ -9,9 +9,9 @@
 namespace tengen::gtest {
 
 TEST(GameNet, Connection) {
-	auto server  = MockServer();
-	auto client1 = MockClient();
-	auto client2 = MockClient();
+	const auto server = MockServer();
+	auto client1      = MockClient();
+	auto client2      = MockClient();
 
 	std::this_thread::sleep_for(std::chrono::milliseconds(50));
 	client1.chat("Helloooooou");
@@ -44,13 +44,13 @@ bool waitFor(Condition condition) {
 TEST(GameNet, ConnectAgainAfterServerClosed) {
 	network::Client client;
 	{
-		MockServer server;
+		const MockServer server;
 		ASSERT_TRUE(client.connect("127.0.0.1"));
 		ASSERT_TRUE(waitFor([&] { return client.sessionId() != network::SessionId::Empty; }));
 	} // The server stops and closes the connection.
 	ASSERT_TRUE(waitFor([&] { return !client.isConnected(); }));
 
-	MockServer server;
+	const MockServer server;
 	ASSERT_TRUE(client.connect("127.0.0.1"));
 	EXPECT_TRUE(waitFor([&] { return client.sessionId() != network::SessionId::Empty; }));
 	client.disconnect();
@@ -97,7 +97,7 @@ private:
 
 //! A session opened from onDisconnected survives the end of the old one being reported.
 TEST(GameNet, ConnectAgainFromOnDisconnected) {
-	MockServer server;
+	const MockServer server;
 	network::Client client;
 	ReconnectingHandler handler(client);
 	ASSERT_TRUE(client.registerHandler(&handler));

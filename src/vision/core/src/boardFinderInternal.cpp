@@ -92,7 +92,7 @@ cv::Mat enhanceWarpContrast(const cv::Mat& image) {
 		return bgr;
 	}
 
-	cv::Ptr<cv::CLAHE> clahe = cv::createCLAHE(2.0, cv::Size(8, 8));
+	const cv::Ptr<cv::CLAHE> clahe = cv::createCLAHE(2.0, cv::Size(8, 8));
 	clahe->apply(channels[0], channels[0]);
 	cv::merge(channels, lab);
 
@@ -119,7 +119,7 @@ CandidateMasks buildCandidateMasks(const cv::Mat& blurredGray, const PreprocessS
 	const cv::Mat intensityKernel = cv::getStructuringElement(cv::MORPH_RECT, cv::Size(intensityKernelSize, intensityKernelSize));
 	cv::morphologyEx(otsuMask, masks.brightMask, cv::MORPH_CLOSE, intensityKernel);
 
-	cv::Mat inverted = cv::Scalar(255) - otsuMask;
+	const cv::Mat inverted = cv::Scalar(255) - otsuMask;
 	cv::morphologyEx(inverted, masks.darkMask, cv::MORPH_CLOSE, intensityKernel);
 
 	return masks;
@@ -205,7 +205,7 @@ bool contourToApproxQuad(const std::vector<cv::Point>& contour, std::vector<cv::
 	const std::array<double, 6> epsFactors = {0.012, 0.016, 0.020, 0.026, 0.032, 0.040};
 
 	std::vector<cv::Point> polygon;
-	for (double epsFactor: epsFactors) {
+	for (const double epsFactor: epsFactors) {
 		cv::approxPolyDP(contour, polygon, epsFactor * perimeter, true);
 		if (polygon.size() == 4u && cv::isContourConvex(polygon)) {
 			outQuad.resize(4u);
@@ -229,10 +229,10 @@ QuadCandidate contourToQuad(const std::vector<cv::Point>& contour) {
 		return {std::move(approxQuad), true, contourArea};
 	}
 
-	cv::RotatedRect rect = cv::minAreaRect(contour);
+	const cv::RotatedRect rect = cv::minAreaRect(contour);
 	std::array<cv::Point2f, 4> points{};
 	rect.points(points.data());
-	std::vector<cv::Point2f> quad(points.begin(), points.end());
+	const std::vector<cv::Point2f> quad(points.begin(), points.end());
 	return {orderCorners(quad), false, contourArea};
 }
 
@@ -319,7 +319,7 @@ GridEvidence evaluateGridEvidence(const cv::Mat& image, const std::vector<cv::Po
 	        {0.f, static_cast<float>(WARP_OUT_SIZE) - 1.f},
 	};
 
-	cv::Mat H = cv::getPerspectiveTransform(quad, dst);
+	const cv::Mat H = cv::getPerspectiveTransform(quad, dst);
 
 	cv::Mat warped;
 	cv::warpPerspective(image, warped, H, cv::Size(WARP_OUT_SIZE, WARP_OUT_SIZE));
@@ -583,7 +583,7 @@ std::optional<BoardCandidate> selectBestBoardCandidate(const std::vector<std::ve
 //! Append both external and tree-retrieval contours from one binary mask.
 void appendContours(const cv::Mat& binaryMask, std::vector<std::vector<cv::Point>>& outMerged, std::vector<std::vector<cv::Point>>* outExternal) {
 	std::vector<std::vector<cv::Point>> externalContours;
-	cv::Mat externalInput = binaryMask.clone();
+	const cv::Mat externalInput = binaryMask.clone();
 	cv::findContours(externalInput, externalContours, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
 	outMerged.insert(outMerged.end(), externalContours.begin(), externalContours.end());
 	if (outExternal != nullptr) {
@@ -591,7 +591,7 @@ void appendContours(const cv::Mat& binaryMask, std::vector<std::vector<cv::Point
 	}
 
 	std::vector<std::vector<cv::Point>> allContours;
-	cv::Mat allInput = binaryMask.clone();
+	const cv::Mat allInput = binaryMask.clone();
 	cv::findContours(allInput, allContours, cv::RETR_TREE, cv::CHAIN_APPROX_SIMPLE);
 	outMerged.insert(outMerged.end(), allContours.begin(), allContours.end());
 }

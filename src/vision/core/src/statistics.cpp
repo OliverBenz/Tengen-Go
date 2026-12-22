@@ -19,11 +19,11 @@ double variance(const std::vector<double>& v) {
 	if (v.size() < 2)
 		return 0.0;
 
-	double m = mean(v);
+	const double m = mean(v);
 
 	double accum = 0.0;
-	for (double x: v) {
-		double d = x - m;
+	for (const double x: v) {
+		const double d = x - m;
 		accum += d * d;
 	}
 

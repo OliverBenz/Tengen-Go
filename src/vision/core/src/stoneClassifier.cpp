@@ -25,7 +25,7 @@ static constexpr std::size_t BATCH_SIZE = 64; //!< Patches per network run: boun
 static cv::dnn::Net loadModel() {
 	const std::span<const unsigned char> model = stoneNetModel();
 	try {
-		cv::dnn::Net net = cv::dnn::readNetFromONNX(std::vector<uchar>(model.begin(), model.end()));
+		const cv::dnn::Net net = cv::dnn::readNetFromONNX(std::vector<uchar>(model.begin(), model.end()));
 		if (!net.empty()) {
 			return net;
 		}

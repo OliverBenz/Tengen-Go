@@ -9,7 +9,7 @@ int main(int argc, char** argv) {
 	QApplication application(argc, argv);
 
 	tengen::vision::gui::ManualSetupView view;
-	tengen::vision::gui::ManualSetupPresenter presenter(view, 0);
+	const tengen::vision::gui::ManualSetupPresenter presenter(view, 0);
 	view.resize(1400, 900);
 	view.show();
 

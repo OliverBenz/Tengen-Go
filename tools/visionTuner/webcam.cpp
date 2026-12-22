@@ -52,10 +52,10 @@ void Webcam::capture() {
 	// a grab that has to wait for a genuinely new frame takes ~1 frame interval.
 	using namespace std::chrono;
 	for (;;) {
-		auto t0 = steady_clock::now();
+		const auto t0 = steady_clock::now();
 		if (!m_capture.grab())
 			return;
-		auto dt = duration_cast<milliseconds>(steady_clock::now() - t0).count();
+		const auto dt = duration_cast<milliseconds>(steady_clock::now() - t0).count();
 		if (dt > 5)
 			break; // had to wait -> this is a fresh frame
 	}

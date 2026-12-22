@@ -15,10 +15,10 @@ int main(int argc, char** argv) {
 	// Composition root: the label presenter knows nothing of the layout dialog.
 	const tengen::labeler::LayoutRunner runLayout = [&view](const QImage& photo, const tengen::labeler::Geometry& geometry, const std::filesystem::path& file) {
 		tengen::labeler::LayoutView dialog(&view);
-		tengen::labeler::LayoutPresenter presenter(dialog, photo, geometry, file);
+		const tengen::labeler::LayoutPresenter presenter(dialog, photo, geometry, file);
 		return dialog.exec() == QDialog::Accepted;
 	};
-	tengen::labeler::LabelPresenter presenter(view, runLayout);
+	const tengen::labeler::LabelPresenter presenter(view, runLayout);
 	view.resize(1400, 900);
 	view.show();
 

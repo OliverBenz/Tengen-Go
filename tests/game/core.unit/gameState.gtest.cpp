@@ -26,7 +26,7 @@ TEST(GameState, PlaysEverySupportedBoardSize) {
 TEST(GameState, KeepsConfig) {
 	GameRules rules = fromRuleSet(RuleSet::Chinese);
 	rules.komi      = 0.5f;
-	GameState state(GameConfig{.boardSize = 13u, .rules = rules});
+	const GameState state(GameConfig{.boardSize = 13u, .rules = rules});
 
 	EXPECT_EQ(state.config().boardSize, 13u);
 	EXPECT_EQ(state.config().rules.komi, 0.5f);

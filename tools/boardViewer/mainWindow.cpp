@@ -136,7 +136,7 @@ MainWindow::MainWindow(QWidget* parent)
 	setWindowTitle("Board Viewer");
 	buildLayout();
 
-	auto* escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+	const auto* escShortcut = new QShortcut(QKeySequence(Qt::Key_Escape), this);
 	connect(escShortcut, &QShortcut::activated, this, &QMainWindow::close);
 }
 

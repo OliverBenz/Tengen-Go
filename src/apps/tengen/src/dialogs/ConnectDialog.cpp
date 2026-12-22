@@ -21,10 +21,10 @@ ConnectDialog::ConnectDialog(QWidget* parent)
 	ipEdit->setPlaceholderText(tr("e.g. 192.168.1.100"));
 
 	// Optional: basic IP validation
-	QRegularExpression ipRegex(R"(^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.)"
-	                           R"((25[0-5]|2[0-4]\d|[01]?\d\d?)\.)"
-	                           R"((25[0-5]|2[0-4]\d|[01]?\d\d?)\.)"
-	                           R"((25[0-5]|2[0-4]\d|[01]?\d\d?)$)");
+	const QRegularExpression ipRegex(R"(^(25[0-5]|2[0-4]\d|[01]?\d\d?)\.)"
+	                                 R"((25[0-5]|2[0-4]\d|[01]?\d\d?)\.)"
+	                                 R"((25[0-5]|2[0-4]\d|[01]?\d\d?)\.)"
+	                                 R"((25[0-5]|2[0-4]\d|[01]?\d\d?)$)");
 	ipEdit->setValidator(new QRegularExpressionValidator(ipRegex, this));
 
 	formLayout->addWidget(ipLabel);

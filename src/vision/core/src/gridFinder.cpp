@@ -24,14 +24,14 @@ namespace debugging {
 static cv::Mat drawLines(const cv::Mat& image, const std::vector<double>& vertical, const std::vector<double>& horizontal) {
 	cv::Mat drawnLines = image.clone(); // Use warped image ideally
 
-	for (double x: vertical) {
-		int xi = static_cast<int>(std::lround(x));
+	for (const double x: vertical) {
+		const int xi = static_cast<int>(std::lround(x));
 		cv::line(drawnLines, cv::Point(xi, 0), cv::Point(xi, drawnLines.rows - 1), cv::Scalar(255, 0, 0), 3);
 	}
 
 	// Draw clustered horizontal grid lines (thick yellow)
-	for (double y: horizontal) {
-		int yi = static_cast<int>(std::lround(y));
+	for (const double y: horizontal) {
+		const int yi = static_cast<int>(std::lround(y));
 		cv::line(drawnLines, cv::Point(0, yi), cv::Point(drawnLines.cols - 1, yi), cv::Scalar(100, 0, 150), 3);
 	}
 	return drawnLines;
@@ -146,8 +146,8 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	std::vector<cv::Vec4i> horizontal;
 
 	for (const auto& l: lines) {
-		float dx = static_cast<float>(l[2] - l[0]);
-		float dy = static_cast<float>(l[3] - l[1]);
+		const float dx = static_cast<float>(l[2] - l[0]);
+		const float dy = static_cast<float>(l[3] - l[1]);
 
 		float angle = std::atan2(dy, dx) * 180.0f / std::numbers::pi_v<float>;
 
@@ -170,9 +170,9 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	std::vector<Line1D> h1d;
 	v1d.reserve(vertical.size());
 	h1d.reserve(horizontal.size());
-	auto segLen = [](const cv::Vec4i& l) {
-		double dx = l[2] - l[0];
-		double dy = l[3] - l[1];
+	const auto segLen = [](const cv::Vec4i& l) {
+		const double dx = l[2] - l[0];
+		const double dy = l[3] - l[1];
 		return std::sqrt(dx * dx + dy * dy);
 	};
 	for (const auto& l: vertical) {
@@ -183,15 +183,15 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	}
 
 	// Merge lines close together
-	double mergeEps = 15.0; //!< In pixels
-	auto vGrid      = clusterWeighted1D(v1d, mergeEps);
-	auto hGrid      = clusterWeighted1D(h1d, mergeEps);
+	const double mergeEps = 15.0; //!< In pixels
+	auto vGrid            = clusterWeighted1D(v1d, mergeEps);
+	auto hGrid            = clusterWeighted1D(h1d, mergeEps);
 
 	// Filter out physical board border artifacts:
 	// A true grid line is crossed by many orthogonal line segments, while the physical board border is not.
 	{
-		const double coverTol      = 8.0;
-		auto computeCoverageCounts = [&](const std::vector<double>& centers, const std::vector<cv::Vec4i>& orthSegments, bool centersAreX) -> std::vector<int> {
+		const double coverTol            = 8.0;
+		const auto computeCoverageCounts = [&](const std::vector<double>& centers, const std::vector<cv::Vec4i>& orthSegments, bool centersAreX) -> std::vector<int> {
 			std::vector<int> counts(centers.size(), 0);
 			for (std::size_t i = 0; i < centers.size(); ++i) {
 				const double c = centers[i];
@@ -209,7 +209,7 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 			return counts;
 		};
 
-		auto pruneEdgeArtifactsByCoverage = [&](std::vector<double>& centers, const std::vector<int>& counts) {
+		const auto pruneEdgeArtifactsByCoverage = [&](std::vector<double>& centers, const std::vector<int>& counts) {
 			if (centers.size() < 3)
 				return;
 			const int maxCount = *std::ranges::max_element(counts);
@@ -288,11 +288,11 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	}
 
 	// 4. Compute refined homography with stone buffer at edge (want to detect full stone at edge)
-	double spacingX = computeMedianSpacing(vGrid);
-	double spacingY = computeMedianSpacing(hGrid);
-	double spacing  = 0.5 * (spacingX + spacingY); //!< Spacing between grid lines.
+	const double spacingX = computeMedianSpacing(vGrid);
+	const double spacingY = computeMedianSpacing(hGrid);
+	const double spacing  = 0.5 * (spacingX + spacingY); //!< Spacing between grid lines.
 
-	double stoneBuffer = 0.5 * spacing; // NOTE: Could adjust 0.5 to account for imperfect placement.
+	const double stoneBuffer = 0.5 * spacing; // NOTE: Could adjust 0.5 to account for imperfect placement.
 
 	float xmin = static_cast<float>(vGrid.front() - stoneBuffer);
 	float xmax = static_cast<float>(vGrid.back() + stoneBuffer);
@@ -300,27 +300,27 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	float ymax = static_cast<float>(hGrid.back() + stoneBuffer);
 
 	// Determine the refined board bounds in the original image.
-	std::vector<cv::Point2f> boardB0 = {{xmin, ymin}, {xmax, ymin}, {xmax, ymax}, {xmin, ymax}}; //!< Board coordinate in the B_0 space
+	const std::vector<cv::Point2f> boardB0 = {{xmin, ymin}, {xmax, ymin}, {xmax, ymax}, {xmin, ymax}}; //!< Board coordinate in the B_0 space
 
 	// Invert the previous warping so we can apply our new warp on the original image.
-	cv::Mat H0_inv = input.H0.inv();
+	const cv::Mat H0_inv = input.H0.inv();
 	std::vector<cv::Point2f> boardIB; //!< Board coordinates in the I_B space
 	cv::perspectiveTransform(boardB0, boardIB, H0_inv);
 
 	// Output range
-	std::vector<cv::Point2f> boardB = {{0.f, 0.f},
-	                                   {static_cast<float>(kOutputImageSize) - 1.f, 0.f},
-	                                   {static_cast<float>(kOutputImageSize) - 1.f, static_cast<float>(kOutputImageSize) - 1.f},
-	                                   {0.f, static_cast<float>(kOutputImageSize) - 1.f}}; //!< Board coordinates in the B space
+	const std::vector<cv::Point2f> boardB = {{0.f, 0.f},
+	                                         {static_cast<float>(kOutputImageSize) - 1.f, 0.f},
+	                                         {static_cast<float>(kOutputImageSize) - 1.f, static_cast<float>(kOutputImageSize) - 1.f},
+	                                         {0.f, static_cast<float>(kOutputImageSize) - 1.f}}; //!< Board coordinates in the B space
 
-	cv::Mat H = cv::getPerspectiveTransform(boardIB, boardB); //!< H: I_B \to B
+	const cv::Mat H = cv::getPerspectiveTransform(boardIB, boardB); //!< H: I_B \to B
 
 	// 5. Compute and warp intersections
 	std::vector<cv::Point2f> intersectionsWarped;
 	intersectionsWarped.reserve(vGrid.size() * hGrid.size());
 
-	for (double x: vGrid) {
-		for (double y: hGrid) {
+	for (const double x: vGrid) {
+		for (const double y: hGrid) {
 			intersectionsWarped.emplace_back(static_cast<float>(x), static_cast<float>(y));
 		}
 	}
