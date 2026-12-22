@@ -4,10 +4,10 @@
 #include "Logger/LogOutputConsole.hpp"
 #include "Logger/LogOutputFile.hpp"
 
+#include <cstdio>
 #include <filesystem>
-#include <format>
-#include <iostream>
 #include <mutex>
+#include <print>
 
 namespace tengen::gui {
 
@@ -26,7 +26,7 @@ static void InitializeLogger() {
 	if (!ec) {
 		config.AddLogOutput(std::make_shared<Logging::LogOutputFile>((logPath / "logs.txt").string()));
 	} else {
-		std::cerr << std::format("[Logger] Could not create directory: {}\nApplication will not log to file.", logPath.string());
+		std::println(stderr, "[Logger] Could not create directory: {}\nApplication will not log to file.", logPath.string());
 	}
 
 #ifndef NDEBUG

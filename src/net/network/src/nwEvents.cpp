@@ -6,6 +6,7 @@
 #include <limits>
 #include <nlohmann/json.hpp>
 #include <type_traits>
+#include <utility>
 
 namespace tengen::network {
 
@@ -169,7 +170,7 @@ static std::string toMessage(const ServerWelcome& e) {
 	json j;
 	j["type"]      = "welcome";
 	j["protocol"]  = e.protocol;
-	j["sessionId"] = static_cast<std::underlying_type_t<SessionId>>(e.sessionId);
+	j["sessionId"] = std::to_underlying(e.sessionId);
 	j["seat"]      = toName(SEAT_NAMES, e.seat);
 	return j.dump();
 }

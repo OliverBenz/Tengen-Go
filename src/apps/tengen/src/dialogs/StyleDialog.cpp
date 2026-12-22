@@ -12,6 +12,8 @@
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentMap>
 
+#include <utility>
+
 namespace tengen::gui {
 
 static constexpr int PREVIEW_SIZE = 128; //!< Edge length of a texture thumbnail [px].
@@ -75,9 +77,9 @@ StyleDialog::StyleDialog(const Style& currentStyle, QWidget* parent)
 
 	m_sounds = new QComboBox(this);
 	for (const StoneSound sound: stoneSounds()) {
-		m_sounds->addItem(displayName(sound), static_cast<int>(sound));
+		m_sounds->addItem(displayName(sound), std::to_underlying(sound));
 	}
-	m_sounds->setCurrentIndex(m_sounds->findData(static_cast<int>(currentStyle.stoneSound)));
+	m_sounds->setCurrentIndex(m_sounds->findData(std::to_underlying(currentStyle.stoneSound)));
 	connect(m_sounds, &QComboBox::currentIndexChanged, this, [this](const int index) {
 		Style style      = m_previewStyle;
 		style.stoneSound = static_cast<StoneSound>(m_sounds->itemData(index).toInt());
@@ -148,7 +150,7 @@ void StyleDialog::addTexturePreviews() {
 	for (const BoardTexture texture: boardTextures()) {
 		const bool plain = texture == BoardTexture::Plain;
 		auto* item       = new QListWidgetItem(filled(plain ? PLAIN_BOARD_COLOUR : Qt::transparent), displayName(texture), m_textures);
-		item->setData(Qt::UserRole, static_cast<int>(texture));
+		item->setData(Qt::UserRole, std::to_underlying(texture));
 		if (!plain) {
 			images.append(texture);
 			items.append(item);

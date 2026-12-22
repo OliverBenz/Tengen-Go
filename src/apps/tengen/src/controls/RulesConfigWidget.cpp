@@ -8,6 +8,7 @@
 #include <QFormLayout>
 #include <QVBoxLayout>
 #include <cmath>
+#include <utility>
 
 namespace tengen::gui {
 namespace {
@@ -28,12 +29,12 @@ RulesConfigWidget::RulesConfigWidget(QWidget* parent)
 
 	m_scoring = new QComboBox(this);
 	for (const auto scoring: {Scoring::Territory, Scoring::Area}) {
-		m_scoring->addItem(gameRules::displayName(scoring), static_cast<int>(scoring));
+		m_scoring->addItem(gameRules::displayName(scoring), std::to_underlying(scoring));
 	}
 
 	m_ko = new QComboBox(this);
 	for (const auto ko: {Ko::Simple, Ko::Situational, Ko::Positional}) {
-		m_ko->addItem(gameRules::displayName(ko), static_cast<int>(ko));
+		m_ko->addItem(gameRules::displayName(ko), std::to_underlying(ko));
 	}
 
 	m_komi = new QDoubleSpinBox(this);
@@ -49,7 +50,7 @@ RulesConfigWidget::RulesConfigWidget(QWidget* parent)
 	// Default Custom values are Japanese rules
 	const GameRules defaults = fromRuleSet(RuleSet::Japanese);
 	m_scoring->setCurrentIndex(m_scoring->findData(static_cast<int>(defaults.scoringMethod)));
-	m_ko->setCurrentIndex(m_ko->findData(static_cast<int>(defaults.koRule)));
+	m_ko->setCurrentIndex(m_ko->findData(std::to_underlying(defaults.koRule)));
 	m_komi->setValue(defaults.komi);
 	m_suicide->setChecked(defaults.suicideLegal);
 
