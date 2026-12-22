@@ -76,8 +76,7 @@ private:
 	std::optional<Style> m_appliedStyle; //!< Previous style to only reload the fields that actually changed. (optional to handle first load)
 
 	// Ghost stone: A translucent stone on mouse position to show where the placement is done.
-	Coord m_ghostStone{0u, 0u};
-	bool m_ghostStoneDraw = false;
+	std::optional<Coord> m_ghostStone{std::nullopt};
 };
 
 } // namespace tengen::gui
