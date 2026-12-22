@@ -160,12 +160,11 @@ gtp::GtpResult<void> GtpEngine::Implementation::setupGame(const std::vector<std:
 }
 
 gtp::GtpResult<std::string> GtpEngine::Implementation::sendCommand(const std::string& command) {
-	std::string raw;
-	if (!m_process.sendLine(command) || !m_process.readUntil(raw, gtp::responseEnd)) {
+	const auto raw = m_process.sendLine(command) ? m_process.readUntil(gtp::responseEnd) : std::nullopt;
+	if (!raw) {
 		return std::unexpected(std::format("No response to: {}", command));
 	}
-
-	return gtp::parseResponse(raw);
+	return gtp::parseResponse(*raw);
 }
 
 } // namespace tengen::engine

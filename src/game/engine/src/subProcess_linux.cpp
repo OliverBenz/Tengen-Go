@@ -176,13 +176,13 @@ bool SubProcess::sendLine(const std::string& line) {
 	return writeAll(m_pimpl->m_inPipe[1], line + '\n');
 }
 
-bool SubProcess::readUntil(std::string& data, const std::string_view terminator) {
-	data.clear();
+std::optional<std::string> SubProcess::readUntil(const std::string_view terminator) {
 	if (m_pimpl->m_outPipe[0] < 0) {
-		return false;
+		return std::nullopt;
 	}
 
 	// The child answers one request at a time, so nothing of the next answer can trail the terminator.
+	std::string data;
 	char buffer[512];
 	while (!data.contains(terminator)) {
 		const ssize_t count = read(m_pimpl->m_outPipe[0], buffer, std::size(buffer));
@@ -190,11 +190,11 @@ bool SubProcess::readUntil(std::string& data, const std::string_view terminator)
 			continue; // Interrupted before anything arrived. Retry.
 		}
 		if (count <= 0) {
-			return false; // Pipe closed or error. Whatever we hold is incomplete.
+			return std::nullopt; // Pipe closed or error. Whatever we hold is incomplete.
 		}
 		data.append(buffer, static_cast<std::size_t>(count));
 	}
-	return true;
+	return data;
 }
 
 void SubProcess::waitForExit() {
