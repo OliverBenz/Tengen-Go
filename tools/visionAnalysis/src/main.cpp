@@ -1,6 +1,8 @@
-// Reports what BoardFinder and GridFinder produce for every test image.
+// Reports what BoardFinder and GridFinder produce for every test image, and how often each lands on the labelled grid.
 // Run it before and after a change to either stage, then diff the two outputs.
+#include "boardAccuracy.hpp"
 #include "corpus.hpp"
+#include "gridAccuracy.hpp"
 #include "measure.hpp"
 #include "report.hpp"
 
@@ -20,6 +22,7 @@ int main(int argc, char** argv) {
 	}
 
 	std::size_t reported = 0u;
+	std::vector<std::filesystem::path> labelledImages;
 	for (const auto& set: sets) {
 		if (!requestedSets.empty() && !std::ranges::contains(requestedSets, set.name)) {
 			continue;
@@ -33,6 +36,7 @@ int main(int argc, char** argv) {
 
 		if (set.labelled) {
 			printLabelledReport(set, measurements);
+			labelledImages.append_range(set.images);
 		} else {
 			printSeriesReport(set, measurements);
 		}
@@ -47,5 +51,9 @@ int main(int argc, char** argv) {
 		return 1;
 	}
 
+	if (!labelledImages.empty()) {
+		printBoardAccuracy(measureBoardAccuracy(labelledImages));
+		printGridAccuracy(measureGridAccuracy(labelledImages));
+	}
 	return 0;
 }

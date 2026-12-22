@@ -56,7 +56,7 @@ Target naming follows `<module>.<kind>` or `<module>.<kind>.<detail>`:
 ```
 game/core.unit          game/engine.unit
 net/core.integration    net/network.unit   net/network.integration
-vision/core.unit        vision/core.integration  vision/core.analysis
+vision/core.unit        vision/core.integration
 vision/perception.integration
 ```
 
@@ -79,7 +79,7 @@ tools/                 3rdparty/             lib/                  docs/
 Libraries → core model/data → engine rules -> networking/serialization -> runtime/orchestration -> gui.
 Executables (`tengen`, `server`) are thin: input/output + presentation. Business logic lives in libraries.
 
-`tools/` holds dev tools (`visionTuner`, `boardViewer`, `manualSetup`, `geometryLabeler`, `stoneClassifier` in Python). The Qt tools follow the same presenter/view rules. `geometryLabeler` writes the geometry `.json` and `board.txt` described in `tests/vision/resource/README.md`; `stoneClassifier` trains on those files, see its README and the CNN primer in `docs/stoneClassifier/`.
+`tools/` holds dev tools (`visionTuner`, `boardViewer`, `manualSetup`, `geometryLabeler`, `visionAnalysis`, `stoneClassifier` in Python). The Qt tools follow the same presenter/view rules. `geometryLabeler` writes the geometry `.json` and `board.txt` described in `tests/vision/resource/README.md`; `stoneClassifier` trains on those files, see its README and the CNN primer in `docs/stoneClassifier/`.
 Images for tests, training and docs are Git LFS: new image paths must be covered by `.gitattributes`.
 
 ### Key constraints
