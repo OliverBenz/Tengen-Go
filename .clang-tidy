@@ -23,6 +23,7 @@ Checks: >
   modernize-use-emplace,
   modernize-use-equals-default,
   modernize-use-equals-delete,
+  modernize-use-integer-sign-comparison,
   modernize-use-nullptr,
   modernize-use-override,
   modernize-use-ranges,

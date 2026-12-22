@@ -7,6 +7,7 @@
 #include <QPen>
 
 #include <cmath>
+#include <utility>
 
 namespace tengen::labeler {
 
@@ -62,7 +63,7 @@ void BoardCanvas::mousePressEvent(QMouseEvent* event) {
 	const QPointF point = gridToWidget().inverted().map(event->position());
 	const auto col      = static_cast<int>(std::lround(point.x()));
 	const auto row      = static_cast<int>(std::lround(point.y()));
-	if (col >= 0 && row >= 0 && col < static_cast<int>(m_size) && row < static_cast<int>(m_size)) {
+	if (col >= 0 && row >= 0 && std::cmp_less(col, m_size) && std::cmp_less(row, m_size)) {
 		emit clicked(row, col);
 	}
 }

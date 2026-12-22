@@ -11,6 +11,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tengen::vision::core {
@@ -55,7 +56,7 @@ static void classifyBatch(cv::dnn::Net& net, const std::vector<cv::Mat>& batch, 
 	} catch (const cv::Exception& e) {
 		throw std::runtime_error(std::string("The stone model failed: ") + e.what());
 	}
-	if (logits.dims != 2 || logits.type() != CV_32F || logits.rows != static_cast<int>(batch.size()) || logits.cols != static_cast<int>(CLASSES.size())) {
+	if (logits.dims != 2 || logits.type() != CV_32F || std::cmp_not_equal(logits.rows, batch.size()) || std::cmp_not_equal(logits.cols, CLASSES.size())) {
 		throw std::runtime_error("The stone model's output does not match stoneNet.json");
 	}
 
