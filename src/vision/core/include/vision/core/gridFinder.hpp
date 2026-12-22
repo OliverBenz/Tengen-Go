@@ -18,8 +18,8 @@ namespace tengen::vision::core {
 struct BoardGeometry {
 	cv::Mat H;                              //!< Homography H between the original image and the fine-tuned warped image.
 	std::vector<cv::Point2f> intersections; //!< List of grid intersections on the board (in refined warped coordinates).
-	double spacing;                         //!< Spacing between grid lines (in refined warped coordinated).
-	unsigned boardSize;                     //!< Size of the go board (9, 13, 19).
+	double spacing{0.0};                    //!< Spacing between grid lines (in refined warped coordinated).
+	unsigned boardSize{0u};                 //!< Size of the go board (9, 13, 19).
 };
 
 //! Final output of the rectification stage.

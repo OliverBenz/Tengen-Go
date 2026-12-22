@@ -22,7 +22,7 @@ static std::array<cv::Point2f, 4> parsePoints(const nlohmann::json& array) {
 
 //! Permutation of \p actual minimizing the total matching distance to \p expected.
 static std::array<std::size_t, 4> bestMatchPermutation(const std::array<cv::Point2f, 4>& expected, const std::array<cv::Point2f, 4>& actual) {
-	std::array<std::size_t, 4> perm;
+	std::array<std::size_t, 4> perm{};
 	std::iota(perm.begin(), perm.end(), std::size_t{0});
 
 	std::array<std::size_t, 4> bestPerm = perm;

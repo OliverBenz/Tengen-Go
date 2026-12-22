@@ -17,7 +17,7 @@ enum class ConnectionPhase : std::uint8_t {
 
 //! The connection as a session knows it: what the server told us about ourselves, and how the connection ended.
 struct ConnectionState {
-	ConnectionPhase phase;
+	ConnectionPhase phase{ConnectionPhase::Idle};
 	std::optional<Player> localPlayer;                  //!< Our colour while connected. Nullopt: not welcomed, or we only watch.
 	std::optional<network::DisconnectReason> endReason; //!< How the last connection ended. Nullopt while one runs.
 };
