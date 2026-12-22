@@ -3,7 +3,9 @@
 #include "model/board.hpp"
 
 #include <cstdint>
+#include <expected>
 #include <filesystem>
+#include <string>
 
 namespace tengen {
 //! dotBW .. Text using '.' for empty 'B' for black and 'W' for white. Each board row in new line. Whitespace is ignored.
@@ -17,10 +19,9 @@ enum class SerializeFormat : std::uint8_t {
 
 /*! Read a board state from a single file.
  *  \param [in]  filePath The file containing the board information in the specified format.
- *  \param [out] board    Board information as specified in the file.
  *  \param [in]  format   The formt in which the board state is serialized in the given file.
- *  \returns     True on success.
+ *  \returns     The board as specified in the file, or why it could not be read.
  */
-bool readBoard(const std::filesystem::path& testFile, Board& outBoard, SerializeFormat format = SerializeFormat::dotBW);
+std::expected<Board, std::string> readBoard(const std::filesystem::path& testFile, SerializeFormat format = SerializeFormat::dotBW);
 
 } // namespace tengen

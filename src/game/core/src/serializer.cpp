@@ -3,19 +3,18 @@
 
 #include <algorithm>
 #include <cassert>
+#include <format>
 #include <fstream>
-#include <iostream>
 #include <string>
 
 namespace tengen {
 
-static bool readDotBWBoard(const std::filesystem::path& testFile, Board& outBoard) {
+static std::expected<Board, std::string> readDotBWBoard(const std::filesystem::path& testFile) {
 	assert(testFile.extension().string() == ".txt"); // Our TXT testfiles must be stored as such.
 
 	std::ifstream file(testFile);
 	if (!file.is_open()) {
-		std::cerr << "[Serializer] Could not open file: " << testFile << '\n';
-		return false;
+		return std::unexpected(std::format("Could not open file: {}", testFile.string()));
 	}
 
 	// Get first line, check board size.
@@ -25,8 +24,7 @@ static bool readDotBWBoard(const std::filesystem::path& testFile, Board& outBoar
 
 	const auto size = static_cast<unsigned>(line.size());
 	if (!isSupportedBoardSize(size)) {
-		std::cerr << "[Serializer] Invalid board size: " << size << '\n';
-		return false;
+		return std::unexpected(std::format("Invalid board size: {}", size));
 	}
 
 	Board board(size);
@@ -36,8 +34,7 @@ static bool readDotBWBoard(const std::filesystem::path& testFile, Board& outBoar
 
 		assert(y < board.size());
 		if (line.size() != board.size()) {
-			std::cerr << "[Serializer] Invalid test file format.\n";
-			return false; // Invalid test file format.
+			return std::unexpected("Invalid test file format");
 		}
 
 		unsigned x = 0u;
@@ -52,8 +49,7 @@ static bool readDotBWBoard(const std::filesystem::path& testFile, Board& outBoar
 				board.place({x, y}, Board::Stone::White);
 				break;
 			default:
-				std::cerr << "[Serializer] Invalid test file format.\n";
-				return false; // Invalid test file format.
+				return std::unexpected("Invalid test file format");
 			}
 			++x;
 		}
@@ -62,16 +58,15 @@ static bool readDotBWBoard(const std::filesystem::path& testFile, Board& outBoar
 		assert(x == board.size());
 	} while (std::getline(file, line));
 
-	outBoard = std::move(board);
-	return true;
+	return board;
 }
 
-bool readBoard(const std::filesystem::path& testFile, Board& outBoard, SerializeFormat format) {
+std::expected<Board, std::string> readBoard(const std::filesystem::path& testFile, SerializeFormat format) {
 	switch (format) {
 	case SerializeFormat::dotBW:
-		return readDotBWBoard(testFile, outBoard);
+		return readDotBWBoard(testFile);
 	}
-	return false;
+	return std::unexpected("Unknown serialize format");
 }
 
 } // namespace tengen

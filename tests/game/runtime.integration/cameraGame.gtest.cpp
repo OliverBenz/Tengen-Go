@@ -31,16 +31,16 @@ TEST(CameraGame, PlaysAllMoves_Size13) {
 
 		const vision::Image photo = loadImage(photos / std::format("move_{}.png", move));
 		ASSERT_FALSE(photo.data.empty());
-		Board expected{13u};
-		ASSERT_TRUE(readBoard(photos / std::format("move_{}.txt", move), expected));
+		auto expected = readBoard(photos / std::format("move_{}.txt", move));
+		ASSERT_TRUE(expected) << expected.error();
 		if (move == MOVES) {
-			expected.remove({10u, 5u}); // Captured by this move, but still on the board in the photo.
+			expected->remove({10u, 5u}); // Captured by this move, but still on the board in the photo.
 		}
 
 		bool played = false;
 		for (unsigned frame = 0; frame < MAX_FRAMES && !played; ++frame) {
 			sessions.physicalBoard()->tryPlaceFrom(reader.read(photo, CORNERS).board);
-			played = sessions.game()->board() == expected;
+			played = sessions.game()->board() == *expected;
 		}
 		ASSERT_TRUE(played);
 	}

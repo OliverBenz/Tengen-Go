@@ -18,9 +18,7 @@ static cv::Mat loadPhoto(const unsigned move) {
 }
 
 static Board loadBoard(const unsigned move) {
-	Board board{13u};
-	readBoard(std::filesystem::path(PHOTOS) / std::format("move_{}.txt", move), board);
-	return board;
+	return readBoard(std::filesystem::path(PHOTOS) / std::format("move_{}.txt", move)).value_or(Board{13u});
 }
 
 static Image toImage(const cv::Mat& image) {

@@ -60,9 +60,9 @@ Board loadExpectedBoard(const std::filesystem::path& imagePath) {
 		layoutPath = imagePath.parent_path() / "board.txt";
 	}
 
-	Board expected(0u);
-	EXPECT_TRUE(readBoard(layoutPath, expected)) << layoutPath.string();
-	return expected;
+	const auto expected = readBoard(layoutPath);
+	EXPECT_TRUE(expected) << layoutPath.string() << ": " << expected.error();
+	return expected.value_or(Board(0u));
 }
 
 //! Map a ground truth stone to the state the vision pipeline reports.
