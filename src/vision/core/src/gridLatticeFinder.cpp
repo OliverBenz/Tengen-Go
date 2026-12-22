@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -204,7 +205,45 @@ struct LatticeScore {
 	int offset{0};                                       //!< Integer multiple of spacing applied to the phase
 };
 
+//! Detections one lattice fit is evaluated on.
+struct Variant {
+	std::vector<double> centers; //!< Sorted candidate centers (px)
+	std::size_t windowStart{0};  //!< Index of the first or dropped detection. Deterministic tie-break proxy.
+};
+
+//! Best lattice found for one variant.
+struct VariantFit {
+	LatticeScore score{};                                   //!< Best offset's score
+	double start{0.0};                                      //!< Lattice start grid[0] (px)
+	double spacing{0.0};                                    //!< Lattice spacing (px)
+	double phase{0.0};                                      //!< Phase r* (px)
+	double gapRms{std::numeric_limits<double>::infinity()}; //!< Adjacent-gap irregularity of the variant (px)
+	std::size_t windowStart{0};                             //!< See Variant::windowStart
+};
+
+//! Both axes fitted for one board size.
+struct JointCandidate {
+	std::size_t N{0u};                                   //!< Board size
+	double score{0.0};                                   //!< Combined ranking score; larger is better
+	double rms{std::numeric_limits<double>::infinity()}; //!< Combined weighted RMS (px)
+	std::size_t inliersTotal{0u};                        //!< ScoreV.inliers + scoreH.inliers
+	std::vector<double> v;                               //!< Fitted vertical grid for this N
+	std::vector<double> h;                               //!< Fitted horizontal grid for this N
+};
+
 } // namespace
+
+//! Differences between neighbouring sorted centers (px).
+static std::vector<double> adjacentGaps(const std::vector<double>& centers) {
+	std::vector<double> gaps;
+	if (centers.size() > 1u) {
+		gaps.reserve(centers.size() - 1u);
+	}
+	for (std::size_t i = 0; i + 1 < centers.size(); ++i) {
+		gaps.push_back(centers[i + 1] - centers[i]);
+	}
+	return gaps;
+}
 
 /*! Score a specific lattice start (phase + offset) for a given spacing and N.
  *  Each detected center is assigned to its nearest lattice index:
@@ -272,264 +311,313 @@ static bool evaluateLatticeOffset(const std::vector<double>& centersSorted, doub
 	return true;
 }
 
-/*!
- * Fit a 1D equally-spaced lattice to candidate centers for a fixed N.
- * Major steps:
- *  1) (Optional) slide a contiguous window of size N over detections to reduce edge outlier influence,
- *  2) estimate spacing from the modal adjacent gap in the window (modeGap()),
- *  3) estimate phase by clustering modulo residuals (dominantResidualPhase()),
- *  4) enumerate integer offsets (indexing) and score each start by inliers/span + RMS,
- *  5) select the best-scoring start and reconstruct the lattice.
- *
- * \param [in]  centersSorted Sorted candidate center positions for one axis (pixels).
- * \param [in]  N             Board size to fit (number of lines on this axis).
- * \param [out] outGrid       Selected lattice positions (size = N).
- * \return      True if a lattice fit was found; false otherwise.
+/*! Detections to fit a lattice of size N on:
+ *  - contiguous windows of size N (or all detections if there are fewer),
+ *  - with exactly N detections also every "drop-one" subset, so one spurious border line can be removed and the missing
+ *    true line extrapolated by the lattice fit.
  */
-static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, const std::size_t N, std::vector<double>& outGrid) {
-	outGrid.clear();
-
-	// Need enough detections to estimate spacing/phase robustly.
-	if (centersSorted.size() < 6) {
-		return false;
-	}
-
-	// Global mode spacing from the full axis candidates (used as a consistency prior across variants).
-	std::vector<double> fullGaps;
-	fullGaps.reserve(centersSorted.size() - 1);
-	for (std::size_t i = 0; i + 1 < centersSorted.size(); ++i) {
-		fullGaps.push_back(centersSorted[i + 1] - centersSorted[i]);
-	}
-	const double globalModeSpacing = modeGap(fullGaps, 4.0);
-
-	// 1. Track the best fit for this N.
-	LatticeScore bestForN{};      //!< Best score for this N
-	double bestStartForN   = 0.0; //!< Best start for this N
-	double bestSpacingForN = 0.0; //!< Best spacing for this N
-	[[maybe_unused]]
-	double bestPhaseForN            = 0.0;                                     //!< Best phase for this N
-	std::size_t bestWindowStartForN = 0;                                       //!< Best window start for this N
-	double bestGapRmsForN           = std::numeric_limits<double>::infinity(); //!< Best window gapRms for this N
-
-	// 2. Build evaluation variants.
-	//    - Standard contiguous windows of size N (or M if M < N).
-	//    - When M == N, also evaluate "drop-one" variants (size N-1) so one spurious border line can be
-	//      removed and the missing true line extrapolated by the lattice fit.
+static std::vector<Variant> buildVariants(const std::vector<double>& centersSorted, const std::size_t N) {
 	const std::size_t M          = centersSorted.size();   // number of detections
 	const std::size_t windowSize = M >= N ? N : M;         //!< Window size
 	const std::size_t windows    = M >= N ? M - N + 1 : 1; //!< Number of contiguous windows
-	const bool allowDropOne      = (M == N);               //!< Evaluate subsets with one removed detection
-	const std::size_t variants   = windows + (allowDropOne ? M : 0);
 
-	// 3. Evaluate each variant for this N.
-	for (std::size_t variant = 0; variant < variants; ++variant) {
-		std::vector<double> centersWindow;
-		centersWindow.reserve(windowSize);
-		std::size_t wStart = 0; // deterministic tie-break proxy for this variant
+	std::vector<Variant> variants;
+	for (std::size_t window = 0; window < windows; ++window) {
+		const auto beginIt = centersSorted.begin() + static_cast<std::ptrdiff_t>(window);
+		const auto endIt   = beginIt + static_cast<std::ptrdiff_t>(windowSize);
+		variants.push_back({std::vector<double>(beginIt, endIt), window});
+	}
 
-		if (variant < windows) {
-			wStart             = (windows == 1) ? 0 : variant;
-			const auto beginIt = centersSorted.begin() + static_cast<std::ptrdiff_t>(wStart);
-			const auto endIt   = beginIt + static_cast<std::ptrdiff_t>(windowSize);
-			centersWindow.assign(beginIt, endIt);
-		} else {
-			const std::size_t drop = variant - windows; // dropped detection index
-			centersWindow.clear();
-			centersWindow.reserve(M - 1);
+	if (M == N) {
+		for (std::size_t drop = 0; drop < M; ++drop) {
+			Variant variant{.centers = {}, .windowStart = drop};
+			variant.centers.reserve(M - 1);
 			for (std::size_t i = 0; i < M; ++i) {
-				if (i == drop) {
-					continue;
+				if (i != drop) {
+					variant.centers.push_back(centersSorted[i]);
 				}
-				centersWindow.push_back(centersSorted[i]);
 			}
-			wStart = drop;
+			variants.push_back(std::move(variant));
 		}
+	}
+	return variants;
+}
 
-		if (centersWindow.size() < 2) {
-			continue;
-		}
-
-		// 3.1 Estimate spacing from adjacent gaps (windowed to reduce influence of border outliers).
-		std::vector<double> gaps; //!< Adjacent gaps (px)
-		gaps.reserve(centersWindow.size() - 1);
-		for (std::size_t i = 0; i < centersWindow.size() - 1; ++i) {
-			gaps.push_back(centersWindow[i + 1] - centersWindow[i]);
-		}
-
-		const double spacing = modeGap(gaps, 4.0); // spacing estimate (px)
-		if (spacing < 1e-6 || !std::isfinite(spacing)) {
-			continue;
-		}
-
-		// 3.2 Gap regularity (tie-break within this N): true grid lines have near-constant adjacent gaps.
-		double gapSumSq = 0.0; //!< sum of squared gap residuals
-		for (const auto g: gaps) {
-			const double d = g - spacing;
-			gapSumSq += d * d;
-		}
-		const double gapRms = gaps.empty() ? std::numeric_limits<double>::infinity() : std::sqrt(gapSumSq / static_cast<double>(gaps.size()));
-
-		// 3.3 Estimate phase from modulo residual clustering.
-		const double phase = dominantResidualPhase(centersWindow, spacing); // phase r* (px)
-
-		// 3.4 Enumerate integer offsets: start = phase + offset * spacing.
-		//     Offsets come from mapping detections to approximate lattice indices.
-		std::vector<int> kApprox; // approx index per detection
-		kApprox.reserve(centersWindow.size());
-		// c = detected center (px)
-		for (const double c: centersWindow) {
-			kApprox.push_back(static_cast<int>(std::lround((c - phase) / spacing)));
-		}
-
-		std::vector<int> offsets; // unique offsets to test
-		offsets.reserve(kApprox.size() * static_cast<std::size_t>(N));
-		// k = approximate lattice index for one detection
-		for (const int k: kApprox) {
-			// j = candidate lattice index [0..N-1]
-			for (int j = 0; std::cmp_less(j, N); ++j) {
-				offsets.push_back(k - j);
-			}
-		}
-
-		std::ranges::sort(offsets);
-		offsets.erase(std::ranges::unique(offsets).begin(), offsets.end());
-
-		// 3.5 Evaluate each offset and keep the best for this window.
-		LatticeScore bestForWindow{};    //!< Best score for this window
-		double bestStartForWindow = 0.0; //!< Best lattice start for this window
-
-		// offset = integer shift applied to phase
-		for (const int offset: offsets) {
-			const double start = phase + static_cast<double>(offset) * spacing; //!< candidate grid[0] (px)
-
-			LatticeScore score{}; //!< score for this candidate start
-			score.offset = offset;
-			if (!evaluateLatticeOffset(centersWindow, start, spacing, N, score)) {
-				continue;
-			}
-
-			// Selection criteria for this window:
-			// maximize explained structure first (inliers/span), then minimize alignment error.
-			static constexpr double RMS_EPS = 1e-6;                                                    //!< Epsilon for RMS comparisons (numerical stability)
-			const bool betterInliers        = score.inliers > bestForWindow.inliers;                   //!< Prefer more matched lattice indices
-			const bool equalInliers         = score.inliers == bestForWindow.inliers;                  //!< Tie on inliers
-			const bool betterSpan           = score.span > bestForWindow.span;                         //!< Prefer larger covered index span
-			const bool equalSpan            = score.span == bestForWindow.span;                        //!< Tie on span
-			const bool betterRms            = score.rms + RMS_EPS < bestForWindow.rms;                 //!< Prefer smaller RMS alignment error
-			const bool equalRms             = std::abs(score.rms - bestForWindow.rms) <= RMS_EPS;      //!< Tie on RMS
-			const bool betterOffset         = std::abs(score.offset) < std::abs(bestForWindow.offset); //!< Prefer smaller |offset| (more centered indexing)
-
-			if (betterInliers || (equalInliers && (betterSpan || (equalSpan && (betterRms || (equalRms && betterOffset)))))) {
-				bestForWindow      = score;
-				bestStartForWindow = start;
-			}
-		}
-
-		if (!std::isfinite(bestForWindow.rms) || bestForWindow.inliers == 0) {
-			continue;
-		}
-
-		// 3.6 Select the best variant for this N using a composite objective:
-		//     objective = rms + lambdaGap * gapRms + lambdaMiss * missingLines + lambdaSpacing * |spacing - globalModeSpacing|.
-		// The spacing consistency term stabilizes selection when drop-one variants can overfit a subset.
-		static constexpr double RMS_EPS  = 1e-6; //!< Epsilon for floating comparisons
-		static constexpr double LAMBDA_G = 0.35; //!< Weight for adjacent-gap irregularity
-		static constexpr double LAMBDA_M = 2.00; //!< Weight per missing lattice line (N - inliers)
-		static constexpr double LAMBDA_S = 1.50; //!< Weight for spacing deviation from global mode spacing
-
-		const double missCur        = static_cast<double>(N) - static_cast<double>(bestForWindow.inliers);
-		const double missBest       = static_cast<double>(N) - static_cast<double>(bestForN.inliers);
-		const double spacingDevCur  = std::isfinite(globalModeSpacing) ? std::abs(spacing - globalModeSpacing) : 0.0;
-		const double spacingDevBest = std::isfinite(globalModeSpacing) ? std::abs(bestSpacingForN - globalModeSpacing) : 0.0;
-		const double objectiveCur   = bestForWindow.rms + LAMBDA_G * gapRms + LAMBDA_M * missCur + LAMBDA_S * spacingDevCur;
-		const double objectiveBest  = bestForN.rms + LAMBDA_G * bestGapRmsForN + LAMBDA_M * missBest + LAMBDA_S * spacingDevBest;
-
-		const bool betterObjective  = objectiveCur + RMS_EPS < objectiveBest;
-		const bool equalObjective   = std::abs(objectiveCur - objectiveBest) <= RMS_EPS;
-		const bool betterInliers    = bestForWindow.inliers > bestForN.inliers;
-		const bool equalInliers     = bestForWindow.inliers == bestForN.inliers;
-		const bool betterSpan       = bestForWindow.span > bestForN.span;
-		const bool equalSpan        = bestForWindow.span == bestForN.span;
-		const bool betterGapRms     = gapRms + RMS_EPS < bestGapRmsForN;
-		const bool equalGapRms      = std::abs(gapRms - bestGapRmsForN) <= RMS_EPS;
-		const bool betterRms        = bestForWindow.rms + RMS_EPS < bestForN.rms;
-		const bool equalRms         = std::abs(bestForWindow.rms - bestForN.rms) <= RMS_EPS;
-		const bool betterSpacingDev = spacingDevCur + RMS_EPS < spacingDevBest;
-		const bool equalSpacingDev  = std::abs(spacingDevCur - spacingDevBest) <= RMS_EPS;
-		const bool preferLeftWindow = wStart < bestWindowStartForN;
-
-		const bool selectCurrent =
-		        betterObjective ||
-		        (equalObjective &&
-				 (betterInliers ||
-				  (equalInliers &&
-				   (betterSpan || (equalSpan && (betterGapRms || (equalGapRms && (betterRms || (equalRms && (betterSpacingDev ||
-				                                                                                             (equalSpacingDev && preferLeftWindow)))))))))));
-
-		if (selectCurrent) {
-			bestForN            = bestForWindow;
-			bestStartForN       = bestStartForWindow;
-			bestSpacingForN     = spacing;
-			bestPhaseForN       = phase;
-			bestWindowStartForN = wStart;
-			bestGapRmsForN      = gapRms;
+//! Integer offsets to test: start = phase + offset * spacing. They come from mapping detections to approximate lattice indices.
+static std::vector<int> candidateOffsets(const std::vector<double>& centers, const double phase, const double spacing, const std::size_t N) {
+	std::vector<int> offsets; // unique offsets to test
+	offsets.reserve(centers.size() * N);
+	for (const double c: centers) {
+		const int k = static_cast<int>(std::lround((c - phase) / spacing)); // approximate lattice index of the detection
+		for (int j = 0; std::cmp_less(j, N); ++j) {                         // j = candidate lattice index [0..N-1]
+			offsets.push_back(k - j);
 		}
 	}
 
-	if (!std::isfinite(bestForN.rms) || bestForN.inliers == 0u) {
+	std::ranges::sort(offsets);
+	offsets.erase(std::ranges::unique(offsets).begin(), offsets.end());
+	return offsets;
+}
+
+//! Selection within one variant: maximize explained structure first (inliers/span), then minimize alignment error.
+static bool isBetterOffset(const LatticeScore& score, const LatticeScore& best) {
+	static constexpr double RMS_EPS = 1e-6;                                           //!< Epsilon for RMS comparisons (numerical stability)
+	const bool betterInliers        = score.inliers > best.inliers;                   //!< Prefer more matched lattice indices
+	const bool equalInliers         = score.inliers == best.inliers;                  //!< Tie on inliers
+	const bool betterSpan           = score.span > best.span;                         //!< Prefer larger covered index span
+	const bool equalSpan            = score.span == best.span;                        //!< Tie on span
+	const bool betterRms            = score.rms + RMS_EPS < best.rms;                 //!< Prefer smaller RMS alignment error
+	const bool equalRms             = std::abs(score.rms - best.rms) <= RMS_EPS;      //!< Tie on RMS
+	const bool betterOffset         = std::abs(score.offset) < std::abs(best.offset); //!< Prefer smaller |offset| (more centered indexing)
+
+	return betterInliers || (equalInliers && (betterSpan || (equalSpan && (betterRms || (equalRms && betterOffset)))));
+}
+
+/*! Fit a lattice of size N to the detections of one variant.
+ *  Estimates spacing from the modal adjacent gap (modeGap()), phase by clustering modulo residuals (dominantResidualPhase()),
+ *  then scores every integer offset by inliers/span + RMS and keeps the best.
+ * \return Nullopt if no lattice fits.
+ */
+static std::optional<VariantFit> fitVariant(const Variant& variant, const std::size_t N) {
+	const std::vector<double>& centers = variant.centers;
+	if (centers.size() < 2) {
+		return std::nullopt;
+	}
+
+	// 1. Estimate spacing from adjacent gaps (windowed to reduce influence of border outliers).
+	const std::vector<double> gaps = adjacentGaps(centers); //!< Adjacent gaps (px)
+	const double spacing           = modeGap(gaps, 4.0);    // spacing estimate (px)
+	if (spacing < 1e-6 || !std::isfinite(spacing)) {
+		return std::nullopt;
+	}
+
+	// 2. Gap regularity (tie-break within this N): true grid lines have near-constant adjacent gaps.
+	double gapSumSq = 0.0; //!< sum of squared gap residuals
+	for (const auto g: gaps) {
+		const double d = g - spacing;
+		gapSumSq += d * d;
+	}
+	const double gapRms = gaps.empty() ? std::numeric_limits<double>::infinity() : std::sqrt(gapSumSq / static_cast<double>(gaps.size()));
+
+	// 3. Estimate phase from modulo residual clustering.
+	const double phase = dominantResidualPhase(centers, spacing); // phase r* (px)
+
+	// 4. Evaluate each offset and keep the best.
+	VariantFit fit{.spacing = spacing, .phase = phase, .gapRms = gapRms, .windowStart = variant.windowStart};
+	for (const int offset: candidateOffsets(centers, phase, spacing, N)) {
+		const double start = phase + static_cast<double>(offset) * spacing; //!< candidate grid[0] (px)
+
+		LatticeScore score{}; //!< score for this candidate start
+		score.offset = offset;
+		if (!evaluateLatticeOffset(centers, start, spacing, N, score)) {
+			continue;
+		}
+		if (isBetterOffset(score, fit.score)) {
+			fit.score = score;
+			fit.start = start;
+		}
+	}
+
+	if (!std::isfinite(fit.score.rms) || fit.score.inliers == 0) {
+		return std::nullopt;
+	}
+	return fit;
+}
+
+/*! Select the best variant for this N using a composite objective:
+ *    objective = rms + lambdaGap * gapRms + lambdaMiss * missingLines + lambdaSpacing * |spacing - globalModeSpacing|.
+ *  The spacing consistency term stabilizes selection when drop-one variants can overfit a subset.
+ */
+static bool isBetterVariant(const VariantFit& current, const VariantFit& best, const std::size_t N, const double globalModeSpacing) {
+	static constexpr double RMS_EPS  = 1e-6; //!< Epsilon for floating comparisons
+	static constexpr double LAMBDA_G = 0.35; //!< Weight for adjacent-gap irregularity
+	static constexpr double LAMBDA_M = 2.00; //!< Weight per missing lattice line (N - inliers)
+	static constexpr double LAMBDA_S = 1.50; //!< Weight for spacing deviation from global mode spacing
+
+	const double missCur        = static_cast<double>(N) - static_cast<double>(current.score.inliers);
+	const double missBest       = static_cast<double>(N) - static_cast<double>(best.score.inliers);
+	const double spacingDevCur  = std::isfinite(globalModeSpacing) ? std::abs(current.spacing - globalModeSpacing) : 0.0;
+	const double spacingDevBest = std::isfinite(globalModeSpacing) ? std::abs(best.spacing - globalModeSpacing) : 0.0;
+	const double objectiveCur   = current.score.rms + LAMBDA_G * current.gapRms + LAMBDA_M * missCur + LAMBDA_S * spacingDevCur;
+	const double objectiveBest  = best.score.rms + LAMBDA_G * best.gapRms + LAMBDA_M * missBest + LAMBDA_S * spacingDevBest;
+
+	const bool betterObjective  = objectiveCur + RMS_EPS < objectiveBest;
+	const bool equalObjective   = std::abs(objectiveCur - objectiveBest) <= RMS_EPS;
+	const bool betterInliers    = current.score.inliers > best.score.inliers;
+	const bool equalInliers     = current.score.inliers == best.score.inliers;
+	const bool betterSpan       = current.score.span > best.score.span;
+	const bool equalSpan        = current.score.span == best.score.span;
+	const bool betterGapRms     = current.gapRms + RMS_EPS < best.gapRms;
+	const bool equalGapRms      = std::abs(current.gapRms - best.gapRms) <= RMS_EPS;
+	const bool betterRms        = current.score.rms + RMS_EPS < best.score.rms;
+	const bool equalRms         = std::abs(current.score.rms - best.score.rms) <= RMS_EPS;
+	const bool betterSpacingDev = spacingDevCur + RMS_EPS < spacingDevBest;
+	const bool equalSpacingDev  = std::abs(spacingDevCur - spacingDevBest) <= RMS_EPS;
+	const bool preferLeftWindow = current.windowStart < best.windowStart;
+
+	return betterObjective ||
+	       (equalObjective &&
+	        (betterInliers ||
+	         (equalInliers &&
+	          (betterSpan || (equalSpan && (betterGapRms || (equalGapRms && (betterRms || (equalRms && (betterSpacingDev || (equalSpacingDev && preferLeftWindow)))))))))));
+}
+
+/*! Fit a 1D equally-spaced lattice to candidate centers for a fixed N.
+ *  Every variant of the detections (buildVariants()) gets its own fit (fitVariant()), the best one (isBetterVariant()) is
+ *  reconstructed as the full lattice.
+ *
+ * \param [in] centersSorted Sorted candidate center positions for one axis (pixels).
+ * \param [in] N             Board size to fit (number of lines on this axis).
+ * \return     Selected lattice positions (size = N). Nullopt if no lattice fit was found.
+ */
+static std::optional<std::vector<double>> selectGridByLatticeFit(const std::vector<double>& centersSorted, const std::size_t N) {
+	// Need enough detections to estimate spacing/phase robustly.
+	if (centersSorted.size() < 6) {
+		return std::nullopt;
+	}
+
+	// Global mode spacing from the full axis candidates (used as a consistency prior across variants).
+	const double globalModeSpacing = modeGap(adjacentGaps(centersSorted), 4.0);
+
+	VariantFit best{}; //!< Best fit for this N
+	for (const Variant& variant: buildVariants(centersSorted, N)) {
+		const auto fit = fitVariant(variant, N);
+		if (fit && isBetterVariant(*fit, best, N, globalModeSpacing)) {
+			best = *fit;
+		}
+	}
+
+	if (!std::isfinite(best.score.rms) || best.score.inliers == 0u) {
 		DEBUG_LOG(std::format(" - Fit N={}: no valid lattice fit\n", N));
-		return false;
+		return std::nullopt;
 	}
 
-	DEBUG_LOG(std::format(" - Fit N={}: rms={:.3f}px inliers={}/{} span={} gapRms={:.3f}px windowStart={}\n", N, bestForN.rms, bestForN.inliers, N,
-	                      bestForN.span, bestGapRmsForN, bestWindowStartForN));
+	DEBUG_LOG(std::format(" - Fit N={}: rms={:.3f}px inliers={}/{} span={} gapRms={:.3f}px windowStart={}\n", N, best.score.rms, best.score.inliers, N,
+	                      best.score.span, best.gapRms, best.windowStart));
 
-	// 4. Reconstruct the full lattice for this N.
-	outGrid.resize(N);
+	// Reconstruct the full lattice for this N.
+	std::vector<double> grid(N);
 	for (std::size_t k = 0u; k < N; ++k) { // k = lattice line index
-		outGrid[k] = bestStartForN + static_cast<double>(k) * bestSpacingForN;
+		grid[k] = best.start + static_cast<double>(k) * best.spacing;
 	}
 
-	DEBUG_LOG(std::format("Selected N={} spacing={:.3f} phase={:.3f} offset={} rms={:.3f}px inliers={}/{} windowStart={}\n", N, bestSpacingForN, bestPhaseForN,
-	                      bestForN.offset, bestForN.rms, bestForN.inliers, N, bestWindowStartForN));
+	DEBUG_LOG(std::format("Selected N={} spacing={:.3f} phase={:.3f} offset={} rms={:.3f}px inliers={}/{} windowStart={}\n", N, best.spacing, best.phase,
+	                      best.score.offset, best.score.rms, best.score.inliers, N, best.windowStart));
 
-	return true;
+	return grid;
+}
+
+static bool isValidBoardSize(const std::size_t n) {
+	return n == 9u || n == 13u || n == 19u;
+}
+
+//! How well a candidate's implied span matches the expected axis extent. 1.0 = perfect match.
+//! Rejects a smaller N that only "explains" the detections because occlusion removed some. 0 disables it.
+static double extentFitScore(const double span, const double expectedExtent) {
+	if (!(expectedExtent > 0.0) || !std::isfinite(span)) {
+		return 1.0;
+	}
+	const double ratio = span / expectedExtent;
+	return 1.0 / (1.0 + std::abs(ratio - 1.0));
+}
+
+static double safeRatio(const std::size_t num, const std::size_t den) {
+	return den == 0u ? 0.0 : static_cast<double>(num) / static_cast<double>(den);
+}
+
+static double harmonicMean(const double a, const double b) {
+	const double sum = a + b;
+	return (sum <= 0.0) ? 0.0 : (2.0 * a * b) / sum;
+}
+
+static bool isBetterJointCandidate(const JointCandidate& lhs, const JointCandidate& rhs) {
+	static constexpr double SCORE_EPS = 1e-12; //!< Epsilon for score comparisons.
+	static constexpr double RMS_EPS   = 1e-6;  //!< Epsilon for RMS comparisons.
+
+	if (std::abs(lhs.score - rhs.score) > SCORE_EPS) {
+		return lhs.score > rhs.score;
+	}
+	if (std::abs(lhs.rms - rhs.rms) > RMS_EPS) {
+		return lhs.rms < rhs.rms; // Prefer smaller alignment error.
+	}
+	if (lhs.inliersTotal != rhs.inliersTotal) {
+		return lhs.inliersTotal > rhs.inliersTotal; // Prefer more absolute inliers.
+	}
+	return rhs.N == 0u || lhs.N < rhs.N; // Deterministic tie-break.
+}
+
+//! Fit both axes for board size N and score them together. Nullopt if an axis has no lattice fit.
+static std::optional<JointCandidate> fitJoint(const std::vector<double>& vCenters, const std::vector<double>& hCenters, const std::size_t N,
+                                              const double expectedExtentV, const double expectedExtentH) {
+	auto vGrid = selectGridByLatticeFit(vCenters, N); //!< Fitted vertical grid for this N
+	if (!vGrid) {
+		return std::nullopt;
+	}
+	auto hGrid = selectGridByLatticeFit(hCenters, N); //!< Fitted horizontal grid for this N
+	if (!hGrid) {
+		return std::nullopt;
+	}
+
+	// Just need two lines for spacing calculation
+	if (vGrid->size() < 2u || hGrid->size() < 2u) {
+		return std::nullopt;
+	}
+
+	const double vStart   = vGrid->front();            //!< Vertical grid[0] (px)
+	const double vSpacing = (*vGrid)[1] - (*vGrid)[0]; //!< Vertical spacing (px)
+	const double hStart   = hGrid->front();            //!< Horizontal grid[0] (px)
+	const double hSpacing = (*hGrid)[1] - (*hGrid)[0]; //!< Horizontal spacing (px)
+	if (!(vSpacing > 1e-6 && hSpacing > 1e-6 && std::isfinite(vSpacing) && std::isfinite(hSpacing))) {
+		return std::nullopt;
+	}
+
+	// Re-score against the full candidate lists to get robust inlier counts.
+	LatticeScore scoreV{}; //!< Vertical axis score vs all candidates
+	LatticeScore scoreH{}; //!< Horizontal axis score vs all candidates
+	if (!evaluateLatticeOffset(vCenters, vStart, vSpacing, N, scoreV)) {
+		return std::nullopt;
+	}
+	if (!evaluateLatticeOffset(hCenters, hStart, hSpacing, N, scoreH)) {
+		return std::nullopt;
+	}
+
+	const auto totalInliers   = scoreV.inliers + scoreH.inliers;                            //!< Total explained lines
+	const double completeness = safeRatio(totalInliers, 2u * N);                            //!< Fraction of lattice lines explained.
+	const double coverage     = safeRatio(totalInliers, vCenters.size() + hCenters.size()); //!< Fraction of detections explained.
+	const double balanced     = harmonicMean(completeness, coverage);                       //!< Joint quality (avoid N-size bias).
+	const double rms          = (totalInliers > 0)                                          //!< Combined weighted RMS (px)
+	                                    ? std::sqrt((scoreV.rms * scoreV.rms * static_cast<double>(scoreV.inliers) +
+	                                                 scoreH.rms * scoreH.rms * static_cast<double>(scoreH.inliers)) /
+	                                                static_cast<double>(totalInliers))
+	                                    : std::numeric_limits<double>::infinity();
+
+	// This N's implied physical span (outermost fitted lines), compared against the known board extent.
+	const double spanV     = vGrid->back() - vGrid->front();
+	const double spanH     = hGrid->back() - hGrid->front();
+	const double extentFit = harmonicMean(extentFitScore(spanV, expectedExtentV), extentFitScore(spanH, expectedExtentH));
+
+	// Multiplied rather than ranked one after the other: expectedExtent depends on how BoardFinder framed
+	// the board, which varies too much for it to overrule the line evidence on its own.
+	const double score = extentFit * balanced;
+
+	DEBUG_LOG(std::format(" - Joint N={}: spanV={:.1f}/{:.1f} spanH={:.1f}/{:.1f} extentFit={:.3f} balanced={:.3f} completeness={:.3f} coverage={:.3f} "
+	                      "rms={:.3f}px inliers={} score={:.3f}\n",
+	                      N, spanV, expectedExtentV, spanH, expectedExtentH, extentFit, balanced, completeness, coverage, rms, totalInliers, score));
+
+	return JointCandidate{.N = N, .score = score, .rms = rms, .inliersTotal = totalInliers, .v = std::move(*vGrid), .h = std::move(*hGrid)};
 }
 
 bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hCenters, std::vector<double>& vGrid, std::vector<double>& hGrid,
               const std::vector<std::size_t>& candidateNs, double expectedExtentV, double expectedExtentH) {
-	const auto isValidN = [](std::size_t n) { // helper: is n a legal board size?
-		return n == 9u || n == 13u || n == 19u;
-	};
-
-	// Score how well a candidate's implied span matches the expected axis extent. 1.0 = perfect match.
-	// Rejects a smaller N that only "explains" the detections because occlusion removed some. 0 disables it.
-	const auto extentFitScore = [](double span, double expectedExtent) -> double {
-		if (!(expectedExtent > 0.0) || !std::isfinite(span)) {
-			return 1.0;
-		}
-		const double ratio = span / expectedExtent;
-		return 1.0 / (1.0 + std::abs(ratio - 1.0));
-	};
-
 #ifndef NDEBUG
 	// Estimate a spacing from the vertical axis for logging / sanity checks.
-	[[maybe_unused]]
-	std::vector<double> gaps; // Gap size between candidate vertical lines (px)
-	if (vCenters.size() > 1u) {
-		gaps.reserve(vCenters.size() - 1u);
-	}
-	for (size_t i = 0; i + 1 < vCenters.size(); ++i) { // i = index into vCenters
-		gaps.push_back(vCenters[i + 1] - vCenters[i]);
-	}
-
-	DEBUG_LOG("DEBUG: Estimated spacing s=" << modeGap(gaps, 4.0));
+	DEBUG_LOG("DEBUG: Estimated spacing s=" << modeGap(adjacentGaps(vCenters), 4.0));
 #endif
 
 	std::vector<std::size_t> NsAll; //!< Candidate board sizes to evaluate.
 	NsAll.reserve(candidateNs.size());
 	for (const auto n: candidateNs) {
-		if (isValidN(n)) {
+		if (isValidBoardSize(n)) {
 			NsAll.push_back(n);
 		}
 	}
@@ -539,128 +627,27 @@ bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hC
 
 	// Jointly select N using both axes. This avoids locking onto a wrong N when one axis happens to
 	// have an exact valid count due to missing detections (e.g., 13x13 board with 9 detected lines).
-	struct JointCandidate {
-		std::size_t N{0u};                                   //!< Board size
-		double score{0.0};                                   //!< Combined ranking score; larger is better
-		double rms{std::numeric_limits<double>::infinity()}; //!< Combined weighted RMS (px)
-		std::size_t inliersTotal{0u};                        //!< ScoreV.inliers + scoreH.inliers
-		std::vector<double> v;                               //!< Fitted vertical grid for this N
-		std::vector<double> h;                               //!< Fitted horizontal grid for this N
-	};
-
-	const auto safeRatio = [](const std::size_t num, const std::size_t den) -> double {
-		return den == 0u ? 0.0 : static_cast<double>(num) / static_cast<double>(den);
-	};
-
-	const auto harmonicMean = [](const double a, const double b) -> double {
-		const double sum = a + b;
-		return (sum <= 0.0) ? 0.0 : (2.0 * a * b) / sum;
-	};
-
-	const auto isBetterJointCandidate = [](const JointCandidate& lhs, const JointCandidate& rhs) -> bool {
-		static constexpr double SCORE_EPS = 1e-12; //!< Epsilon for score comparisons.
-		static constexpr double RMS_EPS   = 1e-6;  //!< Epsilon for RMS comparisons.
-
-		if (std::abs(lhs.score - rhs.score) > SCORE_EPS) {
-			return lhs.score > rhs.score;
-		}
-		if (std::abs(lhs.rms - rhs.rms) > RMS_EPS) {
-			return lhs.rms < rhs.rms; // Prefer smaller alignment error.
-		}
-		if (lhs.inliersTotal != rhs.inliersTotal) {
-			return lhs.inliersTotal > rhs.inliersTotal; // Prefer more absolute inliers.
-		}
-		return rhs.N == 0u || lhs.N < rhs.N; // Deterministic tie-break.
-	};
-
-	JointCandidate best{}; // best joint candidate so far
-	bool hasBest = false;  // whether best is initialized
-
-	// 1 Evaluate each N and keep the best joint score.
+	std::optional<JointCandidate> best;
 	for (const auto N: NsAll) {
-		std::vector<double> vTmp; //!< Fitted vertical grid for this N
-		std::vector<double> hTmp; //!< Fitted horizontal grid for this N
-
-		if (!selectGridByLatticeFit(vCenters, N, vTmp)) {
-			continue;
-		}
-		if (!selectGridByLatticeFit(hCenters, N, hTmp)) {
-			continue;
-		}
-
-		// Just need two lines for spacing calculation
-		if (vTmp.size() < 2u || hTmp.size() < 2u) {
-			continue;
-		}
-
-		const double vStart   = vTmp.front();      //!< Vertical grid[0] (px)
-		const double vSpacing = vTmp[1] - vTmp[0]; //!< Vertical spacing (px)
-		const double hStart   = hTmp.front();      //!< Horizontal grid[0] (px)
-		const double hSpacing = hTmp[1] - hTmp[0]; //!< Horizontal spacing (px)
-		if (!(vSpacing > 1e-6 && hSpacing > 1e-6 && std::isfinite(vSpacing) && std::isfinite(hSpacing))) {
-			continue;
-		}
-
-		// Re-score against the full candidate lists to get robust inlier counts.
-		LatticeScore scoreV{}; //!< Vertical axis score vs all candidates
-		LatticeScore scoreH{}; //!< Horizontal axis score vs all candidates
-		if (!evaluateLatticeOffset(vCenters, vStart, vSpacing, N, scoreV)) {
-			continue;
-		}
-		if (!evaluateLatticeOffset(hCenters, hStart, hSpacing, N, scoreH)) {
-			continue;
-		}
-
-		const auto totalInliers   = scoreV.inliers + scoreH.inliers;                            //!< Total explained lines
-		const double completeness = safeRatio(totalInliers, 2u * N);                            //!< Fraction of lattice lines explained.
-		const double coverage     = safeRatio(totalInliers, vCenters.size() + hCenters.size()); //!< Fraction of detections explained.
-		const double balanced     = harmonicMean(completeness, coverage);                       //!< Joint quality (avoid N-size bias).
-		const double rms          = (totalInliers > 0)                                          //!< Combined weighted RMS (px)
-		                                    ? std::sqrt((scoreV.rms * scoreV.rms * static_cast<double>(scoreV.inliers) +
-		                                                 scoreH.rms * scoreH.rms * static_cast<double>(scoreH.inliers)) /
-		                                                static_cast<double>(totalInliers))
-		                                    : std::numeric_limits<double>::infinity();
-
-		// This N's implied physical span (outermost fitted lines), compared against the known board extent.
-		const double spanV     = vTmp.back() - vTmp.front();
-		const double spanH     = hTmp.back() - hTmp.front();
-		const double extentFit = harmonicMean(extentFitScore(spanV, expectedExtentV), extentFitScore(spanH, expectedExtentH));
-
-		// Multiplied rather than ranked one after the other: expectedExtent depends on how BoardFinder framed
-		// the board, which varies too much for it to overrule the line evidence on its own.
-		const double score = extentFit * balanced;
-
-		DEBUG_LOG(std::format(" - Joint N={}: spanV={:.1f}/{:.1f} spanH={:.1f}/{:.1f} extentFit={:.3f} balanced={:.3f} completeness={:.3f} coverage={:.3f} "
-		                      "rms={:.3f}px inliers={} score={:.3f}\n",
-		                      N, spanV, expectedExtentV, spanH, expectedExtentH, extentFit, balanced, completeness, coverage, rms, totalInliers, score));
-
-		JointCandidate current{};
-		current.N            = N;
-		current.score        = score;
-		current.rms          = rms;
-		current.inliersTotal = totalInliers;
-		current.v            = std::move(vTmp);
-		current.h            = std::move(hTmp);
-
-		if (!hasBest || isBetterJointCandidate(current, best)) {
-			hasBest = true;
-			best    = std::move(current);
+		auto current = fitJoint(vCenters, hCenters, N, expectedExtentV, expectedExtentH);
+		if (current && (!best || isBetterJointCandidate(*current, *best))) {
+			best = std::move(current);
 		}
 	}
 
-	// 3. Must have a valid selection.
-	if (!hasBest || best.N == 0) {
+	// Must have a valid selection.
+	if (!best || best->N == 0) {
 		return false;
 	}
 
-	// 4. Output fitted lattices for both axes.
-	//    Even when detections happen to have exactly N candidates, one or more can still be a border artifact
-	//    replacing a true grid line. Always using the fitted lattice avoids locking onto that failure mode.
-	vGrid = std::move(best.v);
-	hGrid = std::move(best.h);
+	// Output fitted lattices for both axes.
+	// Even when detections happen to have exactly N candidates, one or more can still be a border artifact
+	// replacing a true grid line. Always using the fitted lattice avoids locking onto that failure mode.
+	vGrid = std::move(best->v);
+	hGrid = std::move(best->h);
 
-	// 6. Ensure consistency.
-	return isValidN(vGrid.size()) && isValidN(hGrid.size()) && vGrid.size() == hGrid.size();
+	// Ensure consistency.
+	return isValidBoardSize(vGrid.size()) && isValidBoardSize(hGrid.size()) && vGrid.size() == hGrid.size();
 }
 
 bool findGrid(const std::vector<double>& vCenters, const std::vector<double>& hCenters, std::vector<double>& vGrid, std::vector<double>& hGrid,
