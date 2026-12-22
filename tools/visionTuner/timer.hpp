@@ -17,7 +17,7 @@ public:
 
 	void start();
 	void stop();
-	bool isActive();
+	bool isActive() const;
 	void setPeriod(const unsigned ms);
 
 private:

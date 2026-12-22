@@ -20,7 +20,7 @@ struct Vision::State {
 	explicit State(const Source input)
 	    : source(input) {
 	}
-	void boardLoop(); //!< Vision thread.
+	void boardLoop() const; //!< Vision thread.
 
 	Source source;                        //!< Source input for the board detection.
 	core::RectifiedBoard board;           //!< Result of the setup process.
@@ -272,7 +272,7 @@ void Vision::stop() {
 }
 
 
-void Vision::State::boardLoop() {
+void Vision::State::boardLoop() const {
 	while (running.load()) {
 		assert(false); // TODO: Implement
 	}

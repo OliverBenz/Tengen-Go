@@ -108,8 +108,10 @@ void verifyRectifiedBoard(const RectifiedBoard& board, const GeometryGroundTruth
 
 //! Min-dimension of the axis-aligned bounding box of 4 points, in image-space pixels.
 float minimumCornerPointDistance(const std::array<cv::Point2f, 4>& points) {
-	float minX = points[0].x, maxX = points[0].x;
-	float minY = points[0].y, maxY = points[0].y;
+	float minX = points[0].x;
+	float maxX = points[0].x;
+	float minY = points[0].y;
+	float maxY = points[0].y;
 	for (const auto& p: points) {
 		minX = std::min(minX, p.x);
 		maxX = std::max(maxX, p.x);

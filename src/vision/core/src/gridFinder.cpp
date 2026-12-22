@@ -111,7 +111,9 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 
 
 	// 1. Preprocess again
-	cv::Mat gray, blur, edges;
+	cv::Mat gray;
+	cv::Mat blur;
+	cv::Mat edges;
 	cv::cvtColor(internal::enhanceWarpContrast(input.imageB0), gray, cv::COLOR_BGR2GRAY); // Greyscale
 	if (debugger)
 		debugger->add("Grayscale", gray);
@@ -164,7 +166,10 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	DEBUG_LOG("Vertical lines: " << vertical.size() << "\n Horizontal lines: " << horizontal.size());
 
 	// Group together lines (one grid line has finite thickness -> detected as many lines)
-	std::vector<Line1D> v1d, h1d;
+	std::vector<Line1D> v1d;
+	std::vector<Line1D> h1d;
+	v1d.reserve(vertical.size());
+	h1d.reserve(horizontal.size());
 	auto segLen = [](const cv::Vec4i& l) {
 		double dx = l[2] - l[0];
 		double dy = l[3] - l[1];
@@ -251,7 +256,8 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 
 #ifndef NDEBUG
 		// Debug: Verify if the grid is found with a second algorithm.
-		std::vector<double> vGridTest{}, hGridTest{};
+		std::vector<double> vGridTest{};
+		std::vector<double> hGridTest{};
 		const std::vector<std::size_t> validationNs = {Nv};
 		const bool validated =
 		        findGrid(vGrid, hGrid, vGridTest, hGridTest, validationNs, static_cast<double>(input.imageB0.cols), static_cast<double>(input.imageB0.rows));

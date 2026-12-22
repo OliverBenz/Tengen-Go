@@ -92,7 +92,8 @@ bool SessionGameInfo::isDeltaApplicable(const GameDelta& delta) const {
 	if (delta.move.moveId <= lastMoveId) {
 		Logger().Log(Logging::LogLevel::Error, "Game delta sent to client twice.");
 		return false;
-	} else if (delta.move.moveId > lastMoveId + 1) {
+	}
+	if (delta.move.moveId > lastMoveId + 1) {
 		Logger().Log(Logging::LogLevel::Error, "Game delta missing updates; applying latest update only.");
 
 		// TODO: Query missing move and apply update first.
