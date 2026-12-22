@@ -2,6 +2,7 @@
 
 #include "engine/gtpEngine.hpp"
 
+#include "gtp.hpp"
 #include "subProcess.hpp"
 
 #include <atomic>
@@ -35,9 +36,9 @@ private:
 	bool canNotify() const;                   //!< False once stop() silenced the answers.
 
 private:
-	bool launch(const Launch& command);
-	bool setupGame(const std::vector<std::string>& engineCommands);
-	bool sendCommand(const std::string& command, std::string& response); //!< Send one GTP command and wait for its response.
+	gtp::GtpResult<void> launch(const Launch& command);
+	gtp::GtpResult<void> setupGame(const std::vector<std::string>& engineCommands);
+	gtp::GtpResult<std::string> sendCommand(const std::string& command); //!< Send one GTP command and wait for its response value.
 
 private:
 	SubProcess m_process;

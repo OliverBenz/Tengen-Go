@@ -6,6 +6,7 @@
 #include <charconv>
 #include <format>
 #include <string_view>
+#include <utility>
 
 namespace tengen::engine::gtp {
 
@@ -74,15 +75,15 @@ static bool equalsIgnoreCase(const std::string_view lhs, const std::string_view 
 	return std::ranges::equal(lhs, rhs, sameLetter);
 }
 
-bool parseResponse(const std::string& raw, std::string& value) {
+GtpResult<std::string> parseResponse(const std::string& raw) {
 	const std::string_view body = trim(raw);
 	if (body.empty()) {
-		return false;
+		return std::unexpected("Empty response");
 	}
 
 	const bool success = body.front() == '=';
 	if (!success && body.front() != '?') {
-		return false; // Not a GTP response at all.
+		return std::unexpected(std::format("Not a GTP response: {}", body));
 	}
 
 	// The status may carry the id of the command it answers. We never send one, so this is defensive.
@@ -91,8 +92,11 @@ bool parseResponse(const std::string& raw, std::string& value) {
 		++valueStart;
 	}
 
-	value = std::string(trim(body.substr(valueStart)));
-	return success;
+	auto value = std::string(trim(body.substr(valueStart)));
+	if (!success) {
+		return std::unexpected(std::move(value));
+	}
+	return value;
 }
 
 //! Convert a GTP column letter to a board column.
@@ -121,31 +125,21 @@ static bool row(const std::string_view number, const unsigned boardSize, unsigne
 	return true;
 }
 
-bool parseMove(const std::string& value, const unsigned boardSize, BotMove& move) {
+GtpResult<BotMove> parseMove(const std::string& value, const unsigned boardSize) {
 	if (equalsIgnoreCase(value, "pass")) {
-		move = tengen::Pass{};
-		return true;
+		return tengen::Pass{};
 	}
 	if (equalsIgnoreCase(value, "resign")) {
-		move = Resign{};
-		return true;
+		return Resign{};
 	}
 
 	// Anything else is a vertex: the column letter followed by the row number.
-	if (value.size() < 2u) {
-		return false;
-	}
-
 	tengen::Coord position{};
-	if (!column(value.front(), position.x) || position.x >= boardSize) {
-		return false;
+	const bool isVertex = value.size() >= 2u && column(value.front(), position.x) && position.x < boardSize && row(std::string_view(value).substr(1u), boardSize, position.y);
+	if (!isVertex) {
+		return std::unexpected(std::format("Not a move: {}", value));
 	}
-	if (!row(std::string_view(value).substr(1u), boardSize, position.y)) {
-		return false;
-	}
-
-	move = tengen::Place{position};
-	return true;
+	return tengen::Place{position};
 }
 
 } // namespace tengen::engine::gtp
