@@ -78,14 +78,14 @@ std::vector<ImageSet> discoverImageSets(const std::filesystem::path& root) {
 			continue;
 		}
 
-		std::sort(set.images.begin(), set.images.end(), [](const std::filesystem::path& lhs, const std::filesystem::path& rhs) {
+		std::ranges::sort(set.images, [](const std::filesystem::path& lhs, const std::filesystem::path& rhs) {
 			return naturalLess(lhs.filename().string(), rhs.filename().string());
 		});
 		set.labelled = loadGroundTruth(set.images.front()).has_value();
 		sets.push_back(std::move(set));
 	}
 
-	std::sort(sets.begin(), sets.end(), [](const ImageSet& lhs, const ImageSet& rhs) { return lhs.name < rhs.name; });
+	std::ranges::sort(sets, [](const ImageSet& lhs, const ImageSet& rhs) { return lhs.name < rhs.name; });
 	return sets;
 }
 

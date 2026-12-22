@@ -131,20 +131,20 @@ std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad) {
 	CV_Assert(quad.size() == 4u);
 
 	const auto idxMinSum =
-	        static_cast<int>(std::min_element(quad.begin(), quad.end(),
-			                                  [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x + left.y) < (right.x + right.y); }) -
+	        static_cast<int>(std::ranges::min_element(quad,
+			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x + left.y) < (right.x + right.y); }) -
 			                 quad.begin());
 	const auto idxMinDiff =
-	        static_cast<int>(std::min_element(quad.begin(), quad.end(),
-			                                  [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x - left.y) < (right.x - right.y); }) -
+	        static_cast<int>(std::ranges::min_element(quad,
+			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x - left.y) < (right.x - right.y); }) -
 			                 quad.begin());
 	const auto idxMaxSum =
-	        static_cast<int>(std::max_element(quad.begin(), quad.end(),
-			                                  [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x + left.y) < (right.x + right.y); }) -
+	        static_cast<int>(std::ranges::max_element(quad,
+			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x + left.y) < (right.x + right.y); }) -
 			                 quad.begin());
 	const auto idxMaxDiff =
-	        static_cast<int>(std::max_element(quad.begin(), quad.end(),
-			                                  [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x - left.y) < (right.x - right.y); }) -
+	        static_cast<int>(std::ranges::max_element(quad,
+			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x - left.y) < (right.x - right.y); }) -
 			                 quad.begin());
 
 	const bool unique = idxMinSum != idxMinDiff && idxMinSum != idxMaxSum && idxMinSum != idxMaxDiff && idxMinDiff != idxMaxSum && idxMinDiff != idxMaxDiff &&
@@ -163,7 +163,7 @@ std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad) {
 	for (std::size_t i = 0u; i < 4u; ++i) {
 		sortedByY[i] = quad[i];
 	}
-	std::sort(sortedByY.begin(), sortedByY.end(), [](const cv::Point2f& left, const cv::Point2f& right) {
+	std::ranges::sort(sortedByY, [](const cv::Point2f& left, const cv::Point2f& right) {
 		if (left.y == right.y) {
 			return left.x < right.x;
 		}
@@ -172,8 +172,8 @@ std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad) {
 
 	std::array<cv::Point2f, 2> topRow{sortedByY[0], sortedByY[1]};
 	std::array<cv::Point2f, 2> bottomRow{sortedByY[2], sortedByY[3]};
-	std::sort(topRow.begin(), topRow.end(), [](const cv::Point2f& left, const cv::Point2f& right) { return left.x < right.x; });
-	std::sort(bottomRow.begin(), bottomRow.end(), [](const cv::Point2f& left, const cv::Point2f& right) { return left.x < right.x; });
+	std::ranges::sort(topRow, [](const cv::Point2f& left, const cv::Point2f& right) { return left.x < right.x; });
+	std::ranges::sort(bottomRow, [](const cv::Point2f& left, const cv::Point2f& right) { return left.x < right.x; });
 
 	return {topRow[0], topRow[1], bottomRow[1], bottomRow[0]};
 }
@@ -243,7 +243,7 @@ std::vector<double> clusterWeighted1D(std::vector<Line1D> values, double eps) {
 		return {};
 	}
 
-	std::sort(values.begin(), values.end(), [](const Line1D& left, const Line1D& right) { return left.pos < right.pos; });
+	std::ranges::sort(values, [](const Line1D& left, const Line1D& right) { return left.pos < right.pos; });
 
 	std::vector<double> centers;
 	double weightSum   = values.front().weight;
@@ -503,7 +503,7 @@ std::optional<BoardCandidate> selectBestBoardCandidate(const std::vector<std::ve
 	for (int i = 0; i < static_cast<int>(contours.size()); ++i) {
 		sortedIndices[static_cast<std::size_t>(i)] = i;
 	}
-	std::sort(sortedIndices.begin(), sortedIndices.end(), [&](int left, int right) {
+	std::ranges::sort(sortedIndices, [&](int left, int right) {
 		return std::abs(cv::contourArea(contours[static_cast<std::size_t>(left)])) > std::abs(cv::contourArea(contours[static_cast<std::size_t>(right)]));
 	});
 
@@ -559,7 +559,7 @@ std::optional<BoardCandidate> selectBestBoardCandidate(const std::vector<std::ve
 		return std::nullopt;
 	}
 
-	std::sort(candidates.begin(), candidates.end(), [](const BoardCandidate& left, const BoardCandidate& right) { return left.score > right.score; });
+	std::ranges::sort(candidates, [](const BoardCandidate& left, const BoardCandidate& right) { return left.score > right.score; });
 
 	const double gridScoreWeight = usedRelaxedPass ? CANDIDATE_SCORING_SETTINGS.relaxedGridScoreWeight : CANDIDATE_SCORING_SETTINGS.strictGridScoreWeight;
 

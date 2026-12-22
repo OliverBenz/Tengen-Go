@@ -20,7 +20,7 @@ static std::expected<Board, std::string> readDotBWBoard(const std::filesystem::p
 	// Get first line, check board size.
 	std::string line;
 	std::getline(file, line);
-	line.erase(std::remove_if(line.begin(), line.end(), ::isspace), line.end());
+	std::erase_if(line, ::isspace);
 
 	const auto size = static_cast<unsigned>(line.size());
 	if (!isSupportedBoardSize(size)) {
@@ -30,7 +30,7 @@ static std::expected<Board, std::string> readDotBWBoard(const std::filesystem::p
 	Board board(size);
 	unsigned y = 0u; //!< Board y coordinate.
 	do {
-		line.erase(std::remove_if(line.begin(), line.end(), ::isspace), line.end());
+		std::erase_if(line, ::isspace);
 
 		assert(y < board.size());
 		if (line.size() != board.size()) {

@@ -79,7 +79,7 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	}
 
 	Corners corners{};
-	std::copy(bestCandidate->quad.begin(), bestCandidate->quad.end(), corners.begin());
+	std::ranges::copy(bestCandidate->quad, corners.begin());
 	return corners;
 }
 
@@ -100,7 +100,7 @@ WarpResult warpToCorners(const cv::Mat& image, const Corners& corners) {
 	cv::warpPerspective(image, warped, H, cv::Size(internal::WARP_OUT_SIZE, internal::WARP_OUT_SIZE));
 
 	WarpResult result{warped, H, {}};
-	std::copy(ordered.begin(), ordered.end(), result.contourCorners.begin());
+	std::ranges::copy(ordered, result.contourCorners.begin());
 	return result;
 }
 

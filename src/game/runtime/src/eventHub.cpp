@@ -13,9 +13,7 @@ void EventHub::subscribe(IAppSignalListener* listener, AppSignalMask signalMask)
 void EventHub::unsubscribe(IAppSignalListener* listener) {
 	std::lock_guard<std::mutex> lock(m_listenerMutex);
 
-	m_signalListeners.erase(
-	        std::remove_if(m_signalListeners.begin(), m_signalListeners.end(), [&](const SignalListenerEntry& e) { return e.listener == listener; }),
-	        m_signalListeners.end());
+	std::erase_if(m_signalListeners, [&](const SignalListenerEntry& e) { return e.listener == listener; });
 }
 
 void EventHub::signal(AppSignalMask mask) {

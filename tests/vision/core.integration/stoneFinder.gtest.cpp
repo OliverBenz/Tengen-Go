@@ -77,7 +77,7 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 static StoneState singleStoneOf(const StoneResult& result) {
 	const auto isStone = [](const StoneState state) { return state == StoneState::Black || state == StoneState::White; };
 
-	const auto stone = std::find_if(result.stones.begin(), result.stones.end(), isStone);
+	const auto stone = std::ranges::find_if(result.stones, isStone);
 	if (stone == result.stones.end() || std::any_of(std::next(stone), result.stones.end(), isStone)) {
 		return StoneState::Empty;
 	}

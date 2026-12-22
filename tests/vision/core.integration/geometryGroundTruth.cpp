@@ -1,9 +1,11 @@
 #include "geometryGroundTruth.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <nlohmann/json.hpp>
+#include <numeric>
 
 namespace tengen::vision::core {
 namespace gtest {
@@ -23,7 +25,7 @@ static std::array<cv::Point2f, 4> parsePoints(const nlohmann::json& array) {
 //! Permutation of \p actual minimizing the total matching distance to \p expected.
 static std::array<std::size_t, 4> bestMatchPermutation(const std::array<cv::Point2f, 4>& expected, const std::array<cv::Point2f, 4>& actual) {
 	std::array<std::size_t, 4> perm{};
-	std::iota(perm.begin(), perm.end(), std::size_t{0});
+	std::ranges::iota(perm, std::size_t{0});
 
 	std::array<std::size_t, 4> bestPerm = perm;
 	double bestCost                     = std::numeric_limits<double>::max();
@@ -36,7 +38,7 @@ static std::array<std::size_t, 4> bestMatchPermutation(const std::array<cv::Poin
 			bestCost = cost;
 			bestPerm = perm;
 		}
-	} while (std::next_permutation(perm.begin(), perm.end()));
+	} while (std::ranges::next_permutation(perm).found);
 
 	return bestPerm;
 }
