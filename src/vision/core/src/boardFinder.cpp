@@ -94,8 +94,9 @@ WarpResult warpToCorners(const cv::Mat& image, const Corners& corners) {
 	std::vector<cv::Point2f> ordered = internal::orderCorners({corners.begin(), corners.end()}); // Clockwise.
 	std::ranges::rotate(ordered, std::ranges::find(ordered, corners.front()));                   // The first one goes to the top left.
 
-	constexpr float last               = static_cast<float>(internal::WARP_OUT_SIZE) - 1.f;
-	const std::vector<cv::Point2f> dst = {{0.f, 0.f}, {last, 0.f}, {last, last}, {0.f, last}};
+	constexpr float first              = internal::WARP_MARGIN;
+	constexpr float last               = static_cast<float>(internal::WARP_OUT_SIZE) - 1.f - internal::WARP_MARGIN;
+	const std::vector<cv::Point2f> dst = {{first, first}, {last, first}, {last, last}, {first, last}};
 
 	const cv::Mat H = cv::getPerspectiveTransform(ordered, dst);
 	cv::Mat warped;

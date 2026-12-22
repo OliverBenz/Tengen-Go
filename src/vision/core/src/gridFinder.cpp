@@ -11,6 +11,7 @@
 #include <iostream>
 #include <numbers>
 #include <optional>
+#include <tuple>
 
 #if defined(VISION_DEBUG_LOGGING) && defined(VISION_LOG_GRIDFINDER)
 #define DEBUG_LOG(x) std::cout << x;
@@ -174,6 +175,118 @@ static LineSegments findLineSegments(const cv::Mat& edges) {
 	return segments;
 }
 
+//! Vanishing point of a family of roughly parallel segments, homogeneous in coordinates normalised to the image centre and
+//! half side. Least squares on the line equations, refitted on the segments that point at it, so clutter drops out.
+static std::optional<cv::Vec3d> vanishingPoint(const std::vector<cv::Vec4i>& segments, const cv::Size size) {
+	static constexpr std::size_t MIN_SEGMENTS = 4u;
+	static constexpr int REFITS               = 2;
+	static constexpr double MAX_SIN_ANGLE     = 0.026; //!< Sine of 1.5°, the largest angle of a used segment off the vanishing point.
+
+	struct Line {
+		cv::Vec3d equation;    //!< a x + b y + c = 0 with (a, b) of unit length.
+		cv::Point2d middle;    //!< Midpoint of the segment.
+		cv::Point2d direction; //!< Unit direction of the segment.
+		double length;
+	};
+
+	const double centre = 0.5 * size.width;
+	const double scale  = 0.5 * size.width;
+	std::vector<Line> lines;
+	lines.reserve(segments.size());
+	for (const auto& segment: segments) {
+		const cv::Point2d p((segment[0] - centre) / scale, (segment[1] - centre) / scale);
+		const cv::Point2d q((segment[2] - centre) / scale, (segment[3] - centre) / scale);
+		const double length = cv::norm(q - p);
+		if (length > 0.0) {
+			const cv::Vec3d equation = cv::Vec3d(p.x, p.y, 1.0).cross(cv::Vec3d(q.x, q.y, 1.0));
+			lines.push_back({equation / std::hypot(equation[0], equation[1]), 0.5 * (p + q), (q - p) / length, length});
+		}
+	}
+
+	std::vector<bool> used(lines.size(), true);
+	cv::Vec3d point;
+	for (int fit = 0; fit <= REFITS; ++fit) {
+		cv::Matx33d scatter   = cv::Matx33d::zeros();
+		std::size_t usedCount = 0u;
+		for (std::size_t i = 0; i < lines.size(); ++i) {
+			if (used[i]) {
+				scatter += lines[i].length * (lines[i].equation * lines[i].equation.t());
+				++usedCount;
+			}
+		}
+		if (usedCount < MIN_SEGMENTS) {
+			return std::nullopt;
+		}
+
+		// The point closest to all lines: the eigenvector of the smallest eigenvalue (sorted descending).
+		cv::Mat eigenvalues;
+		cv::Mat eigenvectors;
+		cv::eigen(cv::Mat(scatter), eigenvalues, eigenvectors);
+		point = cv::Vec3d(eigenvectors.at<double>(2, 0), eigenvectors.at<double>(2, 1), eigenvectors.at<double>(2, 2));
+
+		const bool atInfinity = std::abs(point[2]) < 1e-9;
+		for (std::size_t i = 0; i < lines.size(); ++i) {
+			const cv::Point2d towards = atInfinity ? cv::Point2d(point[0], point[1]) : cv::Point2d(point[0] / point[2], point[1] / point[2]) - lines[i].middle;
+			const double distance     = cv::norm(towards);
+			used[i]                   = distance > 0.0 && std::abs(lines[i].direction.cross(towards)) / distance < MAX_SIN_ANGLE;
+		}
+	}
+	return point;
+}
+
+//! Homography that turns both line families axis-parallel again, undoing the perspective error of a sloppy quad.
+//! Without it, grid lines slant in B_0 and blur into each other. Empty if the vanishing points are not reliable.
+static cv::Mat rectification(const LineSegments& segments, const cv::Size size) {
+	static constexpr double REFERENCE = 0.8; //!< Half side of the reference square, normalised.
+	static constexpr double MAX_SHIFT = 0.2; //!< Largest plausible move of a reference corner, as a share of the image side.
+
+	const auto vertical   = vanishingPoint(segments.vertical, size);
+	const auto horizontal = vanishingPoint(segments.horizontal, size);
+	if (!vertical || !horizontal) {
+		return {};
+	}
+
+	// A quad whose sides lie on lines through the vanishing points, mapped onto the reference square: every line through
+	// a vanishing point then ends up parallel to the square's sides.
+	const auto through    = [](const cv::Vec3d& vanishing, const double x, const double y) { return vanishing.cross(cv::Vec3d(x, y, 1.0)); };
+	const cv::Vec3d left  = through(*vertical, -REFERENCE, 0.0);
+	const cv::Vec3d right = through(*vertical, REFERENCE, 0.0);
+	const cv::Vec3d top   = through(*horizontal, 0.0, -REFERENCE);
+	const cv::Vec3d below = through(*horizontal, 0.0, REFERENCE);
+
+	const double centre = 0.5 * size.width;
+	const double scale  = 0.5 * size.width;
+	const auto toImage  = [&](const double x, const double y) { return cv::Point2f(static_cast<float>(centre + scale * x), static_cast<float>(centre + scale * y)); };
+
+	std::vector<cv::Point2f> quad;
+	std::vector<cv::Point2f> square;
+	for (const auto& [sideA, sideB, x, y]: {std::tuple{left, top, -REFERENCE, -REFERENCE}, std::tuple{right, top, REFERENCE, -REFERENCE},
+	                                        std::tuple{right, below, REFERENCE, REFERENCE}, std::tuple{left, below, -REFERENCE, REFERENCE}}) {
+		const cv::Vec3d corner = sideA.cross(sideB);
+		if (std::abs(corner[2]) < 1e-12) {
+			return {};
+		}
+		quad.push_back(toImage(corner[0] / corner[2], corner[1] / corner[2]));
+		square.push_back(toImage(x, y));
+		if (cv::norm(quad.back() - square.back()) > MAX_SHIFT * size.width) {
+			return {};
+		}
+	}
+	return cv::getPerspectiveTransform(quad, square);
+}
+
+//! \p input re-warped so both line families of its \p segments are axis-parallel. \p input itself if that is not reliable.
+static WarpResult rectified(const WarpResult& input, const LineSegments& segments) {
+	const cv::Mat R = rectification(segments, input.imageB0.size());
+	if (R.empty()) {
+		return input;
+	}
+
+	WarpResult result{.imageB0 = {}, .H0 = R * input.H0, .contourCorners = input.contourCorners};
+	cv::warpPerspective(input.imageB0, result.imageB0, R, input.imageB0.size());
+	return result;
+}
+
 //! Merge the segments of one direction into line positions. One grid line has a finite thickness and is detected as many segments.
 static std::vector<double> mergeSegments(const std::vector<cv::Vec4i>& segments, const bool vertical) {
 	const auto segLen = [](const cv::Vec4i& l) {
@@ -193,55 +306,66 @@ static std::vector<double> mergeSegments(const std::vector<cv::Vec4i>& segments,
 	return clusterWeighted1D(lines, mergeEps);
 }
 
-//! Drop the physical board border from the line positions of one direction.
-//! A true grid line is crossed by many orthogonal line segments, while the physical board border is not.
-static void pruneBorderArtifacts(std::vector<double>& centers, const std::vector<cv::Vec4i>& orthSegments, const bool centersAreX) {
-	const double coverTol = 8.0;
-	std::vector<int> counts(centers.size(), 0);
-	for (std::size_t i = 0; i < centers.size(); ++i) {
-		const double c = centers[i];
-		int cnt        = 0;
-		for (const auto& s: orthSegments) {
-			const double a  = centersAreX ? static_cast<double>(s[0]) : static_cast<double>(s[1]);
-			const double b  = centersAreX ? static_cast<double>(s[2]) : static_cast<double>(s[3]);
-			const double mn = std::min(a, b) - coverTol;
-			const double mx = std::max(a, b) + coverTol;
-			if (c >= mn && c <= mx) {
-				++cnt;
-			}
-		}
-		counts[i] = cnt;
-	}
+//! Share of the \p crossing lines whose edges run through the middle half of the gap [from, to] between two candidates.
+//! Inside the grid the crossing lines run through every gap, between the outermost line and the board edge they do not.
+static double gapSupport(const cv::Mat& edges, const double from, const double to, const std::vector<double>& crossing, const bool gapAlongX) {
+	static constexpr int HALF_WIDTH = 2; //!< Pixels a crossing line may lie off its position.
 
-	if (centers.size() < 3) {
-		return;
-	}
-	const int maxCount = *std::ranges::max_element(counts);
-	if (maxCount <= 0) {
-		return;
-	}
+	const double quarter = 0.25 * (to - from);
+	const int start      = static_cast<int>(std::lround(from + quarter));
+	const int length     = static_cast<int>(std::lround(to - quarter)) - start + 1;
 
-	// Only prune obvious low-coverage artifacts at the edges.
-	const int thresh = std::max(1, static_cast<int>(std::lround(0.15 * static_cast<double>(maxCount))));
-
-	std::vector<double> pruned;
-	pruned.reserve(centers.size());
-	for (std::size_t i = 0; i < centers.size(); ++i) {
-		const bool isEdge = (i == 0u) || (i + 1u == centers.size());
-		if (isEdge && counts[i] < thresh) {
+	double supportSum = 0.0;
+	for (const double line: crossing) {
+		const int across     = static_cast<int>(std::lround(line)) - HALF_WIDTH;
+		const cv::Rect band  = gapAlongX ? cv::Rect(start, across, length, 2 * HALF_WIDTH + 1) : cv::Rect(across, start, 2 * HALF_WIDTH + 1, length);
+		const cv::Mat inside = edges(band & cv::Rect(cv::Point(0, 0), edges.size()));
+		if (inside.empty()) {
 			continue;
 		}
-		pruned.push_back(centers[i]);
+
+		cv::Mat hits; // Per position along the gap: is the line there?
+		cv::reduce(inside, hits, gapAlongX ? 0 : 1, cv::REDUCE_MAX);
+		supportSum += static_cast<double>(cv::countNonZero(hits)) / static_cast<double>(length);
+	}
+	return crossing.empty() ? 0.0 : supportSum / static_cast<double>(crossing.size());
+}
+
+//! The longest run of \p centers whose gaps the \p crossing lines run through: the grid, without board edge or table edges.
+static std::vector<double> trimmedToGrid(const std::vector<double>& centers, const std::vector<double>& crossing, const cv::Mat& edges, const bool centersAreX) {
+	static constexpr double SUPPORTED = 0.5; //!< Share of the best gap's support a gap needs to lie inside the grid.
+	if (centers.size() < 2u) {
+		return centers;
 	}
 
-	// Only accept pruning if we still have a plausible board dimension.
-	if (pruned.size() >= 9u) {
-		centers.swap(pruned);
+	std::vector<double> support;
+	support.reserve(centers.size() - 1u);
+	for (std::size_t i = 0; i + 1 < centers.size(); ++i) {
+		support.push_back(gapSupport(edges, centers[i], centers[i + 1], crossing, centersAreX));
 	}
+	const double threshold = SUPPORTED * *std::ranges::max_element(support);
+
+	std::size_t bestFirst = 0u;
+	std::size_t bestGaps  = 0u;
+	for (std::size_t first = 0u; first < support.size();) {
+		std::size_t last = first;
+		while (last < support.size() && support[last] >= threshold) {
+			++last;
+		}
+		if (last - first > bestGaps) {
+			bestFirst = first;
+			bestGaps  = last - first;
+		}
+		first = last + 1u;
+	}
+
+	const auto runBegin = centers.begin() + static_cast<std::ptrdiff_t>(bestFirst);
+	return {runBegin, runBegin + static_cast<std::ptrdiff_t>(bestGaps) + 1};
 }
 
 //! Turn the line candidates into a proper grid. Nullopt if no valid grid was found.
-static std::optional<GridLines> fitGrid(const GridLines& candidates, const cv::Size imageSize) {
+//! \param quadSize Size of the quad in B_0, the expected extent of the grid.
+static std::optional<GridLines> fitGrid(const GridLines& candidates, const cv::Size quadSize) {
 	const auto Nv = candidates.vertical.size();
 	const auto Nh = candidates.horizontal.size();
 	DEBUG_LOG("Unique vertical candidates: " << Nv);
@@ -258,8 +382,8 @@ static std::optional<GridLines> fitGrid(const GridLines& candidates, const cv::S
 		std::vector<double> vGridTest{};
 		std::vector<double> hGridTest{};
 		const std::vector<std::size_t> validationNs = {Nv};
-		const bool validated                        = findGrid(candidates.vertical, candidates.horizontal, vGridTest, hGridTest, validationNs, static_cast<double>(imageSize.width),
-		                                                       static_cast<double>(imageSize.height));
+		const bool validated                        = findGrid(candidates.vertical, candidates.horizontal, vGridTest, hGridTest, validationNs, static_cast<double>(quadSize.width),
+		                                                       static_cast<double>(quadSize.height));
 		if (!validated) {
 			std::cerr << "DEBUG: Could not validate the detected grid with the second algorithm for N=" << Nv << ".\n";
 		} else if (vGridTest.size() != hGridTest.size() || vGridTest.size() != Nv || hGridTest.size() != Nh) {
@@ -269,8 +393,8 @@ static std::optional<GridLines> fitGrid(const GridLines& candidates, const cv::S
 	} else {
 		DEBUG_LOG("Could not detect the board size trivially. Performing further steps.");
 
-		if (!findGrid(candidates.vertical, candidates.horizontal, grid.vertical, grid.horizontal, static_cast<double>(imageSize.width),
-		              static_cast<double>(imageSize.height))) {
+		if (!findGrid(candidates.vertical, candidates.horizontal, grid.vertical, grid.horizontal, static_cast<double>(quadSize.width),
+		              static_cast<double>(quadSize.height))) {
 			std::cerr << "Could not detect a valid grid. Stopping!\n";
 			return std::nullopt;
 		}
@@ -376,24 +500,32 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 
 	// TODO: Properly rotate at some point. Roughly rotate in warpToBoard() and fine rotate here.
 
-	// 1. Line candidates. Close together lines are merged, but they are not necessarily our grid yet.
-	const cv::Mat edges         = detectEdges(input.imageB0, debugger);
-	const LineSegments segments = findLineSegments(edges);
-	GridLines candidates{.vertical = mergeSegments(segments.vertical, true), .horizontal = mergeSegments(segments.horizontal, false)};
-	pruneBorderArtifacts(candidates.vertical, segments.horizontal, /*centersAreX=*/true);
-	pruneBorderArtifacts(candidates.horizontal, segments.vertical, /*centersAreX=*/false);
+	// 1. Straighten B_0. A sloppy quad leaves the grid lines slanting, so they would blur into each other below.
+	const WarpResult board = rectified(input, findLineSegments(detectEdges(input.imageB0, nullptr)));
 	if (debugger) {
-		debugger->add("Grid Candidates", debugging::drawLines(input.imageB0, candidates.vertical, candidates.horizontal));
+		debugger->add("Rectified", board.imageB0);
 	}
 
-	// 2. Grid candidates to proper grid.
-	const auto grid = fitGrid(candidates, input.imageB0.size());
+	// 2. Line candidates. Close together lines are merged and only the run the crossing lines run through is kept.
+	const cv::Mat edges         = detectEdges(board.imageB0, debugger);
+	const LineSegments segments = findLineSegments(edges);
+	const GridLines merged{.vertical = mergeSegments(segments.vertical, true), .horizontal = mergeSegments(segments.horizontal, false)};
+	const GridLines candidates{.vertical   = trimmedToGrid(merged.vertical, merged.horizontal, edges, /*centersAreX=*/true),
+	                           .horizontal = trimmedToGrid(merged.horizontal, merged.vertical, edges, /*centersAreX=*/false)};
+	if (debugger) {
+		debugger->add("Grid Candidates", debugging::drawLines(board.imageB0, candidates.vertical, candidates.horizontal));
+	}
+
+	// 3. Grid candidates to proper grid.
+	const int margins   = static_cast<int>(2.f * internal::WARP_MARGIN);
+	const cv::Size quad = board.imageB0.size() - cv::Size(margins, margins);
+	const auto grid     = fitGrid(candidates, quad);
 	if (!grid) {
 		return {};
 	}
 
-	// 3. Refined homography and the intersections in the refined image.
-	const cv::Mat H0_inv                                = input.H0.inv();
+	// 4. Refined homography and the intersections in the refined image.
+	const cv::Mat H0_inv                                = board.H0.inv();
 	const cv::Mat H                                     = refinedHomography(*grid, H0_inv);
 	const std::vector<cv::Point2f> intersectionsRefined = refinedIntersections(*grid, H0_inv, H);
 	const auto N                                        = grid->vertical.size(); //!< Board size (9,13,19).
