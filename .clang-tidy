@@ -12,7 +12,20 @@ Checks: >
   -bugprone-easily-swappable-parameters,
   -performance-enum-size,
   -clang-analyzer-optin.cplusplus.VirtualCall,
-  -clang-analyzer-optin.core.EnumCastOutOfRange
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
+  misc-redundant-expression,
+  misc-unused-parameters,
+  misc-unused-using-decls,
+  modernize-loop-convert,
+  modernize-make-unique,
+  modernize-use-emplace,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  modernize-use-nullptr,
+  modernize-use-starts-ends-with,
+  modernize-use-std-print,
+  readability-container-contains,
+  readability-container-size-empty
 
 # Only report our own headers, not Qt, asio, OpenCV or anything under build/.
 HeaderFilterRegex: '.*/(src|tests)/.*'
