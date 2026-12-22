@@ -11,7 +11,7 @@ namespace tengen::vision::core {
 using Corners = std::array<cv::Point2f, 4>; //!< 4 corners of a quad in image space.
 
 struct WarpResult {
-	cv::Mat imageB0;        //!< Image in B_0 space (warped to fit the rough board contour).
+	cv::Mat imageB0;        //!< Image in B_0 space (warped to fit the rough board contour, with a small margin around it).
 	cv::Mat H0;             //!< Homography H_0 used to apply the rough warping.
 	Corners contourCorners; //!< The 4 corners of the contour that we matched (in image space).
 };

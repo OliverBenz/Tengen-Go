@@ -19,6 +19,7 @@ namespace tengen::vision::core {
 namespace internal {
 
 inline constexpr int WARP_OUT_SIZE          = 1000; //!< Normalized output size used by rough board warp.
+inline constexpr float WARP_MARGIN          = 40.f; //!< Pixels of B_0 around the quad, so lines on its edge stay inside the image.
 inline constexpr int MAX_CANDIDATE_CONTOURS = 80;   //!< Number of largest contours considered for board-candidate scoring.
 
 //! Geometric constraints used to validate board quads.
