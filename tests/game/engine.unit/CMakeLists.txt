@@ -5,6 +5,13 @@ set(targetName gameEngine.unit)
 add_executable(${targetName}
     "${CMAKE_CURRENT_LIST_DIR}/gnuGo.gtest.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/kataGo.gtest.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/gtp.gtest.cpp"
+)
+
+# The GTP parsers are private to the engine library.
+target_include_directories(${targetName}
+    PRIVATE
+        "${CMAKE_SOURCE_DIR}/src/game/engine/src"
 )
 
 # Link to required libraries
