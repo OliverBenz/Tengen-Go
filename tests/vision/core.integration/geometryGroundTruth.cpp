@@ -82,23 +82,32 @@ bool boardContourMatchesEitherOutline(const std::array<cv::Point2f, 4>& contourC
 }
 
 
-//! Get the grid line spacing of the specified board geometry.
-static double groundTruthSpacing(const GeometryGroundTruth& geometry, const cv::Mat& H) {
+//! The labelled grid corners mapped into the refined board space of \p H.
+static std::array<cv::Point2f, 4> warpedGridCorners(const GeometryGroundTruth& geometry, const cv::Mat& H) {
 	// perspectiveTransform() needs a resizable point container; a fixed-size std::array as input trips an
 	// OpenCV 5.0 assertion (NAryMatIterator size check) when it allocates the output.
 	const std::vector<cv::Point2f> gridCorners(geometry.gridCorners.begin(), geometry.gridCorners.end());
 	std::vector<cv::Point2f> warpedCorners;
 	cv::perspectiveTransform(gridCorners, warpedCorners, H);
-
-	const std::array<cv::Point2f, 4> corners = {warpedCorners[0], warpedCorners[1], warpedCorners[2], warpedCorners[3]};
-	return static_cast<double>(minimumCornerPointDistance(corners)) / static_cast<double>(geometry.boardSize - 1);
+	return {warpedCorners[0], warpedCorners[1], warpedCorners[2], warpedCorners[3]};
 }
 
 void verifyBoardGeometry(const BoardGeometry& result, const GeometryGroundTruth& geometry, const float pointDeviationPercentage) {
-	EXPECT_EQ(result.boardSize, geometry.boardSize);
+	static constexpr float ON_GRID_LINE = 0.5f; //!< Corner deviation in spacings below which it lies on the labelled grid line.
 
-	const double spacing = groundTruthSpacing(geometry, result.H);
+	EXPECT_EQ(result.boardSize, geometry.boardSize);
+	ASSERT_EQ(result.intersections.size(), std::size_t{result.boardSize} * result.boardSize);
+
+	const std::array<cv::Point2f, 4> labelledCorners = warpedGridCorners(geometry, result.H);
+	const double spacing                             = static_cast<double>(minimumCornerPointDistance(labelledCorners)) / static_cast<double>(geometry.boardSize - 1);
 	EXPECT_NEAR(result.spacing, spacing, static_cast<double>(pointDeviationPercentage) * spacing);
+
+	// A grid shifted by whole lines keeps its spacing, so the outermost intersections must sit on the labelled corners.
+	const std::size_t N                              = result.boardSize;
+	const std::vector<cv::Point2f>& intersections    = result.intersections;
+	const std::array<cv::Point2f, 4> detectedCorners = {intersections[0], intersections[N - 1], intersections[(N - 1) * N], intersections[N * N - 1]};
+	EXPECT_TRUE(pointSetsMatch(labelledCorners, detectedCorners, ON_GRID_LINE * static_cast<float>(spacing)))
+	        << "Detected grid is shifted against the labelled grid corners";
 }
 
 void verifyRectifiedBoard(const RectifiedBoard& board, const GeometryGroundTruth& geometry) {

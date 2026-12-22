@@ -25,7 +25,8 @@ bool pointSetsMatch(const std::array<cv::Point2f, 4>& expected, const std::array
 //! \note The BoardFinder step in the vision pipeline can find either the board or grid border. Boath are valid.
 bool boardContourMatchesEitherOutline(const std::array<cv::Point2f, 4>& contourCorners, const GeometryGroundTruth& geometry, float toleranceFraction);
 
-//! Verify the board geometry resulting from the vision algorithm matches the test defined board geometry.
+//! Verify the board geometry resulting from the vision algorithm matches the test defined board geometry:
+//! board size, spacing within \p pointDeviationPercentage and the outermost intersections on the labelled grid corners.
 void verifyBoardGeometry(const BoardGeometry& result, const GeometryGroundTruth& geometry, float pointDeviationPercentage = 0.1f);
 
 //! Verify the rectified board data from the vision algorithm matches the test defined board geometry.

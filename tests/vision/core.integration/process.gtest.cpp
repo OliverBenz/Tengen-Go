@@ -27,6 +27,8 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 	// Checks below are non-fatal so one bad image does not hide the results of the remaining ones.
 	StoneClassifier classifier;
 	for (const auto& imagePath: images) {
+		SCOPED_TRACE(imagePath.string());
+
 		// Load image
 		const cv::Mat image = cv::imread(imagePath.string());
 		if (image.empty()) {
