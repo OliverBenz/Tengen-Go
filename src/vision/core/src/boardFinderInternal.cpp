@@ -45,9 +45,7 @@ PreprocessSettings choosePreprocessSettings(const cv::Size imageSize) {
 	settings.closeKernelSize = makeOddKernelSize(std::clamp(minDim / 68, 9, 25));
 	settings.cannyLow        = std::clamp(0.05 * static_cast<double>(minDim), 45.0, 60.0);
 	settings.cannyHigh       = std::clamp(0.15 * static_cast<double>(minDim), 135.0, 180.0);
-	if (settings.cannyHigh <= settings.cannyLow + 1.0) {
-		settings.cannyHigh = settings.cannyLow + 1.0;
-	}
+	settings.cannyHigh       = std::max(settings.cannyHigh, settings.cannyLow + 1.0);
 
 	return settings;
 }
@@ -451,11 +449,7 @@ bool isPlausibleBoardQuad(const std::vector<cv::Point2f>& quad, const cv::Size i
 			++nearBorderCorners;
 		}
 	}
-	if (nearBorderCorners > constraints.maxNearBorderCorners) {
-		return false;
-	}
-
-	return true;
+	return nearBorderCorners <= constraints.maxNearBorderCorners;
 }
 
 //! Score a plausible quad; larger is better.

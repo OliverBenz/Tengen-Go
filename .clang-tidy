@@ -30,7 +30,17 @@ Checks: >
   modernize-use-starts-ends-with,
   modernize-use-std-print,
   readability-container-contains,
-  readability-container-size-empty
+  readability-container-size-empty,
+  readability-else-after-return,
+  readability-isolate-declaration,
+  readability-make-member-function-const,
+  readability-qualified-auto,
+  readability-simplify-boolean-expr,
+  readability-use-std-min-max
+
+# std::array iterators are pointers in libstdc++ but classes elsewhere, so 'auto' must stay 'auto' for them.
+CheckOptions:
+  readability-qualified-auto.IgnoreAliasing: false
 
 # Only report our own headers, not Qt, asio, OpenCV or anything under build/.
 HeaderFilterRegex: '.*/(src|tests)/.*'

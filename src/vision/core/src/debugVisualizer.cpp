@@ -149,7 +149,8 @@ cv::Mat DebugVisualizer::toBgr8U(const cv::Mat& in) {
 
 	// normalize depth to 8U for visualization
 	if (in.depth() != CV_8U) {
-		double minV = 0.0, maxV = 0.0;
+		double minV = 0.0;
+		double maxV = 0.0;
 		cv::minMaxLoc(in.reshape(1), &minV, &maxV);
 		if (maxV - minV < 1e-9) {
 			in.convertTo(out, CV_8U);

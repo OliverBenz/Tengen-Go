@@ -26,7 +26,7 @@ void Timer::stop() {
 	}
 }
 
-bool Timer::isActive() {
+bool Timer::isActive() const {
 	return m_isRunning;
 }
 
