@@ -10,8 +10,6 @@
 namespace tengen::vision::analysis {
 namespace {
 
-constexpr double TOLERANCE_FRACTION = 0.1; //!< Same corner tolerance the integration tests apply.
-
 using Permutation = std::array<std::size_t, 4>;
 
 Permutation bestPermutation(const Corners& reference, const Corners& other) {
@@ -75,6 +73,27 @@ double cornerDistance(const Corners& lhs, const Corners& rhs) {
 	return worst;
 }
 
+double cornerOffset(const Corners& quad, const GroundTruth& truth) {
+	// The shortest distance between two labelled corners spans N - 1 spacings, as in the integration tests.
+	double shortest = std::numeric_limits<double>::max();
+	for (std::size_t a = 0u; a < truth.grid.size(); ++a) {
+		for (std::size_t b = a + 1u; b < truth.grid.size(); ++b) {
+			shortest = std::min(shortest, cv::norm(truth.grid[a] - truth.grid[b]));
+		}
+	}
+	return cornerDistance(truth.grid, quad) / (shortest / static_cast<double>(truth.boardSize - 1u));
+}
+
+double gridOffset(const core::BoardGeometry& geometry, const GroundTruth& truth) {
+	const std::size_t N                           = geometry.boardSize;
+	const std::vector<cv::Point2f>& intersections = geometry.intersections;
+	const Corners detected                        = {intersections[0], intersections[N - 1], intersections[(N - 1) * N], intersections[N * N - 1]};
+
+	const Corners labelled = transformCorners(truth.grid, geometry.H);
+	const double spacing   = boundingBoxMinDimension(labelled) / static_cast<double>(truth.boardSize - 1u);
+	return cornerDistance(labelled, detected) / spacing;
+}
+
 Corners medianQuad(const std::vector<Corners>& quads) {
 	Corners median{};
 	if (quads.empty()) {
@@ -124,13 +143,7 @@ Measurement measureImage(const std::filesystem::path& image, const std::optional
 		return measurement;
 	}
 
-	measurement.errorToBoard = cornerDistance(truth->board, measurement.contour);
-	measurement.errorToGrid  = cornerDistance(truth->grid, measurement.contour);
-	if (measurement.errorToBoard <= TOLERANCE_FRACTION * boundingBoxMinDimension(truth->board)) {
-		measurement.framing = Framing::Board;
-	} else if (measurement.errorToGrid <= TOLERANCE_FRACTION * boundingBoxMinDimension(truth->grid)) {
-		measurement.framing = Framing::Grid;
-	}
+	measurement.cornerOffset = cornerOffset(measurement.contour, *truth);
 
 	const cv::Size2d fill = boundingBoxSize(transformCorners(truth->grid, warped.H0));
 	measurement.gridFill  = 0.5 * (fill.width / warped.imageB0.cols + fill.height / warped.imageB0.rows);
@@ -138,6 +151,7 @@ Measurement measureImage(const std::filesystem::path& image, const std::optional
 	if (measurement.boardSize >= 2u) {
 		const double expected    = boundingBoxMinDimension(transformCorners(truth->grid, geometry.H)) / static_cast<double>(measurement.boardSize - 1u);
 		measurement.spacingError = (expected > 0.0) ? (measurement.spacing - expected) / expected : 0.0;
+		measurement.gridOffset   = gridOffset(geometry, *truth);
 	}
 
 	return measurement;

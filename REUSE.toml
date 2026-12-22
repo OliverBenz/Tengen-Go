@@ -24,6 +24,7 @@ path = [
 	"src/vision/core/**",
 	"tests/net/core.*/**",
 	"tests/vision/core.*/**",
+	"tools/visionAnalysis/**",
 ]
 SPDX-FileCopyrightText = "2024 Oliver Benz"
 SPDX-License-Identifier = "Apache-2.0"

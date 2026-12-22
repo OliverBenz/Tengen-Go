@@ -20,18 +20,6 @@ double medianOf(std::vector<double> values) {
 	return *middle;
 }
 
-std::string framingName(const Framing framing) {
-	switch (framing) {
-	case Framing::Board:
-		return "board";
-	case Framing::Grid:
-		return "grid";
-	case Framing::None:
-		break;
-	}
-	return "NEITHER";
-}
-
 std::string boardSizeText(const Measurement& measurement) {
 	return measurement.boardSize == 0u ? "-" : std::to_string(measurement.boardSize);
 }
@@ -56,10 +44,10 @@ std::size_t countSized(const std::vector<Measurement>& measurements) {
 
 void printLabelledReport(const ImageSet& set, const std::vector<Measurement>& measurements) {
 	printHeader(set, "labelled");
-	std::cout << std::format("  {:<16} {:>3}  {:<8} {:>8} {:>8} {:>9} {:>11}\n", "image", "N", "framing", "errBoard", "errGrid", "gridFill", "spacingErr");
+	std::cout << std::format("  {:<16} {:>3} {:>10} {:>9} {:>11} {:>8}\n", "image", "N", "cornerOff", "gridFill", "spacingErr", "gridOff");
 
-	std::size_t framedOnBoard = 0u;
-	std::size_t framedOnGrid  = 0u;
+	std::size_t cornersOnGrid = 0u;
+	std::size_t onGrid        = 0u;
 	double worstSpacingError  = 0.0;
 
 	for (const auto& measurement: measurements) {
@@ -69,18 +57,22 @@ void printLabelledReport(const ImageSet& set, const std::vector<Measurement>& me
 			continue;
 		}
 
-		framedOnBoard += (measurement.framing == Framing::Board) ? 1u : 0u;
-		framedOnGrid += (measurement.framing == Framing::Grid) ? 1u : 0u;
+		const bool areCornersOnGrid = measurement.cornerOffset < ON_GRID_LINE;
+		cornersOnGrid += areCornersOnGrid ? 1u : 0u;
 		worstSpacingError = std::max(worstSpacingError, std::abs(measurement.spacingError));
 
-		std::cout << std::format("  {:<16} {:>3}  {:<8} {:>8.2f} {:>8.2f} {:>9.3f} {:>10.2f}%\n", name, boardSizeText(measurement),
-		                         framingName(measurement.framing), measurement.errorToBoard, measurement.errorToGrid, measurement.gridFill,
-		                         100.0 * measurement.spacingError);
+		const bool sized       = measurement.boardSize != 0u;
+		const bool isOnGrid    = sized && measurement.gridOffset < ON_GRID_LINE;
+		const std::string grid = sized ? std::format("{:.2f}", measurement.gridOffset) : "-";
+		onGrid += isOnGrid ? 1u : 0u;
+
+		std::cout << std::format("  {:<16} {:>3} {:>10.2f} {:>9.3f} {:>10.2f}% {:>8}{}{}\n", name, boardSizeText(measurement), measurement.cornerOffset,
+		                         measurement.gridFill, 100.0 * measurement.spacingError, grid, areCornersOnGrid ? "" : "  <-- corners off",
+		                         (sized && !isOnGrid) ? "  <-- shifted" : "");
 	}
 
-	const std::size_t none = measurements.size() - framedOnBoard - framedOnGrid;
-	std::cout << std::format("  -> framing: board {}, grid {}, neither {} | sized {}/{} | worst spacingErr {:.2f}%\n", framedOnBoard, framedOnGrid, none,
-	                         countSized(measurements), measurements.size(), 100.0 * worstSpacingError);
+	std::cout << std::format("  -> BoardFinder on grid {}/{} | sized {}/{} | GridFinder on grid {}/{} | worst spacingErr {:.2f}%\n", cornersOnGrid, measurements.size(),
+	                         countSized(measurements), measurements.size(), onGrid, measurements.size(), 100.0 * worstSpacingError);
 }
 
 void printSeriesReport(const ImageSet& set, const std::vector<Measurement>& measurements) {
@@ -129,6 +121,27 @@ void printSeriesReport(const ImageSet& set, const std::vector<Measurement>& meas
 
 	std::cout << std::format("  -> sized {}/{} | max drift {:.2f}px | {} outlier(s) above {:.2f}px\n", countSized(measurements), measurements.size(),
 	                         worstDrift, outliers, threshold);
+}
+
+void printBoardAccuracy(const std::vector<BoardAccuracy>& accuracies) {
+	std::cout << "\n== BoardFinder accuracy (labelled images) ==\n";
+	std::cout << std::format("  {:<16} {:>9} {:>6} {:>5} {:>10} {:>9}\n", "disturbance", "correct", "wrong", "none", "median ms", "worst ms");
+	for (const auto& accuracy: accuracies) {
+		const std::size_t total = accuracy.correct + accuracy.wrong + accuracy.none;
+		const double worst      = accuracy.milliseconds.empty() ? 0.0 : std::ranges::max(accuracy.milliseconds);
+		std::cout << std::format("  {:<16} {:>9} {:>6} {:>5} {:>10.0f} {:>9.0f}\n", accuracy.disturbance, std::format("{}/{}", accuracy.correct, total),
+		                         accuracy.wrong, accuracy.none, medianOf(accuracy.milliseconds), worst);
+	}
+}
+
+void printGridAccuracy(const std::vector<GridAccuracy>& accuracies) {
+	std::cout << "\n== GridFinder accuracy (labelled images, all 4 turns of B_0) ==\n";
+	std::cout << std::format("  {:<16} {:>9} {:>8} {:>8} {:>7}\n", "input quad", "correct", "shifted", "wrongN", "failed");
+	for (const auto& accuracy: accuracies) {
+		const std::size_t total = accuracy.correct + accuracy.shifted + accuracy.wrongSize + accuracy.failed;
+		std::cout << std::format("  {:<16} {:>9} {:>8} {:>8} {:>7}\n", accuracy.input, std::format("{}/{}", accuracy.correct, total), accuracy.shifted,
+		                         accuracy.wrongSize, accuracy.failed);
+	}
 }
 
 } // namespace tengen::vision::analysis
