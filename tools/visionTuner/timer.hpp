@@ -21,7 +21,7 @@ public:
 	void setPeriod(const unsigned ms);
 
 private:
-	void run(std::stop_token stopToken);
+	void run(const std::stop_token& stopToken);
 
 private:
 	bool m_isRunning{false};

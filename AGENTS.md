@@ -41,7 +41,7 @@ ctest -R game.core.unit --gtest_filter="BoardTest.InitSize"
 | `1_fetch.sh`        | Submodules + `git lfs pull`. CI does the same via `submodules: recursive` + `lfs: true`. |
 | `format.sh`         | clang-format all C++ tracked files. Use `--check` for CI. |
 | `format.sh --check` | Dry-run; exits 1 on unformatted files.                    |
-| `tidy.sh [path]`    | Runs clang-tidy over `src/` and `tests/`. Defaults to `Linux64-Debug` build dir. Set `BUILD_DIR=presets/...`. Accepts `--strict` for CI (warnings-as-errors). Internally strips `-mno-direct-extern-access` from compile_commands.json before running — do not try to replicate this manually. |
+| `tidy.sh [path]`    | Runs clang-tidy over `src/`, `tests/` and `tools/`. Defaults to `Linux64-Debug` build dir. Set `BUILD_DIR=presets/...`. Accepts `--strict` for CI (warnings-as-errors). Internally strips `-mno-direct-extern-access` from compile_commands.json before running — do not try to replicate this manually. |
 
 ## Dependencies (`lib/`)
 
