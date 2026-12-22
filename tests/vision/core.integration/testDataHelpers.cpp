@@ -21,7 +21,7 @@ std::vector<std::filesystem::path> getImagesInDirectory(const std::filesystem::p
 		}
 	}
 
-	std::sort(images.begin(), images.end()); // The file system order is unspecified, so sort to keep test runs comparable.
+	std::ranges::sort(images); // The file system order is unspecified, so sort to keep test runs comparable.
 	return images;
 }
 

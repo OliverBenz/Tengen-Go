@@ -13,9 +13,7 @@ void EventHub::subscribe(IGameSignalListener* listener, uint64_t signalMask) {
 void EventHub::unsubscribe(IGameSignalListener* listener) {
 	std::lock_guard<std::mutex> lock(m_listenerMutex);
 
-	m_signalListeners.erase(
-	        std::remove_if(m_signalListeners.begin(), m_signalListeners.end(), [&](const SignalListenerEntry& e) { return e.listener == listener; }),
-	        m_signalListeners.end());
+	std::erase_if(m_signalListeners, [&](const SignalListenerEntry& e) { return e.listener == listener; });
 }
 
 void EventHub::subscribe(IGameStateListener* listener) {
@@ -27,9 +25,7 @@ void EventHub::subscribe(IGameStateListener* listener) {
 void EventHub::unsubscribe(IGameStateListener* listener) {
 	std::lock_guard<std::mutex> lock(m_listenerMutex);
 
-	m_stateListeners.erase(
-	        std::remove_if(m_stateListeners.begin(), m_stateListeners.end(), [&](const StateListenerEntry& e) { return e.listener == listener; }),
-	        m_stateListeners.end());
+	std::erase_if(m_stateListeners, [&](const StateListenerEntry& e) { return e.listener == listener; });
 }
 
 void EventHub::signal(GameSignal signal) {

@@ -58,7 +58,7 @@ static std::vector<double> clusterWeighted1D(std::vector<Line1D> values, double 
 	};
 
 	// Sort lines by position
-	std::sort(values.begin(), values.end(), [](const Line1D& a, const Line1D& b) { return a.pos < b.pos; });
+	std::ranges::sort(values, [](const Line1D& a, const Line1D& b) { return a.pos < b.pos; });
 
 	std::vector<double> centers;
 	double wSum = values[0].weight;
@@ -207,7 +207,7 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		auto pruneEdgeArtifactsByCoverage = [&](std::vector<double>& centers, const std::vector<int>& counts) {
 			if (centers.size() < 3)
 				return;
-			const int maxCount = *std::max_element(counts.begin(), counts.end());
+			const int maxCount = *std::ranges::max_element(counts);
 			if (maxCount <= 0)
 				return;
 

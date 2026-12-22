@@ -27,7 +27,7 @@ Permutation bestPermutation(const Corners& reference, const Corners& other) {
 			bestTotal = total;
 			best      = permutation;
 		}
-	} while (std::next_permutation(permutation.begin(), permutation.end()));
+	} while (std::ranges::next_permutation(permutation).found);
 	return best;
 }
 

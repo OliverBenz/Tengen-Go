@@ -47,8 +47,8 @@ static double modeGap(const std::vector<double>& gaps, double binWidth) {
 		return 0.0;
 
 	// 1. Determine the observed gap range.
-	const double gmin = *std::min_element(gaps.begin(), gaps.end()); //!< Min gap (px)
-	const double gmax = *std::max_element(gaps.begin(), gaps.end()); //!< Max gap (px)
+	const double gmin = *std::ranges::min_element(gaps); //!< Min gap (px)
+	const double gmax = *std::ranges::max_element(gaps); //!< Max gap (px)
 
 	// 2. Histogram gaps into uniform bins.
 	const auto bins = static_cast<std::size_t>(std::ceil((gmax - gmin) / binWidth)) + 1u; //!< Number of bins (>= 1)
@@ -67,7 +67,7 @@ static double modeGap(const std::vector<double>& gaps, double binWidth) {
 	}
 
 	// 3. Pick the most populated bin.
-	const auto bestBin = static_cast<std::size_t>(std::max_element(hist.begin(), hist.end()) - hist.begin()); //!< argmax(hist)
+	const auto bestBin = static_cast<std::size_t>(std::ranges::max_element(hist) - hist.begin()); //!< argmax(hist)
 
 	// 4. Average the gaps forming that cluster. Neighbour bins are included because the bin grid is anchored at
 	//    gmin, so a cluster can straddle a bin boundary and split its votes.
@@ -383,8 +383,8 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 			}
 		}
 
-		std::sort(offsets.begin(), offsets.end());
-		offsets.erase(std::unique(offsets.begin(), offsets.end()), offsets.end());
+		std::ranges::sort(offsets);
+		offsets.erase(std::ranges::unique(offsets).begin(), offsets.end());
 
 		// 3.5 Evaluate each offset and keep the best for this window.
 		LatticeScore bestForWindow{};    //!< Best score for this window

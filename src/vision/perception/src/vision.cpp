@@ -99,8 +99,8 @@ bool Vision::setup(const Coord gaugeCoord) {
 	}
 
 	// Get Stone Coordinates
-	const auto stoneIt = std::find_if(result.stones.begin(), result.stones.end(),
-	                                  [](core::StoneState s) { return s == core::StoneState::Black || s == core::StoneState::White; });
+	const auto stoneIt = std::ranges::find_if(result.stones,
+	                                          [](core::StoneState s) { return s == core::StoneState::Black || s == core::StoneState::White; });
 	if (stoneIt == result.stones.end()) {
 		return false;
 	}
@@ -157,7 +157,7 @@ bool Vision::setup(const Coord gaugeCoord) {
 
 
 	// Find proper symmetry transformation.
-	const auto symmetryIt = std::find_if(group.begin(), group.end(), [&](D4 g) {
+	const auto symmetryIt = std::ranges::find_if(group, [&](D4 g) {
 		const Coord mapped = mapCoord(placedCoord, g);
 		return mapped.x == gaugeCoord.x && mapped.y == gaugeCoord.y;
 	});
