@@ -8,6 +8,7 @@
 #include <cassert>
 #include <cmath>
 #include <format>
+#include <ranges>
 #include <string_view>
 
 namespace tengen::gui {
@@ -257,11 +258,11 @@ void BoardRenderer::drawStone(QPainter& painter, unsigned x, unsigned y, const B
 }
 
 void BoardRenderer::drawStones(QPainter& painter, const Board& board) const {
-	for (unsigned i = 0; i != board.size(); ++i) {
-		for (unsigned j = 0; j != board.size(); ++j) {
-			if (board.get({i, j}) != Board::Stone::Empty) {
-				drawStone(painter, i, j, board.get({i, j}));
-			}
+	const auto lines = std::views::iota(0u, board.size());
+	for (const auto [y, x]: std::views::cartesian_product(lines, lines)) {
+		const auto stone = board.get({x, y});
+		if (stone != Board::Stone::Empty) {
+			drawStone(painter, x, y, stone);
 		}
 	}
 }

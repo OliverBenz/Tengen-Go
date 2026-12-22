@@ -212,7 +212,7 @@ bool SubProcess::readUntil(std::string& data, const std::string_view terminator)
 
 	// The child answers one request at a time, so nothing of the next answer can trail the terminator.
 	char buffer[512];
-	while (data.find(terminator) == std::string::npos) {
+	while (!data.contains(terminator)) {
 		DWORD count = 0u;
 		if (!ReadFile(m_pimpl->m_outPipe[readEnd], buffer, static_cast<DWORD>(std::size(buffer)), &count, nullptr) || count == 0u) {
 			return false; // Pipe closed or error. Whatever we hold is incomplete.

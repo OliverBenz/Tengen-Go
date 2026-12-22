@@ -184,7 +184,7 @@ bool SubProcess::readUntil(std::string& data, const std::string_view terminator)
 
 	// The child answers one request at a time, so nothing of the next answer can trail the terminator.
 	char buffer[512];
-	while (data.find(terminator) == std::string::npos) {
+	while (!data.contains(terminator)) {
 		const ssize_t count = read(m_pimpl->m_outPipe[0], buffer, std::size(buffer));
 		if (count < 0 && errno == EINTR) {
 			continue; // Interrupted before anything arrived. Retry.
