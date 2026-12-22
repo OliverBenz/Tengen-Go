@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,8 +24,8 @@ public:
 	void stop();            //!< Shut the child down and reap it. Releases a readUntil() that is still blocking.
 	bool isRunning() const; //!< True while a child process is attached.
 
-	bool sendLine(const std::string& line);                         //!< Write one line to the child's stdin.
-	bool readUntil(std::string& data, std::string_view terminator); //!< Read the child's stdout up to and including the terminator.
+	bool sendLine(const std::string& line);                            //!< Write one line to the child's stdin.
+	std::optional<std::string> readUntil(std::string_view terminator); //!< Read the child's stdout up to and including the terminator. Nullopt if the pipe closed before.
 
 private:
 	void waitForExit(); //!< Wait for the child to exit. Force kill it after a timeout.
