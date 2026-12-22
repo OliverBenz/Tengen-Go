@@ -7,7 +7,7 @@ namespace tengen::gtest {
 class MockClient : public network::IClientHandler {
 public:
 	MockClient();
-	~MockClient();
+	~MockClient() override;
 
 	void disconnect();
 	void chat(const std::string& message);

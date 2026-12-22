@@ -22,7 +22,7 @@ public:
 	//! The first client to connect plays firstPlayer.
 	//! \throws std::invalid_argument if the board size is not supported.
 	GameServer(const GameConfig& config, Player firstPlayer);
-	~GameServer();
+	~GameServer() override;
 
 	bool start(); //!< Boot the game loop, the network listener and the server event loop.
 	void stop();  //!< Signal shutdown to the server loop and stop the network listener.

@@ -9,7 +9,7 @@ namespace tengen::gtest {
 class MockServer : public network::IServerHandler {
 public:
 	MockServer();
-	~MockServer();
+	~MockServer() override;
 
 	void onPlayerJoined(Player player) override;
 	void onPlayerLeft(Player player) override;

@@ -28,7 +28,7 @@ class GameServer;
 class NetworkSession final : public IGameSession, public IChatSession, public INetworkSession, private network::IClientHandler {
 public:
 	NetworkSession();
-	~NetworkSession();
+	~NetworkSession() override;
 
 	void connect(const std::string& hostIp);
 	bool host(const GameConfig& config, Player hostColour); //!< Host a game and join it as hostColour. Returns false on invalid game configs.

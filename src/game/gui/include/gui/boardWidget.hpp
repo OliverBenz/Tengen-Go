@@ -36,7 +36,7 @@ public:
 	static constexpr int BOARD_MARGIN = 14; //!< Space around the board for its shadow [px].
 
 	explicit BoardWidget(const Style& initialStyle, QWidget* parent = nullptr);
-	~BoardWidget();
+	~BoardWidget() override;
 
 	const Board& board() const;
 	void setBoard(const Board& board, std::optional<Coord> lastMove); //!< Show the board and ring the stone at lastMove. Nullopt shows no ring.
