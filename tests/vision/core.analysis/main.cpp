@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
 
 	std::size_t reported = 0u;
 	for (const auto& set: sets) {
-		if (!requestedSets.empty() && std::find(requestedSets.begin(), requestedSets.end(), set.name) == requestedSets.end()) {
+		if (!requestedSets.empty() && !std::ranges::contains(requestedSets, set.name)) {
 			continue;
 		}
 

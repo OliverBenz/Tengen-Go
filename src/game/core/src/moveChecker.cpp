@@ -2,6 +2,7 @@
 
 #include <array>
 #include <concepts>
+#include <ranges>
 #include <utility>
 
 namespace tengen {
@@ -121,23 +122,22 @@ std::optional<Coord> findMove(const Board& before, const Board& after, const Pla
 
 	std::optional<Coord> move;
 	bool stonesMissing = false;
-	for (unsigned y = 0; y < before.size(); ++y) {
-		for (unsigned x = 0; x < before.size(); ++x) {
-			const Coord c{x, y};
-			if (after.get(c) == before.get(c)) {
-				continue;
-			}
-			if (after.isEmpty(c)) {
-				stonesMissing = true;
-				continue;
-			}
-
-			// Only one new stone, on a free point and of the player's colour.
-			if (move || !before.isEmpty(c) || after.get(c) != toStone(player)) {
-				return std::nullopt;
-			}
-			move = c;
+	const auto lines   = std::views::iota(0u, before.size());
+	for (const auto [y, x]: std::views::cartesian_product(lines, lines)) {
+		const Coord c{x, y};
+		if (after.get(c) == before.get(c)) {
+			continue;
 		}
+		if (after.isEmpty(c)) {
+			stonesMissing = true;
+			continue;
+		}
+
+		// Only one new stone, on a free point and of the player's colour.
+		if (move || !before.isEmpty(c) || after.get(c) != toStone(player)) {
+			return std::nullopt;
+		}
+		move = c;
 	}
 	if (!move || !stonesMissing) {
 		return move;

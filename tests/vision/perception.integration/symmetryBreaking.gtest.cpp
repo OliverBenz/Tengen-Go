@@ -130,7 +130,7 @@ std::optional<DetectedStone> detectSingleStone(const std::filesystem::path& imag
 
 //! List of coordinates contains a specific one.
 inline bool containsCoord(const std::vector<Coord>& coords, const Coord c) {
-	return std::any_of(coords.begin(), coords.end(), [&](const Coord value) { return value.x == c.x && value.y == c.y; });
+	return std::ranges::contains(coords, c);
 }
 
 //! Return the D_4 gauge orbit of a given coordinate: O_c^{D_4} = { g \rhd c | g \in D_4}

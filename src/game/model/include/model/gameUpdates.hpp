@@ -39,7 +39,7 @@ inline constexpr std::array<unsigned, 3> SUPPORTED_BOARD_SIZES{9u, 13u, 19u};
 
 //! True if a game can be played on a board of this size.
 constexpr bool isSupportedBoardSize(const unsigned size) {
-	return std::ranges::find(SUPPORTED_BOARD_SIZES, size) != SUPPORTED_BOARD_SIZES.end();
+	return std::ranges::contains(SUPPORTED_BOARD_SIZES, size);
 }
 
 } // namespace tengen
