@@ -59,7 +59,7 @@ public: // IGameStateListener Interface
 public: // IEngineListener Interface
 	void onEngineReady() override;
 	void onMoveGenerated(const engine::BotMove& move) override;
-	void onEngineFailed() override;
+	void onEngineFailed(const std::string& reason) override;
 
 private:
 	void relayPlayerMove(const GameDelta& delta); //!< Mirror a move the Game accepted into the engine.
