@@ -14,9 +14,9 @@ struct Pass {};
 using GameAction = std::variant<Place, Pass>;
 
 struct GameMove {
-	unsigned moveId;   //!< Move number.
-	Player player;     //!< Player to make move.
-	GameAction action; //!< Type of move performed.
+	unsigned moveId{0u};          //!< Move number.
+	Player player{Player::Black}; //!< Player to make move.
+	GameAction action;            //!< Type of move performed.
 };
 
 

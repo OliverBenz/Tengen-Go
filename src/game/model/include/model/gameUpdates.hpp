@@ -30,8 +30,8 @@ struct GameDelta {
 
 //! How the game ended.
 struct GameResult {
-	std::optional<Player> winner; //!< Not set means no winner.
-	EndReason reason;             //!< Reason for the game to end.
+	std::optional<Player> winner;             //!< Not set means no winner.
+	EndReason reason{EndReason::Resignation}; //!< Reason for the game to end.
 };
 
 //! Board sizes a game can be played on, smallest first.

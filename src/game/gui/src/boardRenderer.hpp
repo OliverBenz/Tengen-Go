@@ -16,8 +16,8 @@ public:
 
 	//! Ghost stone -> Opacity stone where mouse is positioned.
 	struct Ghost {
-		std::optional<Coord> coord; //!< Coord of ghost stone. Nullopt draws none.
-		Board::Stone colour;        //!< Colour of ghost stone.
+		std::optional<Coord> coord;               //!< Coord of ghost stone. Nullopt draws none.
+		Board::Stone colour{Board::Stone::Empty}; //!< Colour of ghost stone.
 	};
 
 	unsigned nodes() const;       //!< Board size in lines.

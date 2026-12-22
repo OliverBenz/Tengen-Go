@@ -13,6 +13,7 @@ Checks: >
   -performance-enum-size,
   -clang-analyzer-optin.cplusplus.VirtualCall,
   -clang-analyzer-optin.core.EnumCastOutOfRange,
+  cppcoreguidelines-pro-type-member-init,
   misc-redundant-expression,
   misc-unused-parameters,
   misc-unused-using-decls,
