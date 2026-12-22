@@ -5,6 +5,7 @@
 #include <cctype>
 #include <charconv>
 #include <format>
+#include <optional>
 #include <string_view>
 #include <utility>
 
@@ -22,6 +23,28 @@ static std::string colour(const tengen::Player player) {
 static std::string vertex(const tengen::Coord pos, const unsigned boardSize) {
 	assert(boardSize <= columns.size() && pos.x < boardSize && pos.y < boardSize);
 	return std::string(1, columns[pos.x]) + std::to_string(boardSize - pos.y);
+}
+
+//! Convert a GTP vertex, the column letter followed by the row number, to a board coordinate. Nullopt if it is not on the board.
+static std::optional<tengen::Coord> coord(const std::string_view text, const unsigned boardSize) {
+	assert(boardSize <= columns.size());
+	if (text.empty()) {
+		return std::nullopt;
+	}
+
+	const auto column = columns.find(static_cast<char>(std::toupper(static_cast<unsigned char>(text.front()))));
+	if (column == std::string_view::npos || column >= boardSize) {
+		return std::nullopt;
+	}
+
+	const std::string_view number = text.substr(1u);
+	unsigned row                  = 0u;
+	const auto [parseEnd, error]  = std::from_chars(number.data(), number.data() + number.size(), row);
+	const bool wholeNumber        = error == std::errc{} && parseEnd == number.data() + number.size();
+	if (!wholeNumber || row < 1u || row > boardSize) {
+		return std::nullopt;
+	}
+	return tengen::Coord{static_cast<unsigned>(column), boardSize - row};
 }
 
 std::string play(const tengen::Player player, const tengen::Coord position, const unsigned boardSize) {
@@ -99,32 +122,6 @@ GtpResult<std::string> parseResponse(const std::string& raw) {
 	return value;
 }
 
-//! Convert a GTP column letter to a board column.
-static bool column(const char letter, unsigned& x) {
-	const auto index = columns.find(static_cast<char>(std::toupper(static_cast<unsigned char>(letter))));
-	if (index == std::string_view::npos) {
-		return false;
-	}
-
-	x = static_cast<unsigned>(index);
-	return true;
-}
-
-//! Convert a GTP row number to a board row. Rows are numbered from the bottom up, we count from the top down.
-static bool row(const std::string_view number, const unsigned boardSize, unsigned& y) {
-	unsigned value               = 0u;
-	const auto [parseEnd, error] = std::from_chars(number.data(), number.data() + number.size(), value);
-	if (error != std::errc{} || parseEnd != number.data() + number.size()) {
-		return false;
-	}
-	if (value < 1u || value > boardSize) {
-		return false;
-	}
-
-	y = boardSize - value;
-	return true;
-}
-
 GtpResult<BotMove> parseMove(const std::string& value, const unsigned boardSize) {
 	if (equalsIgnoreCase(value, "pass")) {
 		return tengen::Pass{};
@@ -133,13 +130,10 @@ GtpResult<BotMove> parseMove(const std::string& value, const unsigned boardSize)
 		return Resign{};
 	}
 
-	// Anything else is a vertex: the column letter followed by the row number.
-	tengen::Coord position{};
-	const bool isVertex = value.size() >= 2u && column(value.front(), position.x) && position.x < boardSize && row(std::string_view(value).substr(1u), boardSize, position.y);
-	if (!isVertex) {
-		return std::unexpected(std::format("Not a move: {}", value));
+	if (const auto position = coord(value, boardSize)) {
+		return tengen::Place{*position};
 	}
-	return tengen::Place{position};
+	return std::unexpected(std::format("Not a move: {}", value));
 }
 
 } // namespace tengen::engine::gtp
