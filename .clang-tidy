@@ -43,5 +43,5 @@ CheckOptions:
   readability-qualified-auto.IgnoreAliasing: false
 
 # Only report our own headers, not Qt, asio, OpenCV or anything under build/.
-HeaderFilterRegex: '.*/(src|tests)/.*'
+HeaderFilterRegex: '.*/(src|tests|tools)/.*'
 ExcludeHeaderFilterRegex: '.*/build/.*'

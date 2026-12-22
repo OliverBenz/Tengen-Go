@@ -77,7 +77,7 @@ cv::Mat analyse(const cv::Mat& image, const PipelineStep step, core::StoneClassi
 	}
 	}
 
-	const cv::Mat mosaic = debugger.buildMosaic();
+	cv::Mat mosaic = debugger.buildMosaic(); // Not const, so the return can move it.
 	if (mosaic.empty()) {
 		return buildInfoTile("No Debug Output", "Selected stage produced no visuals.");
 	}

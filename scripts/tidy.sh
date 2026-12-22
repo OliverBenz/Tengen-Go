@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs clang-tidy with the repository's .clang-tidy over our own sources.
-#   ./tidy.sh                     Check everything in src/ and tests/.
+#   ./tidy.sh                     Check everything in src/, tests/ and tools/.
 #   ./tidy.sh src/net             Only check files below this path.
 #   ./tidy.sh --strict [path]     Fail on any finding, for CI.
 # Uses the compile database of a configured build; it needs no build. Set BUILD_DIR to pick another one.
@@ -15,7 +15,7 @@ if [ "${1:-}" = "--strict" ]; then
 fi
 
 buildDir=${BUILD_DIR:-build/Linux64-Debug}
-filter=${1:-src|tests}
+filter=${1:-src|tests|tools}
 
 if [ ! -f "$buildDir/compile_commands.json" ]; then
 	echo "No compile database in $buildDir. Configure that build first, or set BUILD_DIR." >&2

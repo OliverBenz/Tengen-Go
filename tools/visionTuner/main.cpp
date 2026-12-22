@@ -9,7 +9,7 @@
 
 #include <filesystem>
 #include <iostream>
-
+#include <utility>
 
 namespace tengen {
 
@@ -68,7 +68,7 @@ static int run(int argc, char** argv) {
 			std::cerr << "Failed to load image: " << fileName.toStdString() << "\n";
 			return;
 		}
-		currentImage = image;
+		currentImage = std::move(image);
 		refresh();
 	});
 	QObject::connect(&window, &MainWindow::imageSourceChanged, [&](const ImageSource source) {

@@ -51,7 +51,10 @@ void BoardCanvas::paintEvent(QPaintEvent*) {
 		const bool black = m_stones[i] == Stone::black;
 		painter.setBrush(black ? Qt::black : Qt::white);
 		painter.setPen(QPen(black ? Qt::white : Qt::black, 2.0));
-		const QPointF point(static_cast<double>(i % m_size), static_cast<double>(i / m_size));
+
+		const std::size_t column = i % m_size;
+		const std::size_t row    = i / m_size;
+		const QPointF point(static_cast<double>(column), static_cast<double>(row));
 		painter.drawEllipse(toWidget.map(point), radius, radius);
 	}
 }

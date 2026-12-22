@@ -9,9 +9,9 @@ namespace tengen::vision {
 
 //! What the pipeline made of one frame.
 struct BoardSnapshot {
-	Image warped;       //!< The frame warped onto the applied corners.
-	Image rectified;    //!< The rectified board with its grid points and the stones found marked.
-	unsigned boardSize; //!< Lines per side of the grid found. 0 if none was found, and rectified stays empty.
+	Image warped;           //!< The frame warped onto the applied corners.
+	Image rectified;        //!< The rectified board with its grid points and the stones found marked.
+	unsigned boardSize{0u}; //!< Lines per side of the grid found. 0 if none was found, and rectified stays empty.
 };
 
 //! Set the board up by hand: the user picks the 4 board corners on the camera image instead of the board finder.
