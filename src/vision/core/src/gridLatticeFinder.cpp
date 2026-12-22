@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <limits>
 #include <numbers>
+#include <utility>
 #include <vector>
 
 #if defined(VISION_DEBUG_LOGGING) && defined(VISION_LOG_GRIDFINDER)
@@ -227,7 +228,7 @@ static bool evaluateLatticeOffset(const std::vector<double>& centersSorted, doub
 	for (double c: centersSorted) {                 // c = detected center (px)
 		const double kReal = (c - start) / spacing; // real-valued index
 		const auto k       = std::lround(kReal);    // nearest lattice index
-		if (k < 0 || k >= static_cast<long>(N))
+		if (k < 0 || std::cmp_greater_equal(k, N))
 			continue;
 
 		const double predicted = start + static_cast<double>(k) * spacing; // lattice position for k
@@ -378,7 +379,7 @@ static bool selectGridByLatticeFit(const std::vector<double>& centersSorted, con
 		// k = approximate lattice index for one detection
 		for (int k: kApprox) {
 			// j = candidate lattice index [0..N-1]
-			for (int j = 0; j < static_cast<int>(N); ++j) {
+			for (int j = 0; std::cmp_less(j, N); ++j) {
 				offsets.push_back(k - j);
 			}
 		}

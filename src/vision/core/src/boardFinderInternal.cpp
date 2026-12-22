@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace tengen::vision::core {
 namespace internal {
@@ -500,7 +501,7 @@ std::optional<BoardCandidate> selectBestBoardCandidate(const std::vector<std::ve
 	const cv::Size imageSize = image.size();
 
 	std::vector<int> sortedIndices(contours.size());
-	for (int i = 0; i < static_cast<int>(contours.size()); ++i) {
+	for (int i = 0; std::cmp_less(i, contours.size()); ++i) {
 		sortedIndices[static_cast<std::size_t>(i)] = i;
 	}
 	std::ranges::sort(sortedIndices, [&](int left, int right) {
