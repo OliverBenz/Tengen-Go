@@ -24,7 +24,7 @@ struct ConnectionState {
 
 class INetworkSession : public IAppSignalSource {
 public:
-	virtual ~INetworkSession() = default;
+	~INetworkSession() override = default;
 
 	virtual ConnectionState connection() const = 0; //!< A copy, to read off the lock.
 };

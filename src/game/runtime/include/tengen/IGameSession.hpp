@@ -12,7 +12,7 @@ namespace tengen::app {
 
 class IGameSession : public IAppSignalSource {
 public:
-	virtual ~IGameSession() = default;
+	~IGameSession() override = default;
 
 	virtual GameStatus status() const    = 0;
 	virtual Board board() const          = 0;

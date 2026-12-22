@@ -10,7 +10,7 @@ namespace tengen::app {
 
 class IChatSession : public IAppSignalSource {
 public:
-	virtual ~IChatSession() = default;
+	~IChatSession() override = default;
 
 	virtual void chat(const std::string& message)                           = 0;
 	virtual std::vector<ChatMessage> getChatSince(unsigned messageId) const = 0;
