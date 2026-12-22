@@ -10,6 +10,7 @@
 #include <cmath>
 #include <iostream>
 #include <numbers>
+#include <optional>
 
 #if defined(VISION_DEBUG_LOGGING) && defined(VISION_LOG_GRIDFINDER)
 #define DEBUG_LOG(x) std::cout << x;
@@ -94,28 +95,28 @@ static double computeMedianSpacing(const std::vector<double>& grid) {
 
 static constexpr int kOutputImageSize = 1000;
 
-//! Analyse a warped Go board image and compute the refined board geometry.
-//! \note The border of the image is the outermost grid line + tolerance for the edge stones.
-//! \note Variable and space name terminology defined in the README.
-BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger) {
-	if (input.imageB0.empty() || input.H0.empty()) {
-		std::cerr << "Invalid warp result for geometry analysis.\n";
-		return {};
-	}
+namespace {
 
-	if (debugger) {
-		debugger->beginStage("Analyse Geometry");
-		debugger->add("Input", input.imageB0);
-	}
+//! Line segments found in the warped image, split by direction.
+struct LineSegments {
+	std::vector<cv::Vec4i> vertical;
+	std::vector<cv::Vec4i> horizontal;
+};
 
-	// TODO: Properly rotate at some point. Roughly rotate in warpToBoard() and fine rotate here.
+//! Grid line positions: x of the vertical lines, y of the horizontal lines.
+struct GridLines {
+	std::vector<double> vertical;
+	std::vector<double> horizontal;
+};
 
+} // namespace
 
-	// 1. Preprocess again
+//! Edges of the grid lines in the warped image.
+static cv::Mat detectEdges(const cv::Mat& imageB0, DebugVisualizer* debugger) {
 	cv::Mat gray;
 	cv::Mat blur;
 	cv::Mat edges;
-	cv::cvtColor(internal::enhanceWarpContrast(input.imageB0), gray, cv::COLOR_BGR2GRAY); // Greyscale
+	cv::cvtColor(internal::enhanceWarpContrast(imageB0), gray, cv::COLOR_BGR2GRAY); // Greyscale
 	if (debugger) {
 		debugger->add("Grayscale", gray);
 	}
@@ -134,9 +135,11 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	if (debugger) {
 		debugger->add("Dilate Canny", edges);
 	}
+	return edges;
+}
 
-	// 2. Find horizontal and vertical line candidates (merge close together lines but there are not necessarily our grid yet)
-	// Find line segments
+//! Find the roughly horizontal and vertical line segments in the edge image.
+static LineSegments findLineSegments(const cv::Mat& edges) {
 	std::vector<cv::Vec4i> lines;
 	cv::HoughLinesP(edges, lines,
 	                1,                       // rho resolution
@@ -146,10 +149,7 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	                20                       // maxLineGap
 	);
 
-	// Separate horizontal / vertical lines
-	std::vector<cv::Vec4i> vertical;
-	std::vector<cv::Vec4i> horizontal;
-
+	LineSegments segments;
 	for (const auto& l: lines) {
 		const float dx = static_cast<float>(l[2] - l[0]);
 		const float dy = static_cast<float>(l[3] - l[1]);
@@ -165,157 +165,141 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		}
 
 		if (std::abs(angle) < 15) {
-			horizontal.push_back(l);
+			segments.horizontal.push_back(l);
 		} else if (std::abs(angle) > 75) {
-			vertical.push_back(l);
+			segments.vertical.push_back(l);
 		}
 	}
-	DEBUG_LOG("Vertical lines: " << vertical.size() << "\n Horizontal lines: " << horizontal.size());
+	DEBUG_LOG("Vertical lines: " << segments.vertical.size() << "\n Horizontal lines: " << segments.horizontal.size());
+	return segments;
+}
 
-	// Group together lines (one grid line has finite thickness -> detected as many lines)
-	std::vector<Line1D> v1d;
-	std::vector<Line1D> h1d;
-	v1d.reserve(vertical.size());
-	h1d.reserve(horizontal.size());
+//! Merge the segments of one direction into line positions. One grid line has a finite thickness and is detected as many segments.
+static std::vector<double> mergeSegments(const std::vector<cv::Vec4i>& segments, const bool vertical) {
 	const auto segLen = [](const cv::Vec4i& l) {
 		const double dx = l[2] - l[0];
 		const double dy = l[3] - l[1];
 		return std::sqrt(dx * dx + dy * dy);
 	};
-	for (const auto& l: vertical) {
-		v1d.push_back({0.5 * (l[0] + l[2]), segLen(l)});
-	}
-	for (const auto& l: horizontal) {
-		h1d.push_back({0.5 * (l[1] + l[3]), segLen(l)});
+
+	std::vector<Line1D> lines;
+	lines.reserve(segments.size());
+	for (const auto& l: segments) {
+		const double position = vertical ? 0.5 * (l[0] + l[2]) : 0.5 * (l[1] + l[3]);
+		lines.push_back({position, segLen(l)});
 	}
 
-	// Merge lines close together
 	const double mergeEps = 15.0; //!< In pixels
-	auto vGrid            = clusterWeighted1D(v1d, mergeEps);
-	auto hGrid            = clusterWeighted1D(h1d, mergeEps);
+	return clusterWeighted1D(lines, mergeEps);
+}
 
-	// Filter out physical board border artifacts:
-	// A true grid line is crossed by many orthogonal line segments, while the physical board border is not.
-	{
-		const double coverTol            = 8.0;
-		const auto computeCoverageCounts = [&](const std::vector<double>& centers, const std::vector<cv::Vec4i>& orthSegments, bool centersAreX) -> std::vector<int> {
-			std::vector<int> counts(centers.size(), 0);
-			for (std::size_t i = 0; i < centers.size(); ++i) {
-				const double c = centers[i];
-				int cnt        = 0;
-				for (const auto& s: orthSegments) {
-					const double a  = centersAreX ? static_cast<double>(s[0]) : static_cast<double>(s[1]);
-					const double b  = centersAreX ? static_cast<double>(s[2]) : static_cast<double>(s[3]);
-					const double mn = std::min(a, b) - coverTol;
-					const double mx = std::max(a, b) + coverTol;
-					if (c >= mn && c <= mx) {
-						++cnt;
-					}
-				}
-				counts[i] = cnt;
+//! Drop the physical board border from the line positions of one direction.
+//! A true grid line is crossed by many orthogonal line segments, while the physical board border is not.
+static void pruneBorderArtifacts(std::vector<double>& centers, const std::vector<cv::Vec4i>& orthSegments, const bool centersAreX) {
+	const double coverTol = 8.0;
+	std::vector<int> counts(centers.size(), 0);
+	for (std::size_t i = 0; i < centers.size(); ++i) {
+		const double c = centers[i];
+		int cnt        = 0;
+		for (const auto& s: orthSegments) {
+			const double a  = centersAreX ? static_cast<double>(s[0]) : static_cast<double>(s[1]);
+			const double b  = centersAreX ? static_cast<double>(s[2]) : static_cast<double>(s[3]);
+			const double mn = std::min(a, b) - coverTol;
+			const double mx = std::max(a, b) + coverTol;
+			if (c >= mn && c <= mx) {
+				++cnt;
 			}
-			return counts;
-		};
-
-		const auto pruneEdgeArtifactsByCoverage = [&](std::vector<double>& centers, const std::vector<int>& counts) {
-			if (centers.size() < 3) {
-				return;
-			}
-			const int maxCount = *std::ranges::max_element(counts);
-			if (maxCount <= 0) {
-				return;
-			}
-
-			// Only prune obvious low-coverage artifacts at the edges.
-			const int thresh = std::max(1, static_cast<int>(std::lround(0.15 * static_cast<double>(maxCount))));
-
-			std::vector<double> pruned;
-			pruned.reserve(centers.size());
-			for (std::size_t i = 0; i < centers.size(); ++i) {
-				const bool isEdge = (i == 0u) || (i + 1u == centers.size());
-				if (isEdge && counts[i] < thresh) {
-					continue;
-				}
-				pruned.push_back(centers[i]);
-			}
-
-			// Only accept pruning if we still have a plausible board dimension.
-			if (pruned.size() >= 9u) {
-				centers.swap(pruned);
-			}
-		};
-
-		const auto vCoverage = computeCoverageCounts(vGrid, horizontal, /*centersAreX=*/true);
-		pruneEdgeArtifactsByCoverage(vGrid, vCoverage);
-
-		const auto hCoverage = computeCoverageCounts(hGrid, vertical, /*centersAreX=*/false);
-		pruneEdgeArtifactsByCoverage(hGrid, hCoverage);
+		}
+		counts[i] = cnt;
 	}
 
-	const auto Nv = vGrid.size();
-	const auto Nh = hGrid.size();
+	if (centers.size() < 3) {
+		return;
+	}
+	const int maxCount = *std::ranges::max_element(counts);
+	if (maxCount <= 0) {
+		return;
+	}
 
+	// Only prune obvious low-coverage artifacts at the edges.
+	const int thresh = std::max(1, static_cast<int>(std::lround(0.15 * static_cast<double>(maxCount))));
+
+	std::vector<double> pruned;
+	pruned.reserve(centers.size());
+	for (std::size_t i = 0; i < centers.size(); ++i) {
+		const bool isEdge = (i == 0u) || (i + 1u == centers.size());
+		if (isEdge && counts[i] < thresh) {
+			continue;
+		}
+		pruned.push_back(centers[i]);
+	}
+
+	// Only accept pruning if we still have a plausible board dimension.
+	if (pruned.size() >= 9u) {
+		centers.swap(pruned);
+	}
+}
+
+//! Turn the line candidates into a proper grid. Nullopt if no valid grid was found.
+static std::optional<GridLines> fitGrid(const GridLines& candidates, const cv::Size imageSize) {
+	const auto Nv = candidates.vertical.size();
+	const auto Nh = candidates.horizontal.size();
 	DEBUG_LOG("Unique vertical candidates: " << Nv);
 	DEBUG_LOG("Unique horizontal candidates: " << Nh);
-	if (debugger) {
-		debugger->add("Grid Candidates", debugging::drawLines(input.imageB0, vGrid, hGrid));
-	}
 
-	// 3. Grid candidates to proper grid.
 	// Check if grid found. Else try with another algorithm.
+	GridLines grid;
 	if (Nv == Nh && (Nv == 9 || Nv == 13 || Nv == 19)) {
 		DEBUG_LOG("Board size determined directly: " << Nv);
+		grid = candidates;
 
 #ifndef NDEBUG
 		// Debug: Verify if the grid is found with a second algorithm.
 		std::vector<double> vGridTest{};
 		std::vector<double> hGridTest{};
 		const std::vector<std::size_t> validationNs = {Nv};
-		const bool validated =
-		        findGrid(vGrid, hGrid, vGridTest, hGridTest, validationNs, static_cast<double>(input.imageB0.cols), static_cast<double>(input.imageB0.rows));
+		const bool validated                        = findGrid(candidates.vertical, candidates.horizontal, vGridTest, hGridTest, validationNs, static_cast<double>(imageSize.width),
+		                                                       static_cast<double>(imageSize.height));
 		if (!validated) {
 			std::cerr << "DEBUG: Could not validate the detected grid with the second algorithm for N=" << Nv << ".\n";
-		} else if (vGridTest.size() != hGridTest.size() || vGridTest.size() != vGrid.size() || hGridTest.size() != hGrid.size()) {
+		} else if (vGridTest.size() != hGridTest.size() || vGridTest.size() != Nv || hGridTest.size() != Nh) {
 			std::cerr << "DEBUG: Validation grid size mismatch. directN=" << Nv << " validatedN=" << vGridTest.size() << ".\n";
 		}
 #endif
 	} else {
 		DEBUG_LOG("Could not detect the board size trivially. Performing further steps.");
 
-		std::vector<double> vGridAttempt{};
-		std::vector<double> hGridAttempt{};
-		if (!findGrid(vGrid, hGrid, vGridAttempt, hGridAttempt, static_cast<double>(input.imageB0.cols), static_cast<double>(input.imageB0.rows))) {
+		if (!findGrid(candidates.vertical, candidates.horizontal, grid.vertical, grid.horizontal, static_cast<double>(imageSize.width),
+		              static_cast<double>(imageSize.height))) {
 			std::cerr << "Could not detect a valid grid. Stopping!\n";
-			return {};
+			return std::nullopt;
 		}
-
-		vGrid = vGridAttempt;
-		hGrid = hGridAttempt;
 	}
 
-	// Starting here, we assume grid found
-	if (vGrid.size() != hGrid.size() || !isValidBoardSize(vGrid.size())) {
+	if (grid.vertical.size() != grid.horizontal.size() || !isValidBoardSize(grid.vertical.size())) {
 		std::cerr << "Invalid grid size after fitting.\n";
-		return {};
+		return std::nullopt;
 	}
+	return grid;
+}
 
-	// 4. Compute refined homography with stone buffer at edge (want to detect full stone at edge)
-	const double spacingX = computeMedianSpacing(vGrid);
-	const double spacingY = computeMedianSpacing(hGrid);
+//! Homography from the original image onto the output image, cropped to the grid plus half a stone at every edge.
+static cv::Mat refinedHomography(const GridLines& grid, const cv::Mat& H0_inv) {
+	const double spacingX = computeMedianSpacing(grid.vertical);
+	const double spacingY = computeMedianSpacing(grid.horizontal);
 	const double spacing  = 0.5 * (spacingX + spacingY); //!< Spacing between grid lines.
 
 	const double stoneBuffer = 0.5 * spacing; // NOTE: Could adjust 0.5 to account for imperfect placement.
 
-	float xmin = static_cast<float>(vGrid.front() - stoneBuffer);
-	float xmax = static_cast<float>(vGrid.back() + stoneBuffer);
-	float ymin = static_cast<float>(hGrid.front() - stoneBuffer);
-	float ymax = static_cast<float>(hGrid.back() + stoneBuffer);
+	const float xmin = static_cast<float>(grid.vertical.front() - stoneBuffer);
+	const float xmax = static_cast<float>(grid.vertical.back() + stoneBuffer);
+	const float ymin = static_cast<float>(grid.horizontal.front() - stoneBuffer);
+	const float ymax = static_cast<float>(grid.horizontal.back() + stoneBuffer);
 
 	// Determine the refined board bounds in the original image.
 	const std::vector<cv::Point2f> boardB0 = {{xmin, ymin}, {xmax, ymin}, {xmax, ymax}, {xmin, ymax}}; //!< Board coordinate in the B_0 space
 
 	// Invert the previous warping so we can apply our new warp on the original image.
-	const cv::Mat H0_inv = input.H0.inv();
 	std::vector<cv::Point2f> boardIB; //!< Board coordinates in the I_B space
 	cv::perspectiveTransform(boardB0, boardIB, H0_inv);
 
@@ -325,14 +309,16 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	                                         {static_cast<float>(kOutputImageSize) - 1.f, static_cast<float>(kOutputImageSize) - 1.f},
 	                                         {0.f, static_cast<float>(kOutputImageSize) - 1.f}}; //!< Board coordinates in the B space
 
-	const cv::Mat H = cv::getPerspectiveTransform(boardIB, boardB); //!< H: I_B \to B
+	return cv::getPerspectiveTransform(boardIB, boardB); //!< H: I_B \to B
+}
 
-	// 5. Compute and warp intersections
+//! Grid intersections in the output image, column by column.
+static std::vector<cv::Point2f> refinedIntersections(const GridLines& grid, const cv::Mat& H0_inv, const cv::Mat& H) {
 	std::vector<cv::Point2f> intersectionsWarped;
-	intersectionsWarped.reserve(vGrid.size() * hGrid.size());
+	intersectionsWarped.reserve(grid.vertical.size() * grid.horizontal.size());
 
-	for (const double x: vGrid) {
-		for (const double y: hGrid) {
+	for (const double x: grid.vertical) {
+		for (const double y: grid.horizontal) {
 			intersectionsWarped.emplace_back(static_cast<float>(x), static_cast<float>(y));
 		}
 	}
@@ -344,16 +330,18 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	// Map to refined image
 	std::vector<cv::Point2f> intersectionsRefined;
 	cv::perspectiveTransform(intersectionsOriginal, intersectionsRefined, H);
+	return intersectionsRefined;
+}
 
-	// Compute spacing (in B-space coordinates) from adjacent intersection distances.
-	const auto N = vGrid.size(); //!< Board size (9,13,19).
+//! Median distance between adjacent intersections of an N x N grid. 0 if there is none.
+static double intersectionSpacing(const std::vector<cv::Point2f>& intersections, const std::size_t N) {
 	std::vector<double> spacingSamples;
-	if (N >= 2 && intersectionsRefined.size() == N * N) {
+	if (N >= 2 && intersections.size() == N * N) {
 		spacingSamples.reserve(2 * N * (N - 1));
 
 		for (std::size_t x = 0; x < N; ++x) {
 			for (std::size_t y = 0; y + 1 < N; ++y) {
-				const double d = cv::norm(intersectionsRefined[x * N + (y + 1)] - intersectionsRefined[x * N + y]);
+				const double d = cv::norm(intersections[x * N + (y + 1)] - intersections[x * N + y]);
 				if (std::isfinite(d) && d > 0.0) {
 					spacingSamples.push_back(d);
 				}
@@ -361,7 +349,7 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		}
 		for (std::size_t x = 0; x + 1 < N; ++x) {
 			for (std::size_t y = 0; y < N; ++y) {
-				const double d = cv::norm(intersectionsRefined[(x + 1) * N + y] - intersectionsRefined[x * N + y]);
+				const double d = cv::norm(intersections[(x + 1) * N + y] - intersections[x * N + y]);
 				if (std::isfinite(d) && d > 0.0) {
 					spacingSamples.push_back(d);
 				}
@@ -369,7 +357,46 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		}
 	}
 
-	const double refinedSpacing = spacingSamples.empty() ? 0.0 : median(spacingSamples);
+	return spacingSamples.empty() ? 0.0 : median(spacingSamples);
+}
+
+//! Analyse a warped Go board image and compute the refined board geometry.
+//! \note The border of the image is the outermost grid line + tolerance for the edge stones.
+//! \note Variable and space name terminology defined in the README.
+BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger) {
+	if (input.imageB0.empty() || input.H0.empty()) {
+		std::cerr << "Invalid warp result for geometry analysis.\n";
+		return {};
+	}
+
+	if (debugger) {
+		debugger->beginStage("Analyse Geometry");
+		debugger->add("Input", input.imageB0);
+	}
+
+	// TODO: Properly rotate at some point. Roughly rotate in warpToBoard() and fine rotate here.
+
+	// 1. Line candidates. Close together lines are merged, but they are not necessarily our grid yet.
+	const cv::Mat edges         = detectEdges(input.imageB0, debugger);
+	const LineSegments segments = findLineSegments(edges);
+	GridLines candidates{.vertical = mergeSegments(segments.vertical, true), .horizontal = mergeSegments(segments.horizontal, false)};
+	pruneBorderArtifacts(candidates.vertical, segments.horizontal, /*centersAreX=*/true);
+	pruneBorderArtifacts(candidates.horizontal, segments.vertical, /*centersAreX=*/false);
+	if (debugger) {
+		debugger->add("Grid Candidates", debugging::drawLines(input.imageB0, candidates.vertical, candidates.horizontal));
+	}
+
+	// 2. Grid candidates to proper grid.
+	const auto grid = fitGrid(candidates, input.imageB0.size());
+	if (!grid) {
+		return {};
+	}
+
+	// 3. Refined homography and the intersections in the refined image.
+	const cv::Mat H0_inv                                = input.H0.inv();
+	const cv::Mat H                                     = refinedHomography(*grid, H0_inv);
+	const std::vector<cv::Point2f> intersectionsRefined = refinedIntersections(*grid, H0_inv, H);
+	const auto N                                        = grid->vertical.size(); //!< Board size (9,13,19).
 
 	// TODO: Rotate nicely horizontally
 
@@ -377,8 +404,7 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		debugger->endStage();
 	}
 
-	assert(vGrid.size() == hGrid.size()); // Grid lines equal.
-	BoardGeometry result{H, intersectionsRefined, refinedSpacing, static_cast<unsigned>(N)};
+	BoardGeometry result{H, intersectionsRefined, intersectionSpacing(intersectionsRefined, N), static_cast<unsigned>(N)};
 	assert(!result.H.empty());
 	assert(result.intersections.size() == static_cast<std::size_t>(N) * static_cast<std::size_t>(N));
 
