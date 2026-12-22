@@ -45,7 +45,7 @@ cv::Mat warpBoardToScene(const cv::Mat& board, cv::Size sceneSize, const std::ar
 	cv::Mat warpedBoard;
 	cv::warpPerspective(board, warpedBoard, H, scene.size(), cv::INTER_LINEAR, cv::BORDER_CONSTANT, cv::Scalar::all(0));
 
-	cv::Mat boardMask(board.rows, board.cols, CV_8UC1, cv::Scalar(255));
+	const cv::Mat boardMask(board.rows, board.cols, CV_8UC1, cv::Scalar(255));
 	cv::Mat warpedMask;
 	cv::warpPerspective(boardMask, warpedMask, H, scene.size(), cv::INTER_NEAREST, cv::BORDER_CONSTANT, cv::Scalar::all(0));
 

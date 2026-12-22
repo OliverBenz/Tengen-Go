@@ -40,7 +40,7 @@ void DebugVisualizer::add(std::string name, const cv::Mat& img) {
 	m_currentStage.images.push_back(DebugStep{std::move(name), img.clone()});
 
 	if (m_interactive) {
-		cv::Mat vis = toBgr8U(img); // Normalise the image for displaying.
+		const cv::Mat vis = toBgr8U(img); // Normalise the image for displaying.
 		cv::imshow("Debug", vis);
 		cv::waitKey(static_cast<int>(m_displayTime));
 		cv::destroyWindow("Debug");
@@ -125,7 +125,7 @@ cv::Mat DebugVisualizer::buildMosaic() {
 			const int availW = std::max(1, tileW - 2 * TILE_PAD);
 			const int availH = std::max(1, tileH - TILE_LABEL_H - 2 * TILE_PAD);
 
-			cv::Mat vis = toBgr8U(step.image);
+			const cv::Mat vis = toBgr8U(step.image);
 			const double scale =
 			        std::min(static_cast<double>(availW) / static_cast<double>(vis.cols), static_cast<double>(availH) / static_cast<double>(vis.rows));
 			const int w             = std::max(1, std::min(availW, static_cast<int>(std::lround(vis.cols * scale))));

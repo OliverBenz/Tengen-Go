@@ -9,7 +9,7 @@ namespace tengen::gtest {
 
 // Liberties of single stones at all board positions
 TEST(MoveChecker, ComputeConnectedLiberties_Single) {
-	Board board(9u);
+	const Board board(9u);
 	// In corner
 	EXPECT_EQ(computeGroupLiberties(board, {0u, 0u}, Player::Black), 2u);
 	EXPECT_EQ(computeGroupLiberties(board, {8u, 8u}, Player::Black), 2u);

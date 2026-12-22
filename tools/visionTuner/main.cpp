@@ -13,14 +13,14 @@
 
 namespace tengen {
 
-static std::filesystem::path resolveInputPath(const int argc, char** argv) {
+static std::filesystem::path resolveInputPath(const int argc, char* const* argv) {
 	if (argc > 1) {
 		return std::filesystem::path(argv[1]);
 	}
 	return std::filesystem::path(PATH_TEST_IMG) / "setup/C2_1.png";
 }
 
-static cv::Mat loadFallbackImage(const int argc, char** argv) {
+static cv::Mat loadFallbackImage(const int argc, char* const* argv) {
 	const auto inputPath = resolveInputPath(argc, argv);
 	cv::Mat image        = cv::imread(inputPath.string(), cv::IMREAD_COLOR);
 	if (image.empty()) {

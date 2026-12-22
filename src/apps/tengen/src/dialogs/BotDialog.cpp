@@ -96,7 +96,7 @@ void BotDialog::addEngine(const QString& name, QWidget* configWidget, const bool
 
 	if (!installed) {
 		// Greyed out, and neither the mouse nor the keyboard can pick it.
-		auto* engineItems = qobject_cast<QStandardItemModel*>(m_engineCombo->model());
+		const auto* engineItems = qobject_cast<QStandardItemModel*>(m_engineCombo->model());
 		assert(engineItems); // A combo box keeps its items in a QStandardItemModel unless it is given another model.
 		engineItems->item(m_engineCombo->count() - 1)->setEnabled(false);
 	}

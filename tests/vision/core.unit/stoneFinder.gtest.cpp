@@ -24,7 +24,7 @@ static std::size_t countState(const std::vector<StoneState>& stones, StoneState 
 }
 
 TEST(StoneFinderUnit, EmptyBoard_NoStones) {
-	RectifiedBoard g = makeSyntheticBoard(9u, 80.0, cv::Scalar(80, 140, 200));
+	const RectifiedBoard g = makeSyntheticBoard(9u, 80.0, cv::Scalar(80, 140, 200));
 
 	StoneClassifier classifier;
 	const StoneResult r = analyseBoard(g, classifier);

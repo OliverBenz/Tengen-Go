@@ -36,7 +36,7 @@ cv::Mat analyse(const cv::Mat& image, const PipelineStep step, core::StoneClassi
 		if (!core::isValidBoard(board)) {
 			return buildInfoTile("Construct Geometry", "warpToBoard failed for this image.");
 		}
-		core::BoardGeometry geometry = core::analyseGeometry(board, &debugger);
+		const core::BoardGeometry geometry = core::analyseGeometry(board, &debugger);
 		core::transformImage(image, geometry, &debugger);
 		break;
 	}

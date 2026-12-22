@@ -25,7 +25,7 @@ bool SessionChatInfo::update(const ChatMessage& chat) {
 
 	// Try inserting pending chat messages to history.
 	while (true) {
-		auto it = m_pending.find(m_expectedMessageId);
+		const auto it = m_pending.find(m_expectedMessageId);
 		if (it == m_pending.end()) {
 			break;
 		}

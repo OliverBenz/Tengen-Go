@@ -39,7 +39,7 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 	// Checks below are non-fatal so one bad image does not hide the results of the remaining ones.
 	for (const auto& imagePath: images) {
 		// Load image
-		cv::Mat image = cv::imread(imagePath.string());
+		const cv::Mat image = cv::imread(imagePath.string());
 		if (image.empty()) {
 			ADD_FAILURE() << "Could not load " << imagePath << "\n";
 			continue;
@@ -53,8 +53,8 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 		}
 
 		// Load the real geometry from the json file
-		const auto jsonPath          = std::filesystem::path(imagePath).replace_extension(".json");
-		GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
+		const auto jsonPath                = std::filesystem::path(imagePath).replace_extension(".json");
+		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
 
 		// Check that we found either the board contour or the grid contour.
 		if (!boardContourMatchesEitherOutline(warpResult.contourCorners, geometry, TOLERANCE_FRACTION)) {

@@ -33,16 +33,16 @@ static void runIdealTest(const std::string& testSetName, unsigned imageCount) {
 	for (const auto& imagePath: images) {
 		// A) Prepare the test
 		// Load image
-		cv::Mat image = cv::imread(imagePath.string());
+		const cv::Mat image = cv::imread(imagePath.string());
 		if (image.empty()) {
 			ADD_FAILURE() << "Could not load " << imagePath << "\n";
 			continue;
 		}
 
 		// Load geometry information
-		const auto jsonPath          = std::filesystem::path(imagePath).replace_extension(".json");
-		GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
-		const float boardTolerance   = TOLERANCE_FRACTION * minimumCornerPointDistance(geometry.boardCorners);
+		const auto jsonPath                = std::filesystem::path(imagePath).replace_extension(".json");
+		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
+		const float boardTolerance         = TOLERANCE_FRACTION * minimumCornerPointDistance(geometry.boardCorners);
 
 		// Check that we found either the board contour or the grid contour.
 		const WarpResult warpResult = warpToCorners(image, geometry.boardCorners);
@@ -76,15 +76,15 @@ static void runFullTest(const std::string& testSetName, unsigned imageCount) {
 	for (const auto& imagePath: images) {
 		// A) Prepare the test
 		// Load image
-		cv::Mat image = cv::imread(imagePath.string());
+		const cv::Mat image = cv::imread(imagePath.string());
 		if (image.empty()) {
 			ADD_FAILURE() << "Could not load " << imagePath << "\n";
 			continue;
 		}
 
 		// Load geometry information
-		const auto jsonPath          = std::filesystem::path(imagePath).replace_extension(".json");
-		GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
+		const auto jsonPath                = std::filesystem::path(imagePath).replace_extension(".json");
+		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
 
 		// Check that we found either the board contour or the grid contour.
 		const WarpResult warpResult = warpToBoard(image);
