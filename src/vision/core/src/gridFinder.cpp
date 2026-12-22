@@ -21,7 +21,7 @@ namespace tengen::vision::core {
 namespace debugging {
 
 //! Draw lines onto an image.
-cv::Mat drawLines(const cv::Mat& image, const std::vector<double>& vertical, const std::vector<double>& horizontal) {
+static cv::Mat drawLines(const cv::Mat& image, const std::vector<double>& vertical, const std::vector<double>& horizontal) {
 	cv::Mat drawnLines = image.clone(); // Use warped image ideally
 
 	for (double x: vertical) {
@@ -39,10 +39,14 @@ cv::Mat drawLines(const cv::Mat& image, const std::vector<double>& vertical, con
 
 } // namespace debugging
 
+namespace {
+
 struct Line1D {
 	double pos;    // x for vertical, y for horizontal
 	double weight; // e.g. segment length
 };
+
+} // namespace
 
 static bool isValidBoardSize(std::size_t n) {
 	return n == 9u || n == 13u || n == 19u;

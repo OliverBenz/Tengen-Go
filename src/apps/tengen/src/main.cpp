@@ -15,6 +15,8 @@
 
 namespace tengen {
 
+namespace {
+
 //! Creates everything the app consists of and connects it.
 class Application {
 public:
@@ -51,6 +53,8 @@ private: // In this order: each one only uses those above it.
 	CameraPresenter m_cameraPresenter{m_window, m_camera};
 	vision::gui::CameraPreviewPresenter m_previewPresenter{m_preview, m_camera, m_boardReader};
 };
+
+} // namespace
 
 } // namespace tengen
 

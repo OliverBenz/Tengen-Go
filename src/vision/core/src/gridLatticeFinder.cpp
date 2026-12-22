@@ -41,7 +41,7 @@ namespace tengen::vision::core {
  * \param [in] binWidth Histogram bin width (pixels).
  * \return     Estimated spacing in pixels, or 0.0 if @p gaps is empty.
  */
-double modeGap(const std::vector<double>& gaps, double binWidth) {
+static double modeGap(const std::vector<double>& gaps, double binWidth) {
 	// 0. Guard.
 	if (gaps.empty())
 		return 0.0;
@@ -192,12 +192,16 @@ static double dominantResidualPhase(const std::vector<double>& centersSorted, co
 	return std::clamp(phase, 0.0, std::nextafter(spacing, 0.0));
 }
 
+namespace {
+
 struct LatticeScore {
 	double rms{std::numeric_limits<double>::infinity()}; //!< RMS alignment error (px) over inlier indices
 	std::size_t inliers{0};                              //!< Number of lattice indices k that received a match
 	int span{0};                                         //!< Contiguous index span covered by inliers
 	int offset{0};                                       //!< Integer multiple of spacing applied to the phase
 };
+
+} // namespace
 
 /*! Score a specific lattice start (phase + offset) for a given spacing and N.
  *  Each detected center is assigned to its nearest lattice index:

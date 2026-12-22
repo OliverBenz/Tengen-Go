@@ -15,6 +15,7 @@ Checks: >
   -clang-analyzer-optin.core.EnumCastOutOfRange,
   cppcoreguidelines-pro-type-member-init,
   misc-redundant-expression,
+  misc-use-internal-linkage,
   misc-unused-parameters,
   misc-unused-using-decls,
   modernize-loop-convert,
