@@ -53,16 +53,19 @@ void Webcam::capture() {
 	using namespace std::chrono;
 	for (;;) {
 		const auto t0 = steady_clock::now();
-		if (!m_capture.grab())
+		if (!m_capture.grab()) {
 			return;
+		}
 		const auto dt = duration_cast<milliseconds>(steady_clock::now() - t0).count();
-		if (dt > 5)
+		if (dt > 5) {
 			break; // had to wait -> this is a fresh frame
+		}
 	}
 
 	cv::Mat frame;
-	if (!m_capture.retrieve(frame) || frame.empty())
+	if (!m_capture.retrieve(frame) || frame.empty()) {
 		return;
+	}
 	m_onCapture(frame);
 }
 

@@ -51,15 +51,17 @@ public:
 
 private:
 	constexpr State on_event(const Idle& state, const Event& event) {
-		if (const auto* start = std::get_if<Start>(&event))
+		if (const auto* start = std::get_if<Start>(&event)) {
 			return Running{start->port};
+		}
 
 		return Idle{};
 	}
 
 	constexpr State on_event(const Running& state, const Event& event) {
-		if (std::holds_alternative<Stop>(event))
+		if (std::holds_alternative<Stop>(event)) {
 			return Closed{};
+		}
 
 		return state;
 	}
@@ -77,8 +79,9 @@ private:
 constexpr bool transitions_correctly() {
 	Server server;
 	server.on_event(Start{8080});
-	if (!std::holds_alternative<Running>(server.state()))
+	if (!std::holds_alternative<Running>(server.state())) {
 		return false;
+	}
 
 	server.on_event(Stop{});
 	return std::holds_alternative<Closed>(server.state());

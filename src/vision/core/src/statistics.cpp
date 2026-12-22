@@ -16,8 +16,9 @@ double mean(const std::vector<double>& v) {
 }
 
 double variance(const std::vector<double>& v) {
-	if (v.size() < 2)
+	if (v.size() < 2) {
 		return 0.0;
+	}
 
 	const double m = mean(v);
 

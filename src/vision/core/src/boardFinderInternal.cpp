@@ -355,10 +355,12 @@ GridEvidence evaluateGridEvidence(const cv::Mat& image, const std::vector<cv::Po
 		const double dy     = static_cast<double>(line[3] - line[1]);
 		const double segLen = std::sqrt(dx * dx + dy * dy);
 		double angle        = std::atan2(dy, dx) * 180.0 / CV_PI;
-		while (angle < -90.0)
+		while (angle < -90.0) {
 			angle += 180.0;
-		while (angle > 90.0)
+		}
+		while (angle > 90.0) {
 			angle -= 180.0;
+		}
 
 		if (std::abs(angle) < evidenceSettings.horizontalAngleMaxDeg) {
 			horizontal.push_back({0.5 * static_cast<double>(line[1] + line[3]), segLen});

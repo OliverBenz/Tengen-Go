@@ -44,9 +44,12 @@ void ZobristHash<SIZE>::initRandomTable() {
 	std::mt19937_64 rng(0xA5F3C7E2B1D94ULL); // NOLINT(bugprone-random-generator-seed): Fixed seed for reproducibility.
 	std::uniform_int_distribution<uint64_t> dist;
 
-	for (std::size_t x = 0; x < SIZE; ++x)
-		for (std::size_t y = 0; y < SIZE; ++y)
-			for (std::size_t c = 0; c < 2; ++c)
+	for (std::size_t x = 0; x < SIZE; ++x) {
+		for (std::size_t y = 0; y < SIZE; ++y) {
+			for (std::size_t c = 0; c < 2; ++c) {
 				m_table[x][y][c] = dist(rng);
+			}
+		}
+	}
 }
 } // namespace tengen

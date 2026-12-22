@@ -38,6 +38,7 @@ ColumnLimit: 0
 ContinuationIndentWidth: 8
 IndentPPDirectives: None
 IndentWidth: 4
+InsertBraces: true
 Language: Cpp
 MaxEmptyLinesToKeep: 2
 NamespaceIndentation: None
