@@ -8,6 +8,9 @@
 #include <limits>
 #include <map>
 #include <numbers>
+#include <optional>
+#include <ranges>
+#include <set>
 #include <utility>
 
 #include <opencv2/geometry.hpp>
@@ -47,9 +50,11 @@ std::optional<std::size_t> nearestCrossing(const std::vector<cv::Point2f>& point
 	return nearest;
 }
 
-//! The crossing on lattice point \p ij, if one lies close enough.
+//! The crossing on lattice point \p ij, if one lies close enough. None behind the camera, where w turns non-positive
+//! (findHomography scales w to 1 at the seed crossing, lattice point (0, 0)).
 std::optional<std::size_t> crossingAt(const cv::Matx33d& H, const std::vector<cv::Point2f>& points, const cv::Point2d ij) {
-	return nearestCrossing(points, latticePoint(H, ij.x, ij.y), MATCH_RADIUS * spacingAt(H, ij));
+	const bool inFront = H(2, 0) * ij.x + H(2, 1) * ij.y + H(2, 2) > 0.0;
+	return inFront ? nearestCrossing(points, latticePoint(H, ij.x, ij.y), MATCH_RADIUS * spacingAt(H, ij)) : std::nullopt;
 }
 
 //! Homography through the matched crossings, least squares. Nullopt if they do not determine one.
@@ -95,10 +100,10 @@ std::optional<std::pair<Lattice, Matches>> grownFrom(const std::array<std::size_
 		for (const std::size_t axis: {0u, 1u}) {
 			cv::Range& lines        = axis == 0u ? lattice.i : lattice.j;
 			const cv::Range& across = axis == 0u ? lattice.j : lattice.i;
-			if (lines.size() >= MAX_LINES) {
-				continue;
-			}
 			for (const bool after: {true, false}) {
+				if (lines.size() >= MAX_LINES) {
+					break;
+				}
 				const int line = after ? lines.end : lines.start - 1;
 				Matches found;
 				for (int along = across.start; along < across.end; ++along) {
@@ -112,11 +117,7 @@ std::optional<std::pair<Lattice, Matches>> grownFrom(const std::array<std::size_
 					continue;
 				}
 				matches.merge(found);
-				if (after) {
-					lines.end = line + 1;
-				} else {
-					lines.start = line;
-				}
+				lines     = after ? cv::Range(lines.start, line + 1) : cv::Range(line, lines.end);
 				lattice.H = fitted(matches, points).value_or(lattice.H);
 				grew      = true;
 			}
@@ -153,7 +154,8 @@ std::vector<std::array<std::size_t, 4>> seedCells(const Crossings& crossings) {
 				}
 			}
 		}
-		if (!firstNeighbour || !secondNeighbour || std::max(distance[0], distance[1]) > MAX_RATIO * std::min(distance[0], distance[1])) {
+		const bool distinctNeighbours = firstNeighbour && secondNeighbour && firstNeighbour != secondNeighbour;
+		if (!distinctNeighbours || std::max(distance[0], distance[1]) > MAX_RATIO * std::min(distance[0], distance[1])) {
 			continue;
 		}
 
@@ -366,7 +368,8 @@ Crossings findCrossings(const cv::Mat& gray, DebugVisualizer* debugger) {
 std::optional<Lattice> growLattice(const Crossings& crossings) {
 	static constexpr double DENSE = 0.6; //!< Share of a lattice's points on crossings for it to be the grid.
 
-	std::optional<std::pair<Lattice, Matches>> best;
+	std::optional<Lattice> best;
+	std::size_t bestExplained = 0;
 	std::vector<bool> covered(crossings.points.size(), false); // A seed inside a grid already grown would grow the same one again.
 	for (const auto& cell: seedCells(crossings)) {
 		if (covered[cell[0]]) {
@@ -388,19 +391,22 @@ std::optional<Lattice> growLattice(const Crossings& crossings) {
 		});
 
 		// Only the grid itself blocks seeds. Not grid and clutter, which leaves lattice points without crossings, nor a
-		// lattice at twice the grid spacing, which leaves crossings between its points.
-		const double matched = static_cast<double>(matches.size());
-		const bool isGrid    = matched >= DENSE * lattice.i.size() * lattice.j.size() && static_cast<double>(between) <= (1.0 - DENSE) * matched;
+		// lattice at twice the grid spacing, which leaves crossings between its points. Crossings count, not lattice points:
+		// where the lattice spacing shrinks to nothing, several points may claim the same crossing.
+		const std::size_t explained = std::ranges::to<std::set>(matches | std::views::values).size();
+		const double matched        = static_cast<double>(explained);
+		const bool isGrid           = matched >= DENSE * lattice.i.size() * lattice.j.size() && static_cast<double>(between) <= (1.0 - DENSE) * matched;
 		if (isGrid) {
 			for (const auto& [coord, crossing]: matches) {
 				covered[crossing] = true;
 			}
 		}
-		if (!best || matches.size() > best->second.size()) {
-			best = grown;
+		if (explained > bestExplained) {
+			best          = lattice;
+			bestExplained = explained;
 		}
 	}
-	return best ? std::optional(best->first) : std::nullopt;
+	return best;
 }
 
 BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const cv::Mat& gray) {
