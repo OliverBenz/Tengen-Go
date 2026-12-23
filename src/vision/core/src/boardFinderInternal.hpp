@@ -27,7 +27,7 @@ bool convertToGray(const cv::Mat& image, cv::Mat& outGray);
 //! Mildly enhance local contrast in warped output to stabilize downstream grid detection on faint lines.
 cv::Mat enhanceWarpContrast(const cv::Mat& image);
 
-//! Order 4 corner points TL,TR,BR,BL.
+//! Order the 4 corners of a convex quad clockwise.
 std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad);
 
 //! Weighted 1D line center used for line-center clustering.
