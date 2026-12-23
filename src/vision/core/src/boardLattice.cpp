@@ -425,7 +425,7 @@ BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const
 	for (const std::size_t axis: {0u, 1u}) {
 		const cv::Range lines  = axis == 0u ? lattice.i : lattice.j;
 		const cv::Range across = axis == 0u ? lattice.j : lattice.i;
-		const int beyond       = std::max(0, LARGEST_BOARD - lines.size());
+		const int beyond       = std::max(2, LARGEST_BOARD - lines.size()); // Even a full-size lattice may have grown onto a line beside the board.
 		for (int line = lines.start - beyond; line < lines.end + beyond; ++line) {
 			darkness[axis][line] = darknessAlong(gray, lattice.H, axis, line, across);
 			if (line >= lines.start && line < lines.end) {
