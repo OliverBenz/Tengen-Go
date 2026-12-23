@@ -116,6 +116,29 @@ TEST(StoneFinder, DISABLED_Ideal_Angled_Hard) {
 	runTest("angled_hard", 8u);
 }
 
+// The photo ends just left of the outermost line. What lies beyond it is no stone.
+TEST(StoneFinder, BoardReachesFrameEdge_NoStones) {
+	static constexpr double KEPT = 0.1; //!< Share of a line spacing still in the photo.
+
+	const cv::Mat image = cv::imread((std::filesystem::path(PATH_TEST_IMG) / "empty_angle_none/size_19.jpeg").string());
+	ASSERT_FALSE(image.empty());
+	const WarpResult warp  = warpToBoard(image);
+	BoardGeometry geometry = analyseGeometry(warp);
+	ASSERT_TRUE(isValidGeometry(geometry));
+
+	const Corners& corners = warp.contourCorners;
+	const double spacing   = cv::norm(corners[1] - corners[0]) / (geometry.boardSize - 1u);
+	const int cut          = static_cast<int>(static_cast<double>(std::ranges::min(corners, {}, &cv::Point2f::x).x) - KEPT * spacing);
+	ASSERT_GT(cut, 0);
+	const cv::Mat photo = image.colRange(cut, image.cols);
+	geometry.H          = geometry.H * cv::Mat(cv::Matx33d(1.0, 0.0, cut, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0)); // The same board in the cut photo.
+
+	StoneClassifier classifier;
+	const StoneResult result = analyseBoard(transformImage(photo, geometry), classifier);
+	ASSERT_TRUE(result.success);
+	EXPECT_TRUE(std::ranges::all_of(result.stones, [](const StoneState stone) { return stone == StoneState::Empty; }));
+}
+
 // The setup images show a single stone on an empty board and are used to set up the perception algorithm.
 // We only check here that the gauge stone is detected. The more complex checks on these images are in the perception tests.
 TEST(StoneFinder, Setup_SingleStone) {
