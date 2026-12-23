@@ -125,10 +125,10 @@ static void runFullTest(const std::string& testSetName, unsigned imageCount) {
 		const auto jsonPath                = std::filesystem::path(imagePath).replace_extension(".json");
 		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
 
-		// Check that we found either the board contour or the grid contour.
+		// Check that we found the grid corners.
 		const WarpResult warpResult = warpToBoard(image);
-		if (!boardContourMatchesEitherOutline(warpResult.contourCorners, geometry, TOLERANCE_FRACTION)) {
-			ADD_FAILURE() << "BoardFinder contour matches neither the board nor the grid outline for " << imagePath << "\n";
+		if (!cornersMatchGrid(warpResult.contourCorners, geometry)) {
+			ADD_FAILURE() << "BoardFinder corners are not the grid corners for " << imagePath << "\n";
 			continue;
 		}
 

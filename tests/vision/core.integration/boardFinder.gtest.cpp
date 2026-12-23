@@ -1,8 +1,9 @@
-#include "vision/core/gridFinder.hpp"
+#include "vision/core/boardFinder.hpp"
 
 #include "geometryGroundTruth.hpp"
 #include "testDataHelpers.hpp"
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <format>
@@ -10,8 +11,8 @@
 #include <opencv2/opencv.hpp>
 #include <string>
 
-// The boardFinder tests only verify that, given an image of a go board, we can detect the board in the image.
-// This is done using the .json files next to each image containing the board and grid coordiantes.
+// The boardFinder tests only verify that, given an image of a go board, we can detect the board in the image: its
+// outermost grid intersections, as labelled in the .json file next to each image.
 namespace tengen::vision::core {
 namespace gtest {
 
@@ -34,8 +35,6 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 	ASSERT_EQ(images.size(), imageCount);
 	ensureJsonExists(images);
 
-	static constexpr float TOLERANCE_FRACTION = 0.1f; //!< Percentage of acceptable pixel position error relative to the contour bounding box.
-
 	// Checks below are non-fatal so one bad image does not hide the results of the remaining ones.
 	for (const auto& imagePath: images) {
 		// Load image
@@ -46,9 +45,9 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 		}
 
 		// Find the Go board
-		const auto warpResult = warpToBoard(image);
-		if (!isValidBoard(warpResult)) {
-			ADD_FAILURE() << "BoardFinder produced no valid board for " << imagePath << "\n";
+		const auto corners = findBoardCorners(image);
+		if (!corners) {
+			ADD_FAILURE() << "BoardFinder found no board in " << imagePath << "\n";
 			continue;
 		}
 
@@ -56,13 +55,12 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 		const auto jsonPath                = std::filesystem::path(imagePath).replace_extension(".json");
 		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
 
-		// Check that we found either the board contour or the grid contour.
-		if (!boardContourMatchesEitherOutline(warpResult.contourCorners, geometry, TOLERANCE_FRACTION)) {
-			ADD_FAILURE() << "Contour matches neither the board nor the grid outline in '" << imagePath.string() << "'.\n"
-			              << "  contour:" << formatCorners(warpResult.contourCorners) << "\n"
-			              << "  board:  " << formatCorners(geometry.boardCorners) << "\n"
-			              << "  grid:   " << formatCorners(geometry.gridCorners);
-		}
+		// Check that we found the grid corners, the top left one first.
+		EXPECT_TRUE(cornersMatchGrid(*corners, geometry)) << "Corners are not the grid corners in '" << imagePath.string() << "'.\n"
+		                                                  << "  corners:" << formatCorners(*corners) << "\n"
+		                                                  << "  grid:   " << formatCorners(geometry.gridCorners);
+		const auto topLeft = std::ranges::min_element(*corners, {}, [](const cv::Point2f corner) { return corner.x + corner.y; });
+		EXPECT_EQ(topLeft, corners->begin()) << "The first corner is not the top left one in '" << imagePath.string() << "'.";
 	}
 }
 

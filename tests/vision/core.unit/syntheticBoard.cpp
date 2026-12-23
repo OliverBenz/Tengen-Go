@@ -2,9 +2,18 @@
 
 #include <array>
 #include <gtest/gtest.h>
+#include <vector>
 
 namespace tengen::vision::core {
 namespace gtest {
+namespace {
+
+//! Pixels between the edge of a canonical board image and its outer grid lines.
+int canonicalMargin(const int sidePx) {
+	return static_cast<int>(std::lround(0.08 * static_cast<double>(sidePx)));
+}
+
+} // namespace
 
 RectifiedBoard makeSyntheticBoard(unsigned N, double spacingPx, const cv::Scalar& woodBgr) {
 	RectifiedBoard g{};
@@ -64,21 +73,36 @@ cv::Mat makeOutlineOnlySyntheticScene() {
 	return scene;
 }
 
-cv::Mat makeFullFrameSyntheticScene() {
-	const cv::Mat board                      = makeCanonicalBoardImage(13u, 900);
+SyntheticScene makeBoardScene(const unsigned boardSize, const cv::Size sceneSize, const std::array<cv::Point2f, 4>& boardQuad) {
+	static constexpr int SIDE = 900; //!< Pixels of the canonical board image.
+
+	const auto edge  = static_cast<float>(SIDE - 1);
+	const auto first = static_cast<float>(canonicalMargin(SIDE));
+	const auto last  = static_cast<float>(SIDE - canonicalMargin(SIDE));
+	const std::vector<cv::Point2f> boardCorners{{0.f, 0.f}, {edge, 0.f}, {edge, edge}, {0.f, edge}};
+	const std::vector<cv::Point2f> gridCorners{{first, first}, {last, first}, {last, last}, {first, last}};
+	const cv::Mat H = cv::getPerspectiveTransform(boardCorners, std::vector<cv::Point2f>(boardQuad.begin(), boardQuad.end()));
+
+	std::vector<cv::Point2f> sceneCorners;
+	cv::perspectiveTransform(gridCorners, sceneCorners, H);
+	return {.image       = warpBoardToScene(makeCanonicalBoardImage(boardSize, SIDE), sceneSize, boardQuad),
+	        .gridCorners = {sceneCorners[0], sceneCorners[1], sceneCorners[2], sceneCorners[3]}};
+}
+
+SyntheticScene makeFullFrameSyntheticScene() {
 	const std::array<cv::Point2f, 4> dstQuad = {
 	        cv::Point2f(8.0f, 12.0f),
 	        cv::Point2f(1272.0f, 6.0f),
 	        cv::Point2f(1278.0f, 948.0f),
 	        cv::Point2f(14.0f, 944.0f),
 	};
-	return warpBoardToScene(board, cv::Size(1280, 960), dstQuad);
+	return makeBoardScene(13u, cv::Size(1280, 960), dstQuad);
 }
 
 cv::Mat makeCanonicalBoardImage(unsigned boardSize, int sidePx) {
 	cv::Mat board(sidePx, sidePx, CV_8UC3, cv::Scalar(145, 180, 208));
 
-	const int margin     = static_cast<int>(std::lround(0.08 * static_cast<double>(sidePx)));
+	const int margin     = canonicalMargin(sidePx);
 	const int gridSpan   = sidePx - 2 * margin;
 	const double spacing = static_cast<double>(gridSpan) / static_cast<double>(boardSize - 1u);
 

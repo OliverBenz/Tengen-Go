@@ -13,8 +13,6 @@
 namespace tengen::vision::core {
 namespace gtest {
 
-static constexpr float TOLERANCE_FRACTION = 0.1f; //!< Percentage of acceptable error relative to the contour bounding box / spacing.
-
 //! Runs the full pipeline on every image of the test set and verifies the detected board against the defined ground truth.
 static void runTest(const std::string& testSetName, unsigned imageCount) {
 	const auto TEST_PATH = std::filesystem::path(PATH_TEST_IMG) / testSetName;
@@ -47,8 +45,7 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
 
 		// The detected board must match the labelled geometry.
-		EXPECT_TRUE(boardContourMatchesEitherOutline(result.warped.contourCorners, geometry, TOLERANCE_FRACTION))
-		        << "BoardFinder contour matches neither the board nor the grid outline for " << imagePath;
+		EXPECT_TRUE(cornersMatchGrid(result.warped.contourCorners, geometry)) << "BoardFinder corners are not the grid corners for " << imagePath;
 		verifyRectifiedBoard(result.rectified, geometry);
 
 		// The detected stones are indexed by the detected grid, so a wrong board size makes the comparison meaningless.

@@ -4,6 +4,7 @@
 #include <cassert>
 #include <fstream>
 #include <gtest/gtest.h>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <numeric>
 
@@ -73,12 +74,22 @@ bool pointSetsMatch(const std::array<cv::Point2f, 4>& expected, const std::array
 	return match;
 }
 
-bool boardContourMatchesEitherOutline(const std::array<cv::Point2f, 4>& contourCorners, const GeometryGroundTruth& geometry, const float toleranceFraction) {
-	const auto matchesOutline = [&](const std::array<cv::Point2f, 4>& outline) {
-		return pointSetsMatch(outline, contourCorners, toleranceFraction * minimumCornerPointDistance(outline));
-	};
+//! Grid spacing in image pixels: the shortest distance between two labelled grid corners, divided by the lines between them.
+static float gridSpacing(const GeometryGroundTruth& geometry) {
+	const std::array<cv::Point2f, 4>& corners = geometry.gridCorners;
 
-	return matchesOutline(geometry.boardCorners) || matchesOutline(geometry.gridCorners);
+	float shortest = std::numeric_limits<float>::max();
+	for (std::size_t a = 0; a < corners.size(); ++a) {
+		for (std::size_t b = a + 1; b < corners.size(); ++b) {
+			shortest = std::min(shortest, static_cast<float>(cv::norm(corners[a] - corners[b])));
+		}
+	}
+	return shortest / static_cast<float>(geometry.boardSize - 1u);
+}
+
+bool cornersMatchGrid(const std::array<cv::Point2f, 4>& corners, const GeometryGroundTruth& geometry) {
+	static constexpr float ON_INTERSECTION = 0.5f; //!< Corner deviation in spacings below which it lies on its labelled intersection.
+	return pointSetsMatch(geometry.gridCorners, corners, ON_INTERSECTION * gridSpacing(geometry));
 }
 
 
