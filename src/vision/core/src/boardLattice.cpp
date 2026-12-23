@@ -37,13 +37,15 @@ double spacingAt(const cv::Matx33d& H, const cv::Point2d ij) {
 	return 0.5 * (cv::norm(latticePoint(H, ij.x + 1.0, ij.y) - point) + cv::norm(latticePoint(H, ij.x, ij.y + 1.0) - point));
 }
 
+//! \pre \p points are sorted by y, so only those in the band within \p radius of \p point need a look.
 std::optional<std::size_t> nearestCrossing(const std::vector<cv::Point2f>& points, const cv::Point2f point, const double radius) {
 	std::optional<std::size_t> nearest;
 	double nearestDistance = radius;
-	for (std::size_t k = 0; k < points.size(); ++k) {
-		const double distance = cv::norm(points[k] - point);
+	const auto band        = std::ranges::lower_bound(points, point.y - static_cast<float>(radius), {}, &cv::Point2f::y);
+	for (auto candidate = band; candidate != points.end() && candidate->y < point.y + static_cast<float>(radius); ++candidate) {
+		const double distance = cv::norm(*candidate - point);
 		if (distance < nearestDistance) {
-			nearest         = k;
+			nearest         = static_cast<std::size_t>(candidate - points.begin());
 			nearestDistance = distance;
 		}
 	}
@@ -349,6 +351,7 @@ Crossings findCrossings(const cv::Mat& gray, DebugVisualizer* debugger) {
 	for (int label = 1; label < count; ++label) {
 		crossings.points.emplace_back(static_cast<float>(centroids.at<double>(label, 0)), static_cast<float>(centroids.at<double>(label, 1)));
 	}
+	std::ranges::sort(crossings.points, {}, &cv::Point2f::y);
 	for (std::size_t family = 0; family < 2u; ++family) {
 		const double radians         = familyAngles[family] * std::numbers::pi / 180.0;
 		crossings.directions[family] = {static_cast<float>(std::cos(radians)), static_cast<float>(std::sin(radians))};

@@ -16,7 +16,7 @@ namespace tengen::vision::core::internal {
 
 //! Points where lines of the two dominant directions in an image cross.
 struct Crossings {
-	std::vector<cv::Point2f> points;
+	std::vector<cv::Point2f> points;       //!< Sorted by y.
 	std::array<cv::Point2f, 2> directions; //!< Unit direction of each line family.
 };
 
