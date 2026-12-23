@@ -1,6 +1,7 @@
 #include "vision/boardWarp.hpp"
 
 #include <gtest/gtest.h>
+#include <opencv2/imgcodecs.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -49,6 +50,29 @@ TEST(BoardWarp, NoBoard_Empty) {
 	EXPECT_TRUE(warpPickedBoard(quadrants(), {{{10.f, 10.f}, {50.f, 10.f}, {90.f, 10.f}, {50.f, 90.f}}}).data.empty()); // Three on a line.
 	EXPECT_TRUE(warpPickedBoard(quadrants(), {{{10.f, 10.f}, {12.f, 10.f}, {12.f, 12.f}, {10.f, 12.f}}}).data.empty()); // Almost one spot.
 	EXPECT_TRUE(warpPickedBoard(quadrants(), {{{10.f, 10.f}, {90.f, 10.f}, {50.f, 30.f}, {50.f, 90.f}}}).data.empty()); // One inside the others.
+}
+
+//! The camera faces the player, so the player's top left is at the bottom right of the photo.
+TEST(SuggestCorners, StartsAtTheBottomRight) {
+	const cv::Mat photo = cv::imread(PATH_TEST_IMG "empty_angle_small/size_13.jpeg");
+	ASSERT_FALSE(photo.empty());
+
+	const auto corners = suggestCorners({.width = photo.cols, .height = photo.rows, .data = {photo.datastart, photo.dataend}});
+	ASSERT_TRUE(corners.has_value());
+
+	static constexpr float TOLERANCE = 30.f;           //!< [px] About half a grid spacing.
+	EXPECT_NEAR(corners->front().x, 997.f, TOLERANCE); // Grid corners as labelled in size_13.json.
+	EXPECT_NEAR(corners->front().y, 1360.f, TOLERANCE);
+	EXPECT_NEAR((*corners)[2].x, 208.f, TOLERANCE); // The opposite one.
+	EXPECT_NEAR((*corners)[2].y, 591.f, TOLERANCE);
+}
+
+TEST(SuggestCorners, NoFrame_Empty) {
+	EXPECT_FALSE(suggestCorners({}).has_value());
+}
+
+TEST(SuggestCorners, NoBoard_Empty) {
+	EXPECT_FALSE(suggestCorners(quadrants()).has_value());
 }
 
 } // namespace gtest
