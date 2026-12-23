@@ -10,7 +10,10 @@
 namespace tengen::vision::core {
 
 std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger) {
-	static constexpr std::array<double, 2> WORKING_SIZES = {1000.0, 600.0}; //!< Long image side searched at. The smaller one copes with heavy blur.
+	// Long image sides searched at, from the usual one outwards: the smaller copes with heavy blur, the larger with a board
+	// small in the frame, whose lines need to lie about 14 px apart.
+	static constexpr std::array<double, 3> WORKING_SIZES = {1000.0, 600.0, 1600.0};
+	static constexpr double MIN_BOARD_SIDE               = 100.0; //!< Working pixels the smallest readable board spans.
 	// A board has its lines at least half drawn, its margin cells at least half clear and at least half its intersections
 	// on crossings, so a smaller one inside never passes for it ((9/13)^2 and (13/19)^2 are below 0.5).
 	static constexpr double MIN_CONFIDENCE = 0.5;
@@ -18,6 +21,9 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	cv::Mat gray;
 	if (image.empty() || !internal::convertToGray(image, gray)) {
 		return std::nullopt;
+	}
+	if (gray.depth() != CV_8U) {
+		cv::normalize(gray, gray, 0.0, 255.0, cv::NORM_MINMAX, CV_8U); // The line detector reads 8-bit grey levels.
 	}
 	if (debugger) {
 		debugger->beginStage("Find Board");
@@ -29,6 +35,9 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	double scale = 1.0;
 	for (const double size: WORKING_SIZES) {
 		const double workingScale = size / std::max(gray.cols, gray.rows);
+		if (std::min(gray.cols, gray.rows) * workingScale < MIN_BOARD_SIDE) {
+			continue; // No readable board fits.
+		}
 		cv::Mat working;
 		cv::resize(gray, working, {}, workingScale, workingScale, workingScale < 1.0 ? cv::INTER_AREA : cv::INTER_LINEAR);
 
