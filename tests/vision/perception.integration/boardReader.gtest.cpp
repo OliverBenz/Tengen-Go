@@ -92,6 +92,17 @@ TEST_F(BoardReaderTest, TakesAChangedBoardOnceItStays) {
 	EXPECT_EQ(board, loadBoard(10));
 }
 
+//! Stones placed one after the other are no hand, however many there are by now.
+TEST_F(BoardReaderTest, SingleStonesDoNotAddUpToAHand) {
+	for (unsigned move = 0; move <= 8; ++move) {
+		const cv::Mat photo = loadPhoto(move);
+		ASSERT_FALSE(photo.empty());
+		for (int frame = 0; frame < 25; ++frame) { // Long enough to become the clear board.
+			ASSERT_FALSE(read(toImage(photo)).covered) << "move " << move << ", frame " << frame;
+		}
+	}
+}
+
 //! Frames before and after a hand do not add up to a trusted stone.
 TEST_F(BoardReaderTest, CountsStonesAnewAfterAHand) {
 	const cv::Mat before = loadPhoto(0);
