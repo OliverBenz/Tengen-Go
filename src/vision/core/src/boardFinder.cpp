@@ -57,7 +57,11 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	}
 
 	const bool foundBoard = board && board->confidence >= MIN_CONFIDENCE;
-	const auto toImage    = [&](const double i, const double j) { return internal::latticePoint(board->lattice.H, i, j) / static_cast<float>(scale); };
+	// From working to image pixel centres, the way resize maps them.
+	const auto toImage = [&](const double i, const double j) {
+		const cv::Point2f half(0.5f, 0.5f);
+		return (internal::latticePoint(board->lattice.H, i, j) + half) / static_cast<float>(scale) - half;
+	};
 	if (debugger) {
 		if (board) {
 			cv::Mat drawn                 = image.clone();
