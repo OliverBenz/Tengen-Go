@@ -5,11 +5,13 @@ from pathlib import Path
 import torch
 from torch import nn
 
+from stone_classifier.learning.dataset import INPUT_SIZE
+
 
 class StoneNet(nn.Module):
-    """Three convolution blocks, each halving the resolution and doubling the channels, then one linear layer on the
-    averaged features. `width` is the channel count of the first block.
-    Shapes below are for a 32x32 input and width 16; the average pooling makes any input size work."""
+    """Three convolution blocks, each halving the resolution and doubling the channels, then one linear layer on all
+    features, so it knows where in the patch each one is. `width` is the channel count of the first block.
+    Shapes below are for a 32x32 input and width 16."""
 
     def __init__(self, classes: int = 3, width: int = 16):
         super().__init__()
@@ -19,11 +21,11 @@ class StoneNet(nn.Module):
             block(width, 2 * width),      # (N, 16, 16, 16) -> (N, 32, 8, 8)
             block(2 * width, 4 * width),  # (N, 32, 8, 8)   -> (N, 64, 4, 4)
         )
-        self.classify = nn.Linear(4 * width, classes)
+        self.classify = nn.Linear(4 * width * (INPUT_SIZE // 8) ** 2, classes)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = self.features(x)
-        x = x.mean(dim=(2, 3))  # Global average pool: (N, 64), one value per learned feature.
+        x = x.flatten(1)  # (N, 1024): every feature at every position.
         return self.classify(x)  # (N, classes) logits; the softmax is part of the loss.
 
 
