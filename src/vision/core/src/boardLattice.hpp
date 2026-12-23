@@ -11,7 +11,7 @@
 // The board is found by its grid, the most regular structure in the image: two families of equally spaced lines.
 // 1) findCrossings: the points where lines of both families cross, most of them grid intersections.
 // 2) growLattice: a perspective lattice grown over the crossings from a single grid cell, one row or column at a time.
-// 3) fitBoardGrid: the 9x9, 13x13 or 19x19 window of the lattice whose lines are really drawn on the board.
+// 3) fitBoardGrid: the 9x9, 13x13 or 19x19 window of the lattice whose lines are drawn and whose margins no line crosses.
 namespace tengen::vision::core::internal {
 
 //! Points where lines of the two dominant directions in an image cross.
@@ -30,7 +30,7 @@ struct Lattice {
 //! The grid of a Go board in an image.
 struct BoardGrid {
 	Lattice lattice;     //!< Spans exactly the board's lines: the same count, 9, 13 or 19, in both ranges.
-	double confidence{}; //!< From 0 to 1: how well the lines and their crossings are visible.
+	double confidence{}; //!< From 0 to 1: how well its lines are drawn, its intersections crossings and its margins clear.
 };
 
 //! Crossings of the thin dark lines in \p gray.

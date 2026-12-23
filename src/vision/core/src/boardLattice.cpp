@@ -410,8 +410,8 @@ std::optional<Lattice> growLattice(const Crossings& crossings) {
 }
 
 BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const cv::Mat& gray) {
-	static constexpr double DARK_SHARE  = 0.3; //!< Of the typical line darkness, for a sample to show a line.
-	static constexpr double MIN_SUPPORT = 0.4; //!< Share of a line's samples showing a line, for it to count as drawn.
+	static constexpr double DARK_SHARE = 0.3; //!< Of the typical line darkness, for a sample to show a line.
+	static constexpr double MAJORITY   = 0.5; //!< Share of samples showing a line above which a line counts as drawn and a cell as crossed.
 
 	// 1. Line darkness of the grown lattice lines and of those up to a full board beyond them.
 	std::array<std::map<int, std::vector<double>>, 2> darkness;
@@ -432,56 +432,89 @@ BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const
 	}
 	const double typicalDarkness = std::max(2.0, median(grownSamples));
 
-	// 2. Share of each line's samples that show a line.
-	std::array<std::map<int, double>, 2> support;
+	// 2. Share of the samples that show a line: along each line, and in each cell between two neighbouring lines along the
+	//    lines of the other family, which cross every cell of a board but none beyond its outer lines. Lines and cells mostly
+	//    outside the image are left out.
+	const auto lineShare = [&](const std::vector<double>& samples) {
+		const auto dark = std::ranges::count_if(samples, [&](const double sample) { return sample > DARK_SHARE * typicalDarkness; });
+		return static_cast<double>(dark) / static_cast<double>(samples.size());
+	};
+	std::array<std::map<int, double>, 2> drawn;
+	std::array<std::map<int, double>, 2> crossed; // Cell c lies between the lines c and c + 1.
 	for (const std::size_t axis: {0u, 1u}) {
+		const cv::Range across = axis == 0u ? lattice.j : lattice.i;
 		for (const auto& [line, samples]: darkness[axis]) {
-			const auto dark     = std::ranges::count_if(samples, [&](const double sample) { return sample > DARK_SHARE * typicalDarkness; });
-			support[axis][line] = samples.empty() ? 0.0 : static_cast<double>(dark) / static_cast<double>(samples.size());
+			if (!samples.empty()) {
+				drawn[axis][line] = lineShare(samples);
+			}
+		}
+		for (int cell = darkness[axis].begin()->first - 1; cell <= darkness[axis].rbegin()->first; ++cell) {
+			std::vector<double> samples;
+			int seen = 0; // Lines of the other family mostly in the image within the cell.
+			for (int other = across.start; other < across.end; ++other) {
+				const std::vector<double> inCell = darknessAlong(gray, lattice.H, 1u - axis, other, {cell, cell + 2});
+				seen += inCell.empty() ? 0 : 1;
+				samples.append_range(inCell);
+			}
+			if (2 * seen > across.size()) {
+				crossed[axis][cell] = lineShare(samples);
+			}
 		}
 	}
 
-	// 3. The board size and window of lines with the best support. A line counts in favour above MIN_SUPPORT, against below.
-	const auto bestWindow = [&](const std::map<int, double>& lineSupport, const int size) {
-		std::pair<double, int> best{-std::numeric_limits<double>::max(), 0}; // Score, first line.
-		for (auto first = lineSupport.begin(); std::distance(first, lineSupport.end()) >= size; ++first) {
-			double score = 0.0;
-			for (auto line = first; line != std::next(first, size); ++line) {
-				score += line->second - MIN_SUPPORT;
+	// 3. The board size and windows that agree best with a board: N drawn lines whose two margin cells no line crosses, all in
+	//    the image. A line counts in favour by how far it is drawn above MAJORITY, a margin cell by how far it is crossed below.
+	struct Window {
+		double score{};
+		int first{};
+		double drawn{};       //!< Share of the samples showing a line along its lines.
+		double clearMargin{}; //!< Share of the samples showing no line in the more crossed of its two margin cells.
+	};
+	const auto bestWindow = [&](const std::size_t axis, const int size) {
+		std::optional<Window> best;
+		for (auto first = drawn[axis].begin(); std::distance(first, drawn[axis].end()) >= size; ++first) {
+			const auto last    = std::next(first, size);
+			const auto before  = crossed[axis].find(first->first - 1);
+			const auto after   = crossed[axis].find(first->first + size - 1);
+			const bool inImage = std::prev(last)->first == first->first + size - 1 && before != crossed[axis].end() && after != crossed[axis].end();
+			if (!inImage) {
+				continue;
 			}
-			if (score > best.first) {
-				best = {score, first->first};
+			double drawnShare = 0.0;
+			for (auto line = first; line != last; ++line) {
+				drawnShare += line->second / size;
+			}
+			const double score = size * (drawnShare - MAJORITY) + 2.0 * MAJORITY - before->second - after->second;
+			if (!best || score > best->score) {
+				best = Window{.score = score, .first = first->first, .drawn = drawnShare, .clearMargin = 1.0 - std::max(before->second, after->second)};
 			}
 		}
 		return best;
 	};
 
 	BoardGrid board{.lattice = lattice, .confidence = 0.0};
-	double bestScore = -std::numeric_limits<double>::max();
+	std::optional<double> bestScore;
+	double drawnLines   = 0.0;
+	double clearMargins = 0.0;
 	for (const int size: BOARD_SIZES) {
-		const auto [scoreI, firstI] = bestWindow(support[0], size);
-		const auto [scoreJ, firstJ] = bestWindow(support[1], size);
-		if (scoreI + scoreJ > bestScore) {
-			bestScore     = scoreI + scoreJ;
-			board.lattice = {.H = lattice.H, .i = {firstI, firstI + size}, .j = {firstJ, firstJ + size}};
+		const auto alongI = bestWindow(0u, size);
+		const auto alongJ = bestWindow(1u, size);
+		if (alongI && alongJ && (!bestScore || alongI->score + alongJ->score > *bestScore)) {
+			bestScore     = alongI->score + alongJ->score;
+			drawnLines    = 0.5 * (alongI->drawn + alongJ->drawn);
+			clearMargins  = std::min(alongI->clearMargin, alongJ->clearMargin);
+			board.lattice = {.H = lattice.H, .i = {alongI->first, alongI->first + size}, .j = {alongJ->first, alongJ->first + size}};
 		}
 	}
 
-	// 4. Confidence: the weaker of how well the board's lines are drawn and how many of its intersections are crossings.
-	if (!isPlausibleBoard(board.lattice, gray.size())) {
+	// 4. Confidence: the weakest of how well the board's lines are drawn, how many of its intersections are crossings and how
+	//    clear of lines its margins are.
+	if (!bestScore || !isPlausibleBoard(board.lattice, gray.size())) {
 		return board;
 	}
-	const int size = board.lattice.i.size();
-	double lineSum = 0.0;
-	for (int line = board.lattice.i.start; line < board.lattice.i.end; ++line) {
-		lineSum += support[0][line];
-	}
-	for (int line = board.lattice.j.start; line < board.lattice.j.end; ++line) {
-		lineSum += support[1][line];
-	}
-	const double lines         = lineSum / (2.0 * size);
+	const int size             = board.lattice.i.size();
 	const double intersections = static_cast<double>(matchedCrossings(board.lattice, crossings.points).size()) / (size * size);
-	board.confidence           = std::min(lines, intersections);
+	board.confidence           = std::min({drawnLines, intersections, clearMargins});
 	return board;
 }
 
