@@ -18,8 +18,8 @@ struct WarpResult {
 
 //! Detect the grid of a Go board in an image, from its two families of equally spaced lines.
 //! \param [in] image Original unwarped image of a Go board.
-//! \return     The 4 outermost grid intersections in image space, the top left one first. Empty if no 9x9, 13x13 or 19x19
-//!             grid is clearly visible.
+//! \return     The 4 outermost grid intersections in image space: the top left one (smallest x + y) first, the others
+//!             around the board. Empty if no 9x9, 13x13 or 19x19 grid is clearly visible in full.
 std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger = nullptr);
 
 //! Detect the board (findBoardCorners) and warp to it (warpToCorners). Invalid result if no board was found.
