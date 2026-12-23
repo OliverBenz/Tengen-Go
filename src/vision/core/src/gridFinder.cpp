@@ -546,7 +546,8 @@ RectifiedBoard transformImage(const cv::Mat& originalImg, const BoardGeometry& g
 		debugger->add("Input", originalImg);
 	}
 
-	cv::warpPerspective(originalImg, result.imageB, geometry.H, cv::Size(kOutputImageSize, kOutputImageSize));
+	// Beyond the photo its edge pixels repeat: black there would look like stones on a board that reaches the edge.
+	cv::warpPerspective(originalImg, result.imageB, geometry.H, cv::Size(kOutputImageSize, kOutputImageSize), cv::INTER_LINEAR, cv::BORDER_REPLICATE);
 	if (debugger) {
 		debugger->add("Warp Image", result.imageB);
 		if (!geometry.intersections.empty()) {
