@@ -83,6 +83,7 @@ Tests live in `tests/`, one project per component and kind, e.g. `gameCore.unit`
 - [Core](docs/Core.md): core rules and logic overview
 - [GUI](docs/GUI.md): GUI architecture and rendering notes
 - [Networking](docs/Networking.md): higher-level networking notes
+- [Vision](docs/Vision.md): how the camera finds the board and reads the stones
 - [Privacy](docs/Privacy.md): what Tengen does with the camera, and what never
 - [Patterns](docs/patterns/README.md): code patterns whose workings aren't obvious at first sight
 
