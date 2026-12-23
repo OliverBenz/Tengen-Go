@@ -213,7 +213,7 @@ std::vector<double> darknessAlong(const cv::Mat& gray, const cv::Matx33d& H, con
 	return std::cmp_less(outside, samples.size()) ? samples : std::vector<double>{};
 }
 
-//! True if \p lattice is a plausible board: convex, not tiny and not seen edge-on.
+//! True if \p lattice is a plausible board: wholly in the image, convex, not tiny and not seen edge-on.
 bool isPlausibleBoard(const Lattice& lattice, const cv::Size imageSize) {
 	static constexpr double MIN_AREA_SHARE = 0.01; //!< Of the image.
 	static constexpr double MIN_SPACING    = 4.0;  //!< Pixels between lines.
@@ -226,7 +226,9 @@ bool isPlausibleBoard(const Lattice& lattice, const cv::Size imageSize) {
 
 	const std::vector<cv::Point2f> outline{latticePoint(lattice.H, firstI, firstJ), latticePoint(lattice.H, lastI, firstJ), latticePoint(lattice.H, lastI, lastJ),
 	                                       latticePoint(lattice.H, firstI, lastJ)};
-	if (!cv::isContourConvex(outline) || cv::contourArea(outline) < MIN_AREA_SHARE * imageSize.area()) {
+	const cv::Rect2f image({}, cv::Size2f(imageSize));
+	const bool inImage = std::ranges::all_of(outline, [&](const cv::Point2f corner) { return image.contains(corner); });
+	if (!inImage || !cv::isContourConvex(outline) || cv::contourArea(outline) < MIN_AREA_SHARE * imageSize.area()) {
 		return false;
 	}
 

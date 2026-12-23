@@ -72,11 +72,8 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	const double lastI            = grid.i.end - 1;
 	const double firstJ           = grid.j.start;
 	const double lastJ            = grid.j.end - 1;
-	const std::vector<cv::Point2f> ordered =
-	        internal::orderCorners({toImage(firstI, firstJ), toImage(lastI, firstJ), toImage(lastI, lastJ), toImage(firstI, lastJ)}); // Top left first.
-
-	Corners corners{};
-	std::ranges::copy(ordered, corners.begin());
+	Corners corners{toImage(firstI, firstJ), toImage(lastI, firstJ), toImage(lastI, lastJ), toImage(firstI, lastJ)};
+	std::ranges::rotate(corners, std::ranges::min_element(corners, {}, [](const cv::Point2f corner) { return corner.x + corner.y; }));
 	return corners;
 }
 
