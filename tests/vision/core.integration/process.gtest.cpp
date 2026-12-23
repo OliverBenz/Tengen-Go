@@ -14,7 +14,7 @@ namespace tengen::vision::core {
 namespace gtest {
 
 //! Runs the full pipeline on every image of the test set and verifies the detected board against the defined ground truth.
-static void runTest(const std::string& testSetName, unsigned imageCount) {
+static void runTest(const std::string& testSetName, unsigned imageCount, std::size_t allowedMisreads = 0u) {
 	const auto TEST_PATH = std::filesystem::path(PATH_TEST_IMG) / testSetName;
 
 	// Get test images and ensure valid
@@ -52,7 +52,7 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 		if (result.rectified.geometry.boardSize != geometry.boardSize) {
 			continue;
 		}
-		expectStonesMatchBoard(result.stoneStep.stones, loadExpectedBoard(imagePath), imagePath.string());
+		expectStonesMatchBoard(result.stoneStep.stones, loadExpectedBoard(imagePath), imagePath.string(), allowedMisreads);
 	}
 }
 
@@ -105,9 +105,9 @@ TEST(Process, Angled_Hard_Lighting) {
 	runTest("angled_hard_lighting", 6u);
 }
 
-// TODO: Board and grid are found, but the classifier misreads single points, see StoneFinder.DISABLED_Ideal_Angled_Hard.
-TEST(Process, DISABLED_Angled_Hard) {
-	runTest("angled_hard", 8u);
+// TODO: The classifier misreads a single point in some of these, see StoneFinder.DISABLED_Ideal_Angled_Hard.
+TEST(Process, Angled_Hard) {
+	runTest("angled_hard", 8u, /*allowedMisreads=*/1u);
 }
 
 // TODO: The game series have no labelled geometry (.json) yet.

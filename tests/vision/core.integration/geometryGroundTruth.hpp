@@ -21,7 +21,7 @@ struct GeometryGroundTruth {
 //! Check if two sets of points match given some tolerance. Takes into account that points arrays may be permuted.
 bool pointSetsMatch(const std::array<cv::Point2f, 4>& expected, const std::array<cv::Point2f, 4>& actual, float tolerance);
 
-//! Check the corners are the labelled grid corners, each within half a grid spacing: nearer to its labelled intersection than to any other.
+//! Check the corners are the labelled grid corners, each within a fifth of a grid spacing.
 bool cornersMatchGrid(const std::array<cv::Point2f, 4>& corners, const GeometryGroundTruth& geometry);
 
 //! Verify the board geometry resulting from the vision algorithm matches the test defined board geometry:

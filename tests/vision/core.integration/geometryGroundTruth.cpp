@@ -88,7 +88,7 @@ static float gridSpacing(const GeometryGroundTruth& geometry) {
 }
 
 bool cornersMatchGrid(const std::array<cv::Point2f, 4>& corners, const GeometryGroundTruth& geometry) {
-	static constexpr float ON_INTERSECTION = 0.5f; //!< Corner deviation in spacings below which it lies on its labelled intersection.
+	static constexpr float ON_INTERSECTION = 0.2f; //!< Corner deviation in spacings below which it lies on its labelled intersection.
 	return pointSetsMatch(geometry.gridCorners, corners, ON_INTERSECTION * gridSpacing(geometry));
 }
 
@@ -104,7 +104,7 @@ static std::array<cv::Point2f, 4> warpedGridCorners(const GeometryGroundTruth& g
 }
 
 void verifyBoardGeometry(const BoardGeometry& result, const GeometryGroundTruth& geometry, const float pointDeviationPercentage) {
-	static constexpr float ON_GRID_LINE = 0.5f; //!< Corner deviation in spacings below which it lies on the labelled grid line.
+	static constexpr float ON_GRID_LINE = 0.2f; //!< Corner deviation in spacings below which it lies on the labelled grid line.
 
 	EXPECT_EQ(result.boardSize, geometry.boardSize);
 	ASSERT_EQ(result.intersections.size(), std::size_t{result.boardSize} * result.boardSize);
@@ -122,8 +122,13 @@ void verifyBoardGeometry(const BoardGeometry& result, const GeometryGroundTruth&
 }
 
 void verifyRectifiedBoard(const RectifiedBoard& board, const GeometryGroundTruth& geometry) {
-	// TODO: Can we test more maybe based on the image?
 	verifyBoardGeometry(board.geometry, geometry);
+
+	// The image ends half a spacing around the grid, so stones on its edge show in full.
+	ASSERT_FALSE(board.geometry.intersections.empty());
+	const double spacing = board.geometry.spacing;
+	EXPECT_NEAR(board.geometry.intersections.front().x, 0.5 * spacing, 0.1 * spacing);
+	EXPECT_NEAR(board.geometry.intersections.front().y, 0.5 * spacing, 0.1 * spacing);
 }
 
 //! Min-dimension of the axis-aligned bounding box of 4 points, in image-space pixels.
