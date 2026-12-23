@@ -57,7 +57,7 @@ cv::Mat enhanceWarpContrast(const cv::Mat& image) {
 	return enhanced;
 }
 
-//! Order 4 corner points TL,TR,BR,BL.
+//! Order the 4 corners of a convex quad clockwise.
 std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad) {
 	CV_Assert(quad.size() == 4u);
 
