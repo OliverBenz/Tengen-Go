@@ -86,6 +86,7 @@ Matches matchedCrossings(const Lattice& lattice, const std::vector<cv::Point2f>&
 
 //! A lattice grown from one grid cell, given as 4 crossings at lattice points (0, 0), (1, 0), (1, 1) and (0, 1).
 //! A row or column is added on any side as long as enough of its points land on crossings, refitting H after each.
+//! \note See [Hirsimäki 2005] §3.3 and [Geiger 2012] §III-C.
 std::optional<std::pair<Lattice, Matches>> grownFrom(const std::array<std::size_t, 4>& cell, const std::vector<cv::Point2f>& points) {
 	static constexpr double MIN_SUPPORT = 0.2; //!< Share of a new line's points that must land on crossings.
 	static constexpr int MAX_LINES      = LARGEST_BOARD + 2;

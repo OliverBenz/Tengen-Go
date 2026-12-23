@@ -314,6 +314,7 @@ static std::vector<double> mergeSegments(const std::vector<cv::Vec4i>& segments,
 
 //! Share of the \p crossing lines whose pixels run through the middle half of the gap [from, to] between two candidates.
 //! Inside the grid the crossing lines run through every gap, between the outermost line and the board edge they do not.
+//! \note See [Hirsimäki 2005] §3.3.
 static double gapSupport(const cv::Mat& linePixels, const double from, const double to, const std::vector<double>& crossing, const bool gapAlongX) {
 	static constexpr int HALF_WIDTH = 2; //!< Pixels a crossing line may lie off its position.
 
