@@ -105,5 +105,14 @@ TEST(ProcessSynthetic, Find_Board_Sliver) {
 	EXPECT_FALSE(findBoardCorners(image).has_value());
 }
 
+// A steep view of a turned board, where one corner is both the leftmost and the topmost, still warps in order.
+TEST(ProcessSynthetic, Warp_SteepTurnedBoard_KeepsCornerOrder) {
+	const Corners clockwise{{{100.f, 211.f}, {316.f, 123.f}, {754.f, 323.f}, {827.f, 547.f}}};
+	const cv::Mat image(600, 900, CV_8UC3, cv::Scalar::all(0));
+
+	const auto warpResult = warpToCorners(image, {clockwise[0], clockwise[2], clockwise[1], clockwise[3]});
+	EXPECT_EQ(warpResult.contourCorners, clockwise);
+}
+
 } // namespace gtest
 } // namespace tengen::vision::core

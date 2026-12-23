@@ -1,7 +1,6 @@
 #include "boardFinderInternal.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 
 namespace tengen::vision::core {
@@ -62,52 +61,10 @@ cv::Mat enhanceWarpContrast(const cv::Mat& image) {
 std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad) {
 	CV_Assert(quad.size() == 4u);
 
-	const auto idxMinSum =
-	        static_cast<int>(std::ranges::min_element(quad,
-			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x + left.y) < (right.x + right.y); }) -
-			                 quad.begin());
-	const auto idxMinDiff =
-	        static_cast<int>(std::ranges::min_element(quad,
-			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x - left.y) < (right.x - right.y); }) -
-			                 quad.begin());
-	const auto idxMaxSum =
-	        static_cast<int>(std::ranges::max_element(quad,
-			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x + left.y) < (right.x + right.y); }) -
-			                 quad.begin());
-	const auto idxMaxDiff =
-	        static_cast<int>(std::ranges::max_element(quad,
-			                                          [](const cv::Point2f& left, const cv::Point2f& right) { return (left.x - left.y) < (right.x - right.y); }) -
-			                 quad.begin());
-
-	const bool unique = idxMinSum != idxMinDiff && idxMinSum != idxMaxSum && idxMinSum != idxMaxDiff && idxMinDiff != idxMaxSum && idxMinDiff != idxMaxDiff &&
-	                    idxMaxSum != idxMaxDiff;
-	if (unique) {
-		return {
-		        quad[static_cast<std::size_t>(idxMinSum)],
-		        quad[static_cast<std::size_t>(idxMaxDiff)],
-		        quad[static_cast<std::size_t>(idxMaxSum)],
-		        quad[static_cast<std::size_t>(idxMinDiff)],
-		};
-	}
-
-	// Fallback: sort by Y, then split top/bottom and sort by X.
-	std::array<cv::Point2f, 4> sortedByY{};
-	for (std::size_t i = 0u; i < 4u; ++i) {
-		sortedByY[i] = quad[i];
-	}
-	std::ranges::sort(sortedByY, [](const cv::Point2f& left, const cv::Point2f& right) {
-		if (left.y == right.y) {
-			return left.x < right.x;
-		}
-		return left.y < right.y;
-	});
-
-	std::array<cv::Point2f, 2> topRow{sortedByY[0], sortedByY[1]};
-	std::array<cv::Point2f, 2> bottomRow{sortedByY[2], sortedByY[3]};
-	std::ranges::sort(topRow, [](const cv::Point2f& left, const cv::Point2f& right) { return left.x < right.x; });
-	std::ranges::sort(bottomRow, [](const cv::Point2f& left, const cv::Point2f& right) { return left.x < right.x; });
-
-	return {topRow[0], topRow[1], bottomRow[1], bottomRow[0]};
+	const cv::Point2f centre         = (quad[0] + quad[1] + quad[2] + quad[3]) / 4.f;
+	std::vector<cv::Point2f> ordered = quad;
+	std::ranges::sort(ordered, {}, [&](const cv::Point2f corner) { return std::atan2(corner.y - centre.y, corner.x - centre.x); }); // y points down: clockwise.
+	return ordered;
 }
 
 //! Cluster close weighted line centers into single representative centers.
