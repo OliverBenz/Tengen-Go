@@ -11,7 +11,9 @@ namespace tengen::vision::core {
 
 std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger) {
 	static constexpr std::array<double, 2> WORKING_SIZES = {1000.0, 600.0}; //!< Long image side searched at. The smaller one copes with heavy blur.
-	static constexpr double MIN_CONFIDENCE               = 0.45;            //!< Below this it is no board, or one too blurred or small to read.
+	// A board has its lines at least half drawn, its margin cells at least half clear and at least half its intersections
+	// on crossings, so a smaller one inside never passes for it ((9/13)^2 and (13/19)^2 are below 0.5).
+	static constexpr double MIN_CONFIDENCE = 0.5;
 
 	cv::Mat gray;
 	if (image.empty() || !internal::convertToGray(image, gray)) {
