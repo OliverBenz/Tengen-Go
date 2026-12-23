@@ -139,7 +139,7 @@ bool BoardReader::somethingOverBoard(const core::RectifiedBoard& board) {
 	}
 
 	if (m_clearBoard.empty() || m_viewFrames >= NEW_BOARD_FRAMES) {
-		m_clearBoard = m_view;
+		m_clearBoard.assign(view.datastart, view.dataend); // Not m_view: single stones would add up against it.
 	}
 
 	return differs(view, m_clearBoard);
