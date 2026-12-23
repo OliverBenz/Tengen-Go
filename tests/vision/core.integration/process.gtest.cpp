@@ -57,6 +57,38 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 	}
 }
 
+//! Runs the pipeline the way the application does on a fixed-camera game series: board and grid are found once, on the
+//! empty board the series starts with, then the stones of every image are read with that geometry. A wrong grid shows as
+//! stone differences on the later moves, so no labelled geometry is needed.
+static void runGameTest(const std::string& testSetName, unsigned imageCount) {
+	const auto TEST_PATH = std::filesystem::path(PATH_TEST_IMG) / testSetName;
+
+	const auto images = getImagesInDirectory(TEST_PATH);
+	ASSERT_EQ(images.size(), imageCount);
+
+	// Set up on the empty board
+	const cv::Mat emptyBoard = cv::imread((TEST_PATH / "move_0.png").string());
+	ASSERT_FALSE(emptyBoard.empty());
+	const auto corners = findBoardCorners(emptyBoard);
+	ASSERT_TRUE(corners.has_value()) << "BoardFinder found no board on the empty board";
+	const BoardGeometry geometry = analyseGeometry(warpToCorners(emptyBoard, *corners));
+	ASSERT_TRUE(isValidGeometry(geometry));
+
+	// Checks below are non-fatal so one bad image does not hide the results of the remaining ones.
+	StoneClassifier classifier;
+	for (const auto& imagePath: images) {
+		const cv::Mat image = cv::imread(imagePath.string());
+		if (image.empty()) {
+			ADD_FAILURE() << "Could not load " << imagePath << "\n";
+			continue;
+		}
+
+		const StoneResult result = analyseBoard(transformImage(image, geometry), classifier);
+		EXPECT_TRUE(result.success) << imagePath;
+		expectStonesMatchBoard(result.stones, loadExpectedBoard(imagePath), imagePath.string());
+	}
+}
+
 
 TEST(Process, Empty_Angle_None) {
 	runTest("empty_angle_none", 3u);
@@ -70,12 +102,11 @@ TEST(Process, Angled_Easy) {
 	runTest("angled_easy", 6u);
 }
 
-// TODO: The pipeline does not survive the lighting of this test set yet (see GridFinder.DISABLED_Full_Angled_Hard_Lighting).
-TEST(Process, DISABLED_Angled_Hard_Lighting) {
+TEST(Process, Angled_Hard_Lighting) {
 	runTest("angled_hard_lighting", 6u);
 }
 
-// TODO: This test set has no stone layout (board.txt) yet.
+// TODO: Board and grid are found, but the classifier misreads single points, see StoneFinder.DISABLED_Ideal_Angled_Hard.
 TEST(Process, DISABLED_Angled_Hard) {
 	runTest("angled_hard", 8u);
 }
@@ -85,9 +116,17 @@ TEST(Process, DISABLED_Game_Simple_Size9) {
 	runTest("game_simple/size_9", 14u);
 }
 
-// TODO: The game series have no labelled geometry (.json) yet. Once enabled, move_24 misses the stone at (12, 8).
+// TODO: The game series have no labelled geometry (.json) yet.
 TEST(Process, DISABLED_Game_Simple_Size13) {
 	runTest("game_simple/size_13", 28u);
+}
+
+TEST(Process, Game_Simple_Size9_SetUpOnce) {
+	runGameTest("game_simple/size_9", 14u);
+}
+
+TEST(Process, Game_Simple_Size13_SetUpOnce) {
+	runGameTest("game_simple/size_13", 28u);
 }
 
 } // namespace gtest

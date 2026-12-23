@@ -124,7 +124,7 @@ TEST(GridFinder, Full_Angled_Easy) {
 TEST(GridFinder, Full_Angled_Hard) {
 	runFullTest("angled_hard", 8u);
 }
-TEST(GridFinder, DISABLED_Full_Angled_Hard_Lighting) {
+TEST(GridFinder, Full_Angled_Hard_Lighting) {
 	runFullTest("angled_hard_lighting", 6u);
 }
 

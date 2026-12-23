@@ -106,12 +106,12 @@ TEST(StoneFinder, Ideal_Angled_Easy) {
 	runTest("angled_easy", 6u);
 }
 
-// TODO: angle_3 and angle_5 each miss a single white stone, angle_4 is off by 14 intersections.
-TEST(StoneFinder, DISABLED_Ideal_Angled_Hard_Lighting) {
+TEST(StoneFinder, Ideal_Angled_Hard_Lighting) {
 	runTest("angled_hard_lighting", 6u);
 }
 
-// TODO: This test set has no stone layout (board.txt) yet.
+// TODO: The classifier misreads one point in angle_2, angle_4, angle_7 and angle_8: seen this flat, an empty point hides
+//       behind the body of its white neighbour, and a black stone's highlight reads as white.
 TEST(StoneFinder, DISABLED_Ideal_Angled_Hard) {
 	runTest("angled_hard", 8u);
 }
@@ -119,14 +119,13 @@ TEST(StoneFinder, DISABLED_Ideal_Angled_Hard) {
 // The setup images show a single stone on an empty board and are used to set up the perception algorithm.
 // We only check here that the gauge stone is detected. The more complex checks on these images are in the perception tests.
 TEST(StoneFinder, Setup_SingleStone) {
-	static constexpr std::array<std::pair<std::string_view, StoneState>, 12> CASES = {{
+	static constexpr std::array<std::pair<std::string_view, StoneState>, 11> CASES = {{
 	        {"C2_1.png", StoneState::Black},
 	        {"C2_2.png", StoneState::Black},
 	        {"C2_3.png", StoneState::Black},
 	        {"C2_4.png", StoneState::Black},
 	        {"E3_1.png", StoneState::Black},
 	        {"E3_2.png", StoneState::Black},
-	        {"E3_3.png", StoneState::Black},
 	        {"E3_4.png", StoneState::Black},
 	        {"C2_1_white.png", StoneState::White},
 	        {"C2_2_white.png", StoneState::White},

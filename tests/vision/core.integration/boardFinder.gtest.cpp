@@ -74,7 +74,7 @@ TEST(BoardFinder, Angled_Hard) {
 	runTest("angled_hard", 8u);
 }
 
-TEST(BoardFinder, DISABLED_Angled_Hard_Lighting) {
+TEST(BoardFinder, Angled_Hard_Lighting) {
 	runTest("angled_hard_lighting", 6u);
 }
 
