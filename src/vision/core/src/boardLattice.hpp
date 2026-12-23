@@ -37,10 +37,12 @@ struct BoardGrid {
 Crossings findCrossings(const cv::Mat& gray, DebugVisualizer* debugger);
 
 //! The lattice that explains the most crossings. Nullopt if no grid cell is found.
+//! \note See [Geiger 2012] §III-C for seeds that explain the most corners and block each other.
 std::optional<Lattice> growLattice(const Crossings& crossings);
 
 //! The board grid within or around \p lattice. Its lines may lie a little beyond the grown lattice when the outer lines
 //! show few crossings, and the lattice may have grown onto the board edge or clutter just outside the grid.
+//! \note See [Hirsimäki 2005] §3.3 for the margin cue and [Corsolini 2015] for the search over 19, 13 and 9 lines.
 BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const cv::Mat& gray);
 
 //! Image point of lattice coordinates (i, j).
