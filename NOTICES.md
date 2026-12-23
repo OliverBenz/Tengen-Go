@@ -16,6 +16,9 @@ Source code: <https://github.com/OliverBenz/Tengen-Go>. The tag of a release hol
 
 The license of every file in the repository is listed in `REUSE.toml`.
 
+The stone detection model in visionCore was trained on our own photos and on the [Gomrade dataset][gomrade] by Dawid Smoleń (CC BY-NC-ND 4.0).
+The trained model is published with the kind permission of the author. The dataset itself is not part of Tengen.
+
 ## Resources
 
 Shipped in `resource/`. Its README lists each file with its source.
@@ -53,6 +56,7 @@ Qt is linked dynamically. You may replace its DLLs next to `tengen.exe` with you
 Its source code: <https://download.qt.io/official_releases/qt/6.12/6.12.0/single/>.
 
 [go-rules]: https://en.wikipedia.org/wiki/Rules_of_Go
+[gomrade]: https://www.kaggle.com/datasets/davids1992/gomrade-dataset-go-baduk-images-with-labels
 [json]: https://github.com/nlohmann/json
 [logger]: https://github.com/OliverBenz/Logger
 [asio]: https://think-async.com/Asio/

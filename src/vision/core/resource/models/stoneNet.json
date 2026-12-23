@@ -1,6 +1,6 @@
 {
   "model": "stoneNet",
-  "dataset_version": "stones_v10",
+  "dataset_version": "stones_v11",
   "usage": {
     "summary": "Classifies one board intersection of a photo as empty, black or white.",
     "geometry": "Warp the photo onto a square grid with neighbouring intersections 32 px apart. Warp at 4x that size, then shrink with area interpolation, so thin grid lines don't alias away.",
@@ -35,16 +35,17 @@
     "video": "Debounce each intersection over a few frames: glare can show a false white for 1-2 frames."
   },
   "training": {
-    "run": "sweep_v10/w32__tests__s1",
-    "dataset_sha256": "2571ca83f4eea9344181701dd91bd7b432d737283cce1ae406c6c5b19c2a6c3d",
+    "run": "v11/final__balanced-cos-pos-mild__0",
+    "dataset_sha256": "131a051ca0921323a1e69ea7117bd5ad3395a2ab22c8e92c466142285823996a",
     "augmentation": {
       "random_crop": true,
       "quarter_turns": true,
-      "colour_jitter": 0.3
+      "colour_jitter": 0.3,
+      "photo_distortions": "mild"
     },
     "width": 32,
-    "epochs": 30,
-    "seed": 1,
+    "epochs": 6,
+    "seed": 0,
     "test_sets": [
       "angled_easy",
       "angled_hard_lighting",
