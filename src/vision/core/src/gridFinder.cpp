@@ -373,38 +373,20 @@ static std::vector<double> trimmedToGrid(const std::vector<double>& centers, con
 //! Turn the line candidates into a proper grid. Nullopt if no valid grid was found.
 //! \param quadSize Size of the quad in B_0, the expected extent of the grid.
 static std::optional<GridLines> fitGrid(const GridLines& candidates, const cv::Size quadSize) {
-	const auto Nv = candidates.vertical.size();
-	const auto Nh = candidates.horizontal.size();
-	DEBUG_LOG("Unique vertical candidates: " << Nv);
-	DEBUG_LOG("Unique horizontal candidates: " << Nh);
+	DEBUG_LOG("Unique vertical candidates: " << candidates.vertical.size());
+	DEBUG_LOG("Unique horizontal candidates: " << candidates.horizontal.size());
 
-	// Check if grid found. Else try with another algorithm.
+	// Counts that match a board size are tried as that size first, and still fitted: an extra line on one side can make up for a
+	// missed one on the other.
+	const auto Nv          = candidates.vertical.size();
+	const bool countsMatch = Nv == candidates.horizontal.size() && isValidBoardSize(Nv);
+	const double width     = static_cast<double>(quadSize.width);
+	const double height    = static_cast<double>(quadSize.height);
 	GridLines grid;
-	if (Nv == Nh && (Nv == 9 || Nv == 13 || Nv == 19)) {
-		DEBUG_LOG("Board size determined directly: " << Nv);
-		grid = candidates;
-
-#ifndef NDEBUG
-		// Debug: Verify if the grid is found with a second algorithm.
-		std::vector<double> vGridTest{};
-		std::vector<double> hGridTest{};
-		const std::vector<std::size_t> validationNs = {Nv};
-		const bool validated                        = findGrid(candidates.vertical, candidates.horizontal, vGridTest, hGridTest, validationNs, static_cast<double>(quadSize.width),
-		                                                       static_cast<double>(quadSize.height));
-		if (!validated) {
-			std::cerr << "DEBUG: Could not validate the detected grid with the second algorithm for N=" << Nv << ".\n";
-		} else if (vGridTest.size() != hGridTest.size() || vGridTest.size() != Nv || hGridTest.size() != Nh) {
-			std::cerr << "DEBUG: Validation grid size mismatch. directN=" << Nv << " validatedN=" << vGridTest.size() << ".\n";
-		}
-#endif
-	} else {
-		DEBUG_LOG("Could not detect the board size trivially. Performing further steps.");
-
-		if (!findGrid(candidates.vertical, candidates.horizontal, grid.vertical, grid.horizontal, static_cast<double>(quadSize.width),
-		              static_cast<double>(quadSize.height))) {
-			std::cerr << "Could not detect a valid grid. Stopping!\n";
-			return std::nullopt;
-		}
+	const bool fittedAsCount = countsMatch && findGrid(candidates.vertical, candidates.horizontal, grid.vertical, grid.horizontal, {Nv}, width, height);
+	if (!fittedAsCount && !findGrid(candidates.vertical, candidates.horizontal, grid.vertical, grid.horizontal, width, height)) {
+		std::cerr << "Could not detect a valid grid. Stopping!\n";
+		return std::nullopt;
 	}
 
 	if (grid.vertical.size() != grid.horizontal.size() || !isValidBoardSize(grid.vertical.size())) {
