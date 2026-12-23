@@ -1,87 +1,80 @@
 #include "vision/core/boardFinder.hpp"
 
 #include "boardFinderInternal.hpp"
+#include "boardLattice.hpp"
 
 #include <algorithm>
+#include <array>
+#include <format>
 
 namespace tengen::vision::core {
 
 std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* debugger) {
-	const auto fail = [&](const std::string& message) -> std::optional<Corners> {
-		std::cerr << message << '\n';
-		if (debugger) {
-			debugger->endStage();
-		}
-		return std::nullopt;
-	};
+	static constexpr std::array<double, 2> WORKING_SIZES = {1000.0, 600.0}; //!< Long image side searched at. The smaller one copes with heavy blur.
+	static constexpr double MIN_CONFIDENCE               = 0.45;            //!< Below this it is no board, or one too blurred or small to read.
 
+	cv::Mat gray;
+	if (image.empty() || !internal::convertToGray(image, gray)) {
+		return std::nullopt;
+	}
 	if (debugger) {
 		debugger->beginStage("Find Board");
 		debugger->add("Input", image);
 	}
 
-	if (image.empty()) {
-		return fail("Failed to load image");
-	}
+	// The grid at a fixed working size, so line widths and spacings in pixels mean the same for every camera.
+	std::optional<internal::BoardGrid> board;
+	double scale = 1.0;
+	for (const double size: WORKING_SIZES) {
+		const double workingScale = size / std::max(gray.cols, gray.rows);
+		cv::Mat working;
+		cv::resize(gray, working, {}, workingScale, workingScale, workingScale < 1.0 ? cv::INTER_AREA : cv::INTER_LINEAR);
 
-	cv::Mat gray;
-	if (!internal::convertToGray(image, gray)) {
-		return fail("Unsupported input channel count");
-	}
-	if (debugger) {
-		debugger->add("Grayscale", gray);
-	}
-
-	const auto settings = internal::choosePreprocessSettings(image.size());
-
-	cv::Mat blurred;
-	cv::GaussianBlur(gray, blurred, cv::Size(settings.blurKernelSize, settings.blurKernelSize), 1.5);
-	if (debugger) {
-		debugger->add("Gaussian Blur", blurred);
-	}
-
-	const auto masks = internal::buildCandidateMasks(blurred, settings);
-	if (debugger) {
-		debugger->add("Edge Mask", masks.edgeMask);
-		debugger->add("Bright Mask", masks.brightMask);
-		debugger->add("Dark Mask", masks.darkMask);
-	}
-
-	std::vector<std::vector<cv::Point>> contours;
-	std::vector<std::vector<cv::Point>> contoursExternal;
-	internal::appendContours(masks.edgeMask, contours, &contoursExternal);
-	internal::appendContours(masks.brightMask, contours, &contoursExternal);
-	internal::appendContours(masks.darkMask, contours, &contoursExternal);
-	if (contours.empty()) {
-		return fail("No contours found");
-	}
-
-	if (debugger) {
-		cv::Mat drawnContours = image.clone();
-		cv::drawContours(drawnContours, contoursExternal, -1, cv::Scalar(255, 0, 0), 2);
-		debugger->add("Contour Finder", drawnContours);
-	}
-
-	const auto bestCandidate = internal::selectBestBoardCandidate(contours, image);
-	if (!bestCandidate.has_value()) {
-		return fail("No valid board candidate found");
-	}
-
-	DEBUG_LOG("Largest contour idx: " << bestCandidate->contourIdx << " area: " << bestCandidate->area << "\n");
-	if (debugger) {
-		cv::Mat selected = image.clone();
-		std::vector<cv::Point> poly;
-		poly.reserve(bestCandidate->quad.size());
-		for (const auto& p: bestCandidate->quad) {
-			poly.emplace_back(static_cast<int>(std::lround(p.x)), static_cast<int>(std::lround(p.y)));
+		const internal::Crossings crossings = internal::findCrossings(working, debugger);
+		const auto lattice                  = internal::growLattice(crossings);
+		if (!lattice) {
+			continue;
 		}
-		cv::polylines(selected, poly, true, cv::Scalar(0, 255, 0), 3);
-		debugger->add("Contour Selected", selected);
+		const internal::BoardGrid found = internal::fitBoardGrid(*lattice, crossings, working);
+		if (!board || found.confidence > board->confidence) {
+			board = found;
+			scale = workingScale;
+		}
+		if (board->confidence >= MIN_CONFIDENCE) {
+			break;
+		}
+	}
+
+	const bool foundBoard = board && board->confidence >= MIN_CONFIDENCE;
+	const auto toImage    = [&](const double i, const double j) { return internal::latticePoint(board->lattice.H, i, j) / static_cast<float>(scale); };
+	if (debugger) {
+		if (board) {
+			cv::Mat drawn                 = image.clone();
+			const internal::Lattice& grid = board->lattice;
+			for (int i = grid.i.start; i < grid.i.end; ++i) {
+				cv::line(drawn, toImage(i, grid.j.start), toImage(i, grid.j.end - 1), cv::Scalar(0, 255, 0), 2);
+			}
+			for (int j = grid.j.start; j < grid.j.end; ++j) {
+				cv::line(drawn, toImage(grid.i.start, j), toImage(grid.i.end - 1, j), cv::Scalar(0, 255, 0), 2);
+			}
+			debugger->add(std::format("Board Grid (confidence {:.2f}{})", board->confidence, foundBoard ? "" : ", rejected"), drawn);
+		}
 		debugger->endStage();
 	}
+	if (!foundBoard) {
+		return std::nullopt;
+	}
+
+	const internal::Lattice& grid = board->lattice;
+	const double firstI           = grid.i.start;
+	const double lastI            = grid.i.end - 1;
+	const double firstJ           = grid.j.start;
+	const double lastJ            = grid.j.end - 1;
+	const std::vector<cv::Point2f> ordered =
+	        internal::orderCorners({toImage(firstI, firstJ), toImage(lastI, firstJ), toImage(lastI, lastJ), toImage(firstI, lastJ)}); // Top left first.
 
 	Corners corners{};
-	std::ranges::copy(bestCandidate->quad, corners.begin());
+	std::ranges::copy(ordered, corners.begin());
 	return corners;
 }
 

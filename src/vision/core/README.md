@@ -17,14 +17,14 @@ Let:
  - $I \subset \mathbb{R}^{H\times W\times C}$ denote the space of digital image.
  - $I_B \subset I$ dnote the subset of images containing a visible Go board.
  - $B \subset \mathbb{R}^2$ denote the canonical board coordinate domain (a square region with known grid structure).
- - $B_0 \subset \mathbb{R}^2$ denote the coarse board domain estimate, obtained from rough contour detection.
+ - $B_0 \subset \mathbb{R}^2$ denote the coarse board domain estimate, obtained from the coarsely detected outer grid lines.
 
 Given an image $i \in I_B$, the goal is to estimate a homography
 $$ H: \mathbb{R}^2 \to \mathbb{R}^2 $$
 such that points on the board plane in the image are mapped to a canonical board coordinate system.
 
 The final homography $H$ is constructed by two consequetive steps in the pipeline $H = H_1 \circ H_0$.
- - **BoardFinder (coarse localization)** A rough quadrilateral is detected in the input image yielding a coarse homography
+ - **BoardFinder (coarse localization)** The outermost grid intersections are detected in the input image, yielding a coarse homography
  $$
     \begin{align*}
         H_0: I_B &\to B_0 \\ i &\mapsto i_0

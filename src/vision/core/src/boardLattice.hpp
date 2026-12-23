@@ -1,0 +1,49 @@
+#pragma once
+
+#include "vision/core/debugVisualizer.hpp"
+
+#include <array>
+#include <optional>
+#include <vector>
+
+#include <opencv2/core.hpp>
+
+// The board is found by its grid, the most regular structure in the image: two families of equally spaced lines.
+// 1) findCrossings: the points where lines of both families cross, most of them grid intersections.
+// 2) growLattice: a perspective lattice grown over the crossings from a single grid cell, one row or column at a time.
+// 3) fitBoardGrid: the 9x9, 13x13 or 19x19 window of the lattice whose lines are really drawn on the board.
+namespace tengen::vision::core::internal {
+
+//! Points where lines of the two dominant directions in an image cross.
+struct Crossings {
+	std::vector<cv::Point2f> points;
+	std::array<cv::Point2f, 2> directions; //!< Unit direction of each line family.
+};
+
+//! Lines in perspective: lattice coordinates (i, j) map to image points through H. Line i runs along j and vice versa.
+struct Lattice {
+	cv::Matx33d H;
+	cv::Range i; //!< Lattice coordinates of the lines along j, end exclusive.
+	cv::Range j; //!< Lattice coordinates of the lines along i, end exclusive.
+};
+
+//! The grid of a Go board in an image.
+struct BoardGrid {
+	Lattice lattice;     //!< Spans exactly the board's lines: the same count, 9, 13 or 19, in both ranges.
+	double confidence{}; //!< From 0 to 1: how well the lines and their crossings are visible.
+};
+
+//! Crossings of the thin dark lines in \p gray.
+Crossings findCrossings(const cv::Mat& gray, DebugVisualizer* debugger);
+
+//! The lattice that explains the most crossings. Nullopt if no grid cell is found.
+std::optional<Lattice> growLattice(const Crossings& crossings);
+
+//! The board grid within or around \p lattice. Its lines may lie a little beyond the grown lattice when the outer lines
+//! show few crossings, and the lattice may have grown onto the board edge or clutter just outside the grid.
+BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const cv::Mat& gray);
+
+//! Image point of lattice coordinates (i, j).
+cv::Point2f latticePoint(const cv::Matx33d& H, double i, double j);
+
+} // namespace tengen::vision::core::internal
