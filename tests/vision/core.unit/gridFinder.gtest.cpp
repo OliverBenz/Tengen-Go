@@ -1,5 +1,5 @@
-#include "vision/core/boardFinder.hpp"
 #include "vision/core/gridFinder.hpp"
+#include "vision/core/boardFinder.hpp"
 
 #include <cmath>
 #include <gtest/gtest.h>

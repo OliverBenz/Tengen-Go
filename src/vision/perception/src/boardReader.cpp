@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <utility>
@@ -71,6 +72,10 @@ BoardReader::BoardReader()
 BoardReader::~BoardReader() = default;
 
 BoardReading BoardReader::read(const Image& frame, const BoardCorners& corners) {
+	assert(frame.data.size() == static_cast<std::size_t>(frame.width) * static_cast<std::size_t>(frame.height) * 3); // Else the Mats below read past it.
+	if (frame.data.empty()) {
+		return {};
+	}
 	if (corners != m_corners) {
 		forget(); // New corners, new board.
 		m_corners = corners;
@@ -144,6 +149,9 @@ void BoardReader::seeStones(const core::RectifiedBoard& board) {
 	static constexpr float MIN_STONE_CONFIDENCE = 0.8f; //!< Below, the reading is skipped, e.g. a soft shadow. Real stones in the test photos are above 0.81.
 
 	const core::StoneResult result = core::analyseBoard(board, *m_classifier);
+	if (!result.success) {
+		return; // This frame does not count.
+	}
 	assert(result.stones.size() == m_stones.size());
 
 	for (unsigned i = 0; i < m_stones.size(); ++i) {

@@ -120,4 +120,18 @@ TEST_F(BoardReaderTest, ForgetsTheStones) {
 	EXPECT_EQ(read(toImage(photo)).board, Board{13u}); // One frame cannot show a stone yet.
 }
 
+//! A missing frame, e.g. while the camera restarts, reads nothing and keeps the stones.
+TEST_F(BoardReaderTest, EmptyFrame_ReadsNothing) {
+	const cv::Mat photo = loadPhoto(1);
+	ASSERT_FALSE(photo.empty());
+	for (int frame = 0; frame < 10; ++frame) {
+		read(toImage(photo));
+	}
+
+	const BoardReading reading = read({});
+	EXPECT_TRUE(reading.image.data.empty());
+	EXPECT_EQ(reading.board.size(), 0u);
+	EXPECT_EQ(read(toImage(photo)).board, loadBoard(1));
+}
+
 } // namespace tengen::vision::gtest
