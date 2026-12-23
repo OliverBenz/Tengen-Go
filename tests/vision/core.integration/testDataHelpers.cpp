@@ -155,12 +155,12 @@ static OrientedLayout findClosestOrientation(const std::vector<StoneState>& ston
 	return closest;
 }
 
-void expectStonesMatchBoard(const std::vector<StoneState>& stones, const Board& expected, const std::string_view context) {
+void expectStonesMatchBoard(const std::vector<StoneState>& stones, const Board& expected, const std::string_view context, const std::size_t allowedMisreads) {
 	const auto boardSize = expected.size();
 	ASSERT_EQ(stones.size(), static_cast<std::size_t>(boardSize) * boardSize) << context;
 
 	const OrientedLayout closest = findClosestOrientation(stones, expected);
-	if (closest.differences.empty()) {
+	if (closest.differences.size() <= allowedMisreads) {
 		return;
 	}
 

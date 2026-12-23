@@ -36,6 +36,14 @@ TEST(StoneFinderUnit, EmptyBoard_NoStones) {
 	EXPECT_EQ(countState(r.stones, StoneState::White), 0u);
 }
 
+TEST(StoneFinderUnit, GreyImage_NoSuccess) {
+	RectifiedBoard g = makeSyntheticBoard(9u, 80.0, cv::Scalar(80, 140, 200));
+	cv::cvtColor(g.imageB, g.imageB, cv::COLOR_BGR2GRAY);
+
+	StoneClassifier classifier;
+	EXPECT_FALSE(analyseBoard(g, classifier).success);
+}
+
 TEST(StoneFinderUnit, SingleBlackStone_Detected) {
 	RectifiedBoard g = makeSyntheticBoard(9u, 80.0, cv::Scalar(80, 140, 200));
 	drawStone(g, 4u, 4u, StoneState::Black);

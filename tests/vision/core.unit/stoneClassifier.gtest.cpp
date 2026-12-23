@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <opencv2/core.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <stdexcept>
 #include <vector>
@@ -28,6 +29,18 @@ TEST(StoneClassifierUnit, Batching_KeepsResults) {
 		EXPECT_EQ(batched[i].state, alone.state) << "patch " << i;
 		EXPECT_NEAR(batched[i].confidence, alone.confidence, 1e-4f) << "patch " << i;
 	}
+}
+
+TEST(StoneClassifierUnit, Noise_NotAlwaysConfident) {
+	cv::RNG rng(1);
+	std::vector<cv::Mat> patches(50);
+	for (cv::Mat& patch: patches) {
+		patch.create(SIZE, SIZE, CV_8UC3);
+		rng.fill(patch, cv::RNG::UNIFORM, 0, 256);
+	}
+
+	StoneClassifier classifier;
+	EXPECT_TRUE(std::ranges::any_of(classifier.classify(patches), [](const Classification& result) { return result.confidence < 0.9f; }));
 }
 
 TEST(StoneClassifierUnit, NoPatches_NoResults) {

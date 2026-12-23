@@ -177,6 +177,13 @@ TEST(GridFinder, Skewed_Angled_Hard) {
 TEST(GridFinder, Skewed_Angled_Hard_Lighting) {
 	runIdealTest("angled_hard_lighting", 6u, skewedBoard);
 }
+// The empty sets hold a 9x9, a 13x13 and a 19x19 board each.
+TEST(GridFinder, Skewed_Empty_Angle_None) {
+	runIdealTest("empty_angle_none", 3u, skewedBoard);
+}
+TEST(GridFinder, Skewed_Empty_Angle_Small) {
+	runIdealTest("empty_angle_small", 3u, skewedBoard);
+}
 
 // Full tests
 TEST(GridFinder, Full_Angled_Easy) {

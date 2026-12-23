@@ -116,7 +116,10 @@ TEST_F(BoardReaderTest, CountsStonesAnewAfterAHand) {
 		read(toImage(after));
 	}
 	ASSERT_TRUE(read(withHand(after, 700)).covered);
-	EXPECT_EQ(read(toImage(after)).board, Board{13u});
+	for (int frame = 0; frame < 4; ++frame) {
+		ASSERT_EQ(read(toImage(after)).board, Board{13u}) << "frame " << frame;
+	}
+	EXPECT_EQ(read(toImage(after)).board, loadBoard(1)); // Trusted on the fifth frame.
 }
 
 TEST_F(BoardReaderTest, ForgetsTheStones) {
@@ -129,6 +132,39 @@ TEST_F(BoardReaderTest, ForgetsTheStones) {
 
 	m_reader.forget();
 	EXPECT_EQ(read(toImage(photo)).board, Board{13u}); // One frame cannot show a stone yet.
+}
+
+//! See docs/Privacy.md. A kept photo would show: the next board, with many more stones, would look covered against it.
+TEST_F(BoardReaderTest, ForgetsThePhotos) {
+	const cv::Mat before = loadPhoto(1);
+	const cv::Mat after  = loadPhoto(20);
+	ASSERT_FALSE(before.empty() || after.empty());
+	read(toImage(before));
+	ASSERT_TRUE(read(toImage(after)).covered);
+
+	m_reader.forget();
+	EXPECT_FALSE(read(toImage(after)).covered);
+}
+
+TEST_F(BoardReaderTest, ReadsImageAndIntersections) {
+	const cv::Mat photo = loadPhoto(0);
+	ASSERT_FALSE(photo.empty());
+
+	const BoardReading reading = read(toImage(photo));
+	EXPECT_FALSE(reading.image.data.empty());
+	EXPECT_EQ(reading.intersections.size(), 169u);
+}
+
+//! The same board picked from another corner is a new one: its stones have to be seen anew.
+TEST_F(BoardReaderTest, NewCornersStartOver) {
+	const cv::Mat photo = loadPhoto(1);
+	ASSERT_FALSE(photo.empty());
+	for (int frame = 0; frame < 10; ++frame) {
+		read(toImage(photo));
+	}
+	ASSERT_EQ(read(toImage(photo)).board, loadBoard(1));
+
+	EXPECT_EQ(m_reader.read(toImage(photo), {CORNERS[1], CORNERS[2], CORNERS[3], CORNERS[0]}).board, Board{13u});
 }
 
 //! A missing frame, e.g. while the camera restarts, reads nothing and keeps the stones.
