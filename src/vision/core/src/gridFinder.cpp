@@ -112,11 +112,14 @@ struct GridLines {
 
 } // namespace
 
-//! Edges of the grid lines in the warped image.
-static cv::Mat detectEdges(const cv::Mat& imageB0, DebugVisualizer* debugger) {
+//! Pixels of the grid lines in the warped image.
+static cv::Mat detectLines(const cv::Mat& imageB0, DebugVisualizer* debugger) {
+	static constexpr int LINE_WIDTH = 15; //!< Pixels in B_0. Wider than a magnified grid line, narrower than a stone.
+
 	cv::Mat gray;
 	cv::Mat blur;
-	cv::Mat edges;
+	cv::Mat darkLines;
+	cv::Mat lines;
 	cv::cvtColor(internal::enhanceWarpContrast(imageB0), gray, cv::COLOR_BGR2GRAY); // Greyscale
 	if (debugger) {
 		debugger->add("Grayscale", gray);
@@ -127,22 +130,25 @@ static cv::Mat detectEdges(const cv::Mat& imageB0, DebugVisualizer* debugger) {
 		debugger->add("Gaussian Blur", blur);
 	}
 
-	cv::Canny(blur, edges, 50, 120); // Edge detection
+	// What is darker than its surroundings and narrower than the kernel, whatever the light. Fixed Canny thresholds lost
+	// the soft lines of a small board magnified into B_0.
+	cv::morphologyEx(blur, darkLines, cv::MORPH_BLACKHAT, cv::getStructuringElement(cv::MORPH_RECT, {LINE_WIDTH, LINE_WIDTH}));
+	cv::threshold(darkLines, lines, 0.0, 255.0, cv::THRESH_BINARY | cv::THRESH_OTSU);
 	if (debugger) {
-		debugger->add("Canny Edge", edges);
+		debugger->add("Dark Lines", lines);
 	}
 
-	cv::dilate(edges, edges, cv::Mat(), cv::Point(-1, -1), 1); // Cleanup detected edges
+	cv::dilate(lines, lines, cv::Mat(), cv::Point(-1, -1), 1); // Close small gaps
 	if (debugger) {
-		debugger->add("Dilate Canny", edges);
+		debugger->add("Dilate Lines", lines);
 	}
-	return edges;
+	return lines;
 }
 
-//! Find the roughly horizontal and vertical line segments in the edge image.
-static LineSegments findLineSegments(const cv::Mat& edges) {
+//! Find the roughly horizontal and vertical line segments in the line pixels.
+static LineSegments findLineSegments(const cv::Mat& linePixels) {
 	std::vector<cv::Vec4i> lines;
-	cv::HoughLinesP(edges, lines,
+	cv::HoughLinesP(linePixels, lines,
 	                1,                       // rho resolution
 	                std::numbers::pi / 180., // theta resolution
 	                80,                      // threshold (votes)
@@ -306,9 +312,9 @@ static std::vector<double> mergeSegments(const std::vector<cv::Vec4i>& segments,
 	return clusterWeighted1D(lines, mergeEps);
 }
 
-//! Share of the \p crossing lines whose edges run through the middle half of the gap [from, to] between two candidates.
+//! Share of the \p crossing lines whose pixels run through the middle half of the gap [from, to] between two candidates.
 //! Inside the grid the crossing lines run through every gap, between the outermost line and the board edge they do not.
-static double gapSupport(const cv::Mat& edges, const double from, const double to, const std::vector<double>& crossing, const bool gapAlongX) {
+static double gapSupport(const cv::Mat& linePixels, const double from, const double to, const std::vector<double>& crossing, const bool gapAlongX) {
 	static constexpr int HALF_WIDTH = 2; //!< Pixels a crossing line may lie off its position.
 
 	const double quarter = 0.25 * (to - from);
@@ -319,7 +325,7 @@ static double gapSupport(const cv::Mat& edges, const double from, const double t
 	for (const double line: crossing) {
 		const int across     = static_cast<int>(std::lround(line)) - HALF_WIDTH;
 		const cv::Rect band  = gapAlongX ? cv::Rect(start, across, length, 2 * HALF_WIDTH + 1) : cv::Rect(across, start, 2 * HALF_WIDTH + 1, length);
-		const cv::Mat inside = edges(band & cv::Rect(cv::Point(0, 0), edges.size()));
+		const cv::Mat inside = linePixels(band & cv::Rect(cv::Point(0, 0), linePixels.size()));
 		if (inside.empty()) {
 			continue;
 		}
@@ -332,7 +338,7 @@ static double gapSupport(const cv::Mat& edges, const double from, const double t
 }
 
 //! The longest run of \p centers whose gaps the \p crossing lines run through: the grid, without board edge or table edges.
-static std::vector<double> trimmedToGrid(const std::vector<double>& centers, const std::vector<double>& crossing, const cv::Mat& edges, const bool centersAreX) {
+static std::vector<double> trimmedToGrid(const std::vector<double>& centers, const std::vector<double>& crossing, const cv::Mat& linePixels, const bool centersAreX) {
 	static constexpr double SUPPORTED = 0.5; //!< Share of the best gap's support a gap needs to lie inside the grid.
 	if (centers.size() < 2u) {
 		return centers;
@@ -341,7 +347,7 @@ static std::vector<double> trimmedToGrid(const std::vector<double>& centers, con
 	std::vector<double> support;
 	support.reserve(centers.size() - 1u);
 	for (std::size_t i = 0; i + 1 < centers.size(); ++i) {
-		support.push_back(gapSupport(edges, centers[i], centers[i + 1], crossing, centersAreX));
+		support.push_back(gapSupport(linePixels, centers[i], centers[i + 1], crossing, centersAreX));
 	}
 	const double threshold = SUPPORTED * *std::ranges::max_element(support);
 
@@ -501,17 +507,17 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 	// TODO: Properly rotate at some point. Roughly rotate in warpToBoard() and fine rotate here.
 
 	// 1. Straighten B_0. A sloppy quad leaves the grid lines slanting, so they would blur into each other below.
-	const WarpResult board = rectified(input, findLineSegments(detectEdges(input.imageB0, nullptr)));
+	const WarpResult board = rectified(input, findLineSegments(detectLines(input.imageB0, nullptr)));
 	if (debugger) {
 		debugger->add("Rectified", board.imageB0);
 	}
 
 	// 2. Line candidates. Close together lines are merged and only the run the crossing lines run through is kept.
-	const cv::Mat edges         = detectEdges(board.imageB0, debugger);
-	const LineSegments segments = findLineSegments(edges);
+	const cv::Mat linePixels    = detectLines(board.imageB0, debugger);
+	const LineSegments segments = findLineSegments(linePixels);
 	const GridLines merged{.vertical = mergeSegments(segments.vertical, true), .horizontal = mergeSegments(segments.horizontal, false)};
-	const GridLines candidates{.vertical   = trimmedToGrid(merged.vertical, merged.horizontal, edges, /*centersAreX=*/true),
-	                           .horizontal = trimmedToGrid(merged.horizontal, merged.vertical, edges, /*centersAreX=*/false)};
+	const GridLines candidates{.vertical   = trimmedToGrid(merged.vertical, merged.horizontal, linePixels, /*centersAreX=*/true),
+	                           .horizontal = trimmedToGrid(merged.horizontal, merged.vertical, linePixels, /*centersAreX=*/false)};
 	if (debugger) {
 		debugger->add("Grid Candidates", debugging::drawLines(board.imageB0, candidates.vertical, candidates.horizontal));
 	}
