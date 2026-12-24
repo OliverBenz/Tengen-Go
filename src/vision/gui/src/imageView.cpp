@@ -1,6 +1,5 @@
 #include "imageView.hpp"
 
-#include <QApplication>
 #include <QLineF>
 #include <QMouseEvent>
 #include <QPainter>
@@ -128,14 +127,8 @@ void ImageView::mouseMoveEvent(QMouseEvent* event) {
 	if (!m_drag || m_image.isNull()) {
 		return;
 	}
-	const QPointF moved = event->position() - m_drag->pressed;
-	m_drag->moving      = m_drag->moving || moved.manhattanLength() >= QApplication::startDragDistance();
-	if (!m_drag->moving) {
-		return;
-	}
-
 	const QRectF target  = imageRect();
-	const QPointF corner = m_drag->corner + moved;
+	const QPointF corner = m_drag->corner + event->position() - m_drag->pressed;
 	const QPointF inside(std::clamp(corner.x(), target.left(), target.right()), std::clamp(corner.y(), target.top(), target.bottom()));
 	emit cornerMoved(m_drag->index, imageToWidget(target, m_image.size()).inverted().map(inside));
 }

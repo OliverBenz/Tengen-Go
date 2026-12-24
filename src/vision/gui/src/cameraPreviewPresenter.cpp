@@ -1,13 +1,16 @@
 #include "vision/gui/cameraPreviewPresenter.hpp"
 
+#include "imageConversion.hpp"
 #include "vision/gui/camera.hpp"
 #include "vision/gui/cameraBoardReader.hpp"
 #include "vision/gui/cameraPreviewView.hpp"
 
 #include <QStringList>
+#include <QtConcurrentRun>
 
 #include <algorithm>
 #include <cassert>
+#include <chrono>
 #include <cstddef>
 #include <iterator>
 #include <optional>
@@ -15,11 +18,6 @@
 #include <vector>
 
 namespace tengen::vision::gui {
-
-//! A copy that owns its pixels, so it outlives the image.
-static QImage toQImage(const Image& image) {
-	return QImage(image.data.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_BGR888).copy();
-}
 
 static std::vector<QPointF> toQPoints(const std::span<const Point> points) {
 	std::vector<QPointF> result;
@@ -50,6 +48,7 @@ CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, Camera& 
 	connect(&m_camera, &Camera::frameReady, this, &CameraPreviewPresenter::onFrame);
 	connect(&m_camera, &Camera::failed, this, &CameraPreviewPresenter::onFailed);
 	connect(&m_boardReader, &CameraBoardReader::boardRead, this, &CameraPreviewPresenter::onBoardRead);
+	connect(&m_search, &QFutureWatcher<std::optional<BoardCorners>>::finished, this, &CameraPreviewPresenter::onSearched);
 	onTurnedOff();
 }
 
@@ -88,35 +87,52 @@ void CameraPreviewPresenter::chooseDevice(const int index) {
 void CameraPreviewPresenter::moveCorner(const std::size_t index, const QPointF corner) {
 	assert(m_corners);
 	(*m_corners)[index] = Point{.x = static_cast<float>(corner.x()), .y = static_cast<float>(corner.y())};
+	m_stage             = Stage::Placing;
 	m_view.showCorners(toQPoints(*m_corners));
+	showProgress();
 }
 
 void CameraPreviewPresenter::makeFirst(const std::size_t index) {
 	assert(m_corners);
 	std::ranges::rotate(*m_corners, m_corners->begin() + static_cast<std::ptrdiff_t>(index));
+	m_stage = Stage::Placing;
 	m_view.showCorners(toQPoints(*m_corners));
+	showProgress();
 }
 
 void CameraPreviewPresenter::accept() {
-	assert(m_corners);
-	m_accepted = true;
+	assert(m_corners && m_stage == Stage::Placing);
+	m_stage = Stage::Reading;
 	m_view.showCorners({}); // They mark the frame, not the straightened board.
 	m_boardReader.start(*m_corners);
 	showProgress();
 }
 
 void CameraPreviewPresenter::redo() {
-	m_accepted = false;
-	m_boardReader.stop();
-	showProgress(); // The next frame replaces the board and shows the corners again.
+	if (m_stage == Stage::Reading) {
+		m_boardReader.stop();
+		m_stage = Stage::Placing;
+	} else {
+		stopSearch(); // It may still look at a frame from before the camera moved.
+		m_corners.reset();
+		m_stage = Stage::Searching;
+	}
+	showProgress(); // The next frame shows the corners again.
 }
 
 void CameraPreviewPresenter::showProgress() {
-	m_view.enableButtons(m_corners && !m_accepted, m_accepted);
-	if (m_accepted) {
+	m_view.enableButtons(m_stage == Stage::Placing, m_stage != Stage::Searching);
+	switch (m_stage) {
+	case Stage::Searching:
+		m_view.showStatus(tr("Looking for the board. You can also drag the circles onto the outer corners of the grid yourself."));
+		break;
+	case Stage::Placing:
+		m_view.showStatus(tr("Check that the circles are on the outer corners of the grid, drag them if not. The filled one is the top left in the game, "
+		                     "double-click another one to change that. Redo looks for the board again."));
+		break;
+	case Stage::Reading:
 		m_view.showStatus(tr("Board selected. Redo to change the corners."));
-	} else {
-		m_view.showStatus(tr("Drag the circles onto the outer corners of the grid. The filled one is the top left in the game, double-click another one to change that."));
+		break;
 	}
 }
 
@@ -128,9 +144,10 @@ void CameraPreviewPresenter::onTurnedOn() {
 
 void CameraPreviewPresenter::onTurnedOff() {
 	// Nothing of the camera stays, see docs/Privacy.md.
+	stopSearch();
 	m_corners.reset();
-	m_accepted = false;
-	m_devices  = {};
+	m_stage   = Stage::Searching;
+	m_devices = {};
 	m_view.showCorners({});
 	m_view.enableButtons(false, false);
 	m_view.showImage({});
@@ -144,15 +161,53 @@ void CameraPreviewPresenter::onFailed(const QString& reason) {
 }
 
 void CameraPreviewPresenter::onFrame(const QImage& frame) {
-	if (m_accepted) {
+	if (m_stage == Stage::Reading) {
 		return; // The board is shown once read.
 	}
 	if (!m_corners) {
 		m_corners = centredCorners(frame.size());
 		showProgress();
 	}
+	if (m_stage == Stage::Searching) {
+		search(frame);
+	}
 	m_view.showImage(frame);
 	m_view.showCorners(toQPoints(*m_corners));
+}
+
+void CameraPreviewPresenter::search(const QImage& frame) {
+	static constexpr std::chrono::milliseconds SEARCH_PAUSE{500}; //!< Spares the processor while there is no board to find.
+
+	if (m_searching || (m_lastSearch.isValid() && m_lastSearch.durationElapsed() < SEARCH_PAUSE)) {
+		return;
+	}
+	m_searching = true;
+	m_search.setFuture(QtConcurrent::run([frame] { return suggestCorners(toImage(frame)); }));
+}
+
+void CameraPreviewPresenter::stopSearch() {
+	m_searching = false;
+	m_search.waitForFinished(); // It holds a frame.
+	m_search.setFuture({});
+	m_lastSearch.invalidate();
+}
+
+void CameraPreviewPresenter::onSearched() {
+	if (!m_searching) {
+		return; // Stopped in the meantime, there is no result.
+	}
+	m_searching = false;
+	m_lastSearch.start();
+
+	const std::optional<BoardCorners> found = m_search.result();
+	if (!found || m_stage != Stage::Searching) {
+		return; // Corners the user placed stay.
+	}
+	m_corners = found;
+	m_stage   = Stage::Placing;
+	m_view.showCorners({}); // Ends a drag, it would pull a corner back.
+	m_view.showCorners(toQPoints(*found));
+	showProgress();
 }
 
 void CameraPreviewPresenter::onBoardRead(const BoardReading& reading) {
@@ -165,7 +220,7 @@ void CameraPreviewPresenter::onBoardRead(const BoardReading& reading) {
 	if (reading.covered) {
 		m_view.showStatus(tr("Something is over the board. The stones are read once it is clear."));
 	} else if (reading.board.size() == 0) {
-		m_view.showStatus(tr("No grid found. Redo to put the circles exactly onto the outer corners of the grid. More light may help too."));
+		m_view.showStatus(tr("No grid found. Redo to put the circles exactly onto the outer corners of the grid. Keep the board clear, and more light may help too."));
 	} else {
 		showProgress();
 	}
