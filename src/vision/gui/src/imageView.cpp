@@ -15,7 +15,7 @@
 namespace tengen::vision::gui {
 
 static constexpr double MARKER_RADIUS       = 5.0; //!< [px]
-static constexpr double CORNER_RADIUS       = 9.0; //!< [px]
+static constexpr double CORNER_RADIUS       = 5.0; //!< [px] Small, to place it exactly.
 static constexpr double INTERSECTION_RADIUS = 2.5; //!< [px]
 static constexpr double STONE_RADIUS        = 7.0; //!< [px] Smaller than a stone, so the stone shows around it.
 
@@ -100,8 +100,9 @@ void ImageView::paintEvent(QPaintEvent*) {
 		painter.drawEllipse(toWidget.map(marker), MARKER_RADIUS, MARKER_RADIUS);
 	}
 
+	painter.setPen(QPen(Qt::green, 1.5));
 	for (std::size_t i = 0; i < m_corners.size(); ++i) {
-		painter.setBrush(i == 0 ? QBrush(QColor(0, 255, 0, 128)) : QBrush(Qt::NoBrush)); // See-through, to place it exactly.
+		painter.setBrush(i == 0 ? QBrush(QColor(0, 255, 0, 128)) : QBrush(Qt::NoBrush)); // See-through, the board corner is underneath.
 		painter.drawEllipse(toWidget.map(m_corners[i]), CORNER_RADIUS, CORNER_RADIUS);
 	}
 }
@@ -156,7 +157,7 @@ void ImageView::mouseDoubleClickEvent(QMouseEvent* event) {
 }
 
 std::optional<std::size_t> ImageView::cornerAt(const QPointF position) const {
-	static constexpr double REACH = 15.0; //!< [px] A bit more than the circle, so it is easy to grab.
+	static constexpr double REACH = 15.0; //!< [px] Well beyond the small circle, so it is easy to grab.
 
 	const QTransform toWidget = imageToWidget(imageRect(), m_image.size());
 	const auto distance       = [&](const QPointF corner) { return QLineF(toWidget.map(corner), position).length(); };

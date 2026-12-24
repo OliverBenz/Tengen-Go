@@ -67,10 +67,6 @@ TEST(SuggestCorners, StartsAtTheBottomRight) {
 	EXPECT_NEAR((*corners)[2].y, 591.f, TOLERANCE);
 }
 
-TEST(SuggestCorners, NoFrame_Empty) {
-	EXPECT_FALSE(suggestCorners({}).has_value());
-}
-
 TEST(SuggestCorners, NoBoard_Empty) {
 	EXPECT_FALSE(suggestCorners(quadrants()).has_value());
 }

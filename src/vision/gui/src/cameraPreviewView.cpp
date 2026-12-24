@@ -23,6 +23,7 @@ CameraPreviewView::CameraPreviewView(QWidget* parent)
 	m_image       = new ImageView(m_preview);
 	m_status      = new QLabel(this);
 	auto* refresh = new QToolButton(this);
+	m_accept      = new QPushButton(tr("Accept"), this);
 	m_redo        = new QPushButton(tr("Redo"), this);
 	m_devices->setPlaceholderText(tr("No camera"));
 	m_status->setWordWrap(true);
@@ -36,6 +37,7 @@ CameraPreviewView::CameraPreviewView(QWidget* parent)
 
 	auto* bottomRow = new QHBoxLayout();
 	bottomRow->addWidget(m_status, 1);
+	bottomRow->addWidget(m_accept);
 	bottomRow->addWidget(m_redo);
 
 	auto* previewLayout = new QVBoxLayout(m_preview);
@@ -49,7 +51,9 @@ CameraPreviewView::CameraPreviewView(QWidget* parent)
 
 	connect(m_devices, &QComboBox::activated, this, &CameraPreviewView::deviceChosen); // User choices only.
 	connect(refresh, &QToolButton::clicked, this, &CameraPreviewView::refreshRequested);
-	connect(m_image, &ImageView::clicked, this, &CameraPreviewView::cornerPicked);
+	connect(m_image, &ImageView::cornerMoved, this, &CameraPreviewView::cornerMoved);
+	connect(m_image, &ImageView::cornerDoubleClicked, this, &CameraPreviewView::cornerDoubleClicked);
+	connect(m_accept, &QPushButton::clicked, this, &CameraPreviewView::acceptRequested);
 	connect(m_redo, &QPushButton::clicked, this, &CameraPreviewView::redoRequested);
 }
 
@@ -58,6 +62,7 @@ void CameraPreviewView::showDevices(const QStringList& names, const std::optiona
 	m_devices->addItems(names);
 	m_devices->setCurrentIndex(selected.value_or(-1)); // -1 shows none.
 	m_preview->setVisible(!names.isEmpty());
+	m_accept->setVisible(!names.isEmpty());
 	m_redo->setVisible(!names.isEmpty());
 }
 
@@ -71,12 +76,13 @@ void CameraPreviewView::showBoard(const QImage& image, const std::vector<QPointF
 	m_image->setIntersections(intersections, board);
 }
 
-void CameraPreviewView::addCorner(const QPointF corner) {
-	m_image->addMarker(corner);
+void CameraPreviewView::showCorners(const std::vector<QPointF>& corners) {
+	m_image->setCorners(corners);
 }
 
-void CameraPreviewView::clearCorners() {
-	m_image->clearMarkers();
+void CameraPreviewView::enableButtons(const bool accept, const bool redo) {
+	m_accept->setEnabled(accept);
+	m_redo->setEnabled(redo);
 }
 
 void CameraPreviewView::showStatus(const QString& text) {
