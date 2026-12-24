@@ -32,11 +32,12 @@ struct FittedGrid {
 	int size{};
 	cv::Matx33d H;      //!< Lattice coordinates to B_0.
 	double agreement{}; //!< From 0 to 1: Dice overlap of the grid's intersections with the crossings in the image.
+	bool reliable{};    //!< It ends at the corners and crossings hold it on all four sides.
 };
 
 } // namespace
 
-//! Nullopt if the crossings do not determine a grid or pull it off the corners.
+//! Nullopt if the crossings do not determine a grid.
 static std::optional<FittedGrid> fitGrid(const int size, const std::vector<cv::Point2f>& crossings) {
 	static constexpr double TOLERANCE = 0.1; //!< Spacings a crossing may lie off its intersection. The stone classifier copes with 0.2.
 	const double last                 = size - 1.0;
@@ -64,20 +65,30 @@ static std::optional<FittedGrid> fitGrid(const int size, const std::vector<cv::P
 	}
 
 	// The corners are trusted: a grid that moves one by a whole line is another grid.
-	const cv::Matx33d H = fitted;
-	for (const auto& [i, j]: {std::pair{0.0, 0.0}, {last, 0.0}, {last, last}, {0.0, last}}) {
-		if (cv::norm(internal::latticePoint(H, i, j) - internal::latticePoint(warped, i, j)) >= spacing) {
-			return std::nullopt;
+	const cv::Matx33d H      = fitted;
+	const auto staysAt       = [&](const double i, const double j) { return cv::norm(internal::latticePoint(H, i, j) - internal::latticePoint(warped, i, j)) < spacing; };
+	const bool endsAtCorners = staysAt(0.0, 0.0) && staysAt(last, 0.0) && staysAt(last, last) && staysAt(0.0, last);
+
+	// Where crossings are missing up to one side, e.g. under an arm, the grid is only a guess.
+	std::vector<cv::Point> seen;
+	for (std::size_t k = 0; k < lattice.size(); ++k) {
+		if (inliers.at<uchar>(static_cast<int>(k)) != 0) {
+			seen.emplace_back(lattice[k]);
 		}
 	}
-	return FittedGrid{.size = size, .H = H, .agreement = 2.0 * cv::countNonZero(inliers) / (size * size + static_cast<double>(crossings.size()))};
+	const cv::Rect area   = cv::boundingRect(seen);
+	const double margin   = 0.25 * last;
+	const bool heldAround = area.x <= margin && area.y <= margin && area.br().x - 1 >= last - margin && area.br().y - 1 >= last - margin;
+
+	const double agreement = 2.0 * static_cast<double>(seen.size()) / (size * size + static_cast<double>(crossings.size()));
+	return FittedGrid{.size = size, .H = H, .agreement = agreement, .reliable = endsAtCorners && heldAround};
 }
 
 BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger) {
 	static constexpr double WORKING_SCALE = 0.5;  //!< Keeps 19 lines 25 px apart and the thick lines of a 9x9 thin enough for the line detector.
 	static constexpr int MIN_LINES        = 7;    //!< A 9x9 without its outer lines.
 	static constexpr int MAX_LINES        = 21;   //!< A 19x19 with a line more on each side.
-	static constexpr double MIN_AGREEMENT = 0.15; //!< Clutter and grids of another size stay below, boards full of stones above.
+	static constexpr double MIN_AGREEMENT = 0.15; //!< Clutter stays below, almost every board full of stones above.
 
 	cv::Mat gray;
 	if (input.imageB0.empty() || input.H0.empty() || !internal::convertToGray(input.imageB0, gray)) {
@@ -105,6 +116,9 @@ BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger
 		if (candidate && candidate->agreement >= MIN_AGREEMENT && (!grid || candidate->agreement > grid->agreement)) {
 			grid = candidate;
 		}
+	}
+	if (grid && !grid->reliable) {
+		grid.reset(); // Only now: an unreliable winner must not make way for a worse grid.
 	}
 
 	// 3. The final image: the grid with half a spacing around it for the stones on the edge.

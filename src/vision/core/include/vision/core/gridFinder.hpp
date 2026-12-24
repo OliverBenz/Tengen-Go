@@ -29,8 +29,9 @@ struct RectifiedBoard {
 };
 
 //! Find the grid in the projected board image and compute the refined board geometry.
-//! \param [in] input Image warped to the outermost grid intersections. They may be off by up to half a grid spacing.
-//! \returns    Board geometry in refined board coordinates. Invalid if no 9x9, 13x13 or 19x19 grid ends at the corners.
+//! \param [in] input Image warped to the outermost grid intersections. They may be off by up to 0.4 grid spacings.
+//! \returns    Board geometry in refined board coordinates. Invalid if no 9x9, 13x13 or 19x19 grid ends at the corners
+//!             or a side of it is covered. Corners all moved by one whole line the same way are not noticed.
 BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger = nullptr);
 
 //! Transform the original image into the refined board image space described by geometry.H.
