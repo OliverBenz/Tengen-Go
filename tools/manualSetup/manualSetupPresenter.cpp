@@ -55,7 +55,7 @@ void ManualSetupPresenter::showPicking() {
 	m_view.showImage({}); // The warped image is no frame to pick corners on.
 	m_view.clearCorners();
 	m_view.showRectified({});
-	m_view.showStatus(tr("Click the 4 corners of the board."));
+	m_view.showStatus(tr("Click the 4 outer corners of the grid."));
 }
 
 void ManualSetupPresenter::showFrame(const QImage& frame) {

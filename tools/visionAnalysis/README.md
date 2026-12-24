@@ -9,7 +9,7 @@ It measures and prints, it does not assert: the tests say pass or fail, this say
 ## Motivation
 
 A green test suite hides how close a stage is to failing.
-GridFinder passed every test while a quad framed on the grid instead of the board, or a few pixels off, put its grid one line off.
+An earlier GridFinder passed every test while a quad framed on the grid instead of the board, or a few pixels off, put its grid one line off.
 To improve a stage you need numbers you can compare: run the tool before and after a change and diff the two outputs.
 
 It is a tool rather than a test: a report that only changes numbers should not turn the suite red, and a full run takes about two minutes in a Debug build.
@@ -20,9 +20,11 @@ It is a tool rather than a test: a report that only changes numbers should not t
 build/Linux64-Debug/out/bin/x64/Debug/visionAnalysis                 # every image set
 build/Linux64-Debug/out/bin/x64/Debug/visionAnalysis angled_hard     # only these sets
 build/Linux64-Debug/out/bin/x64/Debug/visionAnalysis > before.txt    # then change, rebuild, diff
+build/Linux64-Debug/out/bin/x64/Debug/visionAnalysis --images ../photos --every 20   # every 20th photo of each set in another directory
 ```
 
 Sets are the directories under [`tests/vision/resource`](../../tests/vision/resource/README.md) that hold images, named by their relative path (`game_simple/size_13`).
+`--images` takes any other directory of photos with the same label files instead, e.g. training photos; `boardCorners` may be empty.
 If no name matches, it lists the available sets.
 
 The output has four parts:
@@ -45,14 +47,14 @@ The output has four parts:
 - **GridFinder accuracy**: GridFinder on every labelled photo from different input quads, each in all 4 turns of B_0:
 
 ```
-  input quad         correct  shifted   wrongN  failed
-  BoardFinder        104/104        0        0       0
-  board corners      104/104        0        0       0
-  grid corners       104/104        0        0       0
-  grid x0.97         104/104        0        0       0
-  board x1.10        104/104        0        0       0
-  board jitter 3%    104/104        0        0       0
-  board jitter 6%    104/104        0        0       0
+  input quad         correct  shifted   wrongN  refused
+  BoardFinder        104/104        0        0        0
+  grid corners       104/104        0        0        0
+  off by 0.2 lines   104/104        0        0        0
+  off by 0.4 lines   104/104        0        0        0
+  off by 0.8 lines    44/104        0        0       60
+  1 line inside        0/104        0        0      104
+  1 line outside       0/104        0        0      104
 ```
 
 ## Design
@@ -67,8 +69,10 @@ The labels move with the photo, so turned and cropped photos are measured agains
 Runtimes depend on the build type, so only compare them within one build.
 
 The GridFinder table separates GridFinder from BoardFinder.
-With the labelled board corners as input only GridFinder can fail.
-The other inputs imitate what BoardFinder or a hand pick hands over in practice: the grid outline instead of the board's, a quad slightly too small or too large, corners off by a random offset.
+With the labelled grid corners as input only GridFinder can fail.
+The other inputs imitate corners dragged by hand: a little off, or on the wrong lines altogether.
+Up to half a line off the grid should still be found; one line inside or outside, `refused` is the right answer.
+`shifted` and `wrongN` are the bad outcomes, since every stone would then be read in the wrong place.
 The offsets come from a fixed seed, so the same set selection always gets the same quads.
 The turns matter because the first corner of the quad decides the orientation of B_0.
 
@@ -80,7 +84,7 @@ Where to look:
 | `src/corpus.*`        | Finds the image sets and loads the labelled geometry.                 |
 | `src/measure.*`       | BoardFinder and GridFinder on one photo, measured against its labels. |
 | `src/boardAccuracy.*` | BoardFinder on disturbed photos.                                      |
-| `src/gridAccuracy.*`  | GridFinder from labelled, perturbed and detected quads in all turns.  |
+| `src/gridAccuracy.*`  | GridFinder from labelled, moved and detected corners in all turns.  |
 | `src/report.*`        | Printing.                                                             |
 
 ## Further reading

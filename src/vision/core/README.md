@@ -37,7 +37,7 @@ $$
    \end{align*}
 $$
 
-- **GridFinder (refinement)** Grid lines are detected in the coarse warp $i_0$ and used to refine the alignment, producing
+- **GridFinder (refinement)** The outer corners are trusted, whether BoardFinder found them or the user picked them. A 9x9, 13x13 and 19x19 grid is laid between them, each is fitted to the line crossings seen in the coarse warp $i_0$, and the one that agrees best wins. If another number of lines fits better, the corners do not lie on the outer lines and no grid is returned. This refines the alignment, producing
 
 $$
    \begin{align*}
@@ -75,17 +75,15 @@ The board and grid finders follow ideas published before; the code cites them by
 Similar designs:
 
 - **[Hirsimäki 2005]** T. Hirsimäki, _Extracting Go Game Positions from Photographs_, Helsinki University of Technology, 2005. [PDF](https://users.ics.aalto.fi/thirsima/gocam/gocam.pdf)
-  §3.3 grows a small grid step by step and finds its outer lines by the cue we use for the margin cells: lines of the other direction do not continue beyond them (`boardLattice`, `gapSupport`).
+  §3.3 grows a small grid step by step and finds its outer lines by the cue we use for the margin cells: lines of the other direction do not continue beyond them (`boardLattice`).
 - **[Geiger 2012]** A. Geiger, F. Moosmann, Ö. Car, B. Schuster, _Automatic Camera and Range Sensor Calibration using a single Shot_, ICRA 2012, pp. 3936–3943. [PDF](https://www.cvlibs.net/publications/Geiger2012ICRA.pdf)
   §III-C grows checkerboards from 2×2 seed cells one row or column at a time, prefers the hypothesis that explains the most corners and lets no two explain the same corner (`growLattice`).
 - **[Corsolini 2015]** M. Corsolini, A. Carta, _A New Approach to an Old Problem: The Reconstruction of a Go Game through a Series of Photographs_, Second International Go Game Science Conference, 2015. [arXiv:1508.03269](https://arxiv.org/abs/1508.03269)
-  Picks the board size by the evenly spaced subset of 19, 13 or 9 lines (`fitBoardGrid`, `gridLatticeFinder`).
+  Picks the board size by the evenly spaced subset of 19, 13 or 9 lines (`fitBoardGrid`).
 
 Standard methods:
 
 - R. Grompone von Gioi, J. Jakubowicz, J.-M. Morel, G. Randall, _LSD: A Fast Line Segment Detector with a False Detection Control_, IEEE TPAMI 32(4):722–732, 2010 (`findCrossings`).
-- J. Matas, C. Galambos, J. Kittler, _Robust Detection of Lines Using the Progressive Probabilistic Hough Transform_, CVIU 78(1):119–137, 2000 (`HoughLinesP` in GridFinder).
+- D. Barath, J. Noskova, M. Ivashechkin, J. Matas, _MAGSAC++, a Fast, Reliable and Accurate Robust Estimator_, CVPR 2020. [arXiv:1912.05909](https://arxiv.org/abs/1912.05909) (`USAC_MAGSAC` in GridFinder).
 - J. Serra, _Image Analysis and Mathematical Morphology_, Academic Press, 1982 (black-hat line masks).
-- N. Otsu, _A Threshold Selection Method from Gray-Level Histograms_, IEEE Trans. SMC 9(1):62–66, 1979 (GridFinder line mask).
-- K. Zuiderveld, _Contrast Limited Adaptive Histogram Equalization_, Graphics Gems IV, 1994 (`enhanceWarpContrast`).
 - R. Hartley, A. Zisserman, _Multiple View Geometry in Computer Vision_, 2nd ed., Cambridge University Press, 2004 (homographies, points in front of the camera).

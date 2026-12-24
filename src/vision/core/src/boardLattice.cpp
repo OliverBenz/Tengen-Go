@@ -1,8 +1,7 @@
 #include "boardLattice.hpp"
 
-#include "statistics.hpp"
-
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <format>
 #include <limits>
@@ -26,6 +25,14 @@ constexpr int LARGEST_BOARD              = 19;
 using LatticeCoord = std::pair<int, int>;
 using Matches      = std::map<LatticeCoord, std::size_t>; //!< Lattice point to the index of the crossing on it.
 
+double median(std::vector<double> values) {
+	assert(!values.empty());
+
+	const auto middle = values.begin() + static_cast<std::ptrdiff_t>(values.size() / 2u);
+	std::ranges::nth_element(values, middle);
+	return values.size() % 2u == 1u ? *middle : 0.5 * (*middle + *std::max_element(values.begin(), middle));
+}
+
 //! Lattice coordinates of the point \p along the line \p index of \p axis (0: a line along j at i = index, 1: vice versa).
 cv::Point2d coordOnLine(const std::size_t axis, const double index, const double along) {
 	return axis == 0u ? cv::Point2d(index, along) : cv::Point2d(along, index);
@@ -35,21 +42,6 @@ cv::Point2d coordOnLine(const std::size_t axis, const double index, const double
 double spacingAt(const cv::Matx33d& H, const cv::Point2d ij) {
 	const cv::Point2f point = latticePoint(H, ij.x, ij.y);
 	return 0.5 * (cv::norm(latticePoint(H, ij.x + 1.0, ij.y) - point) + cv::norm(latticePoint(H, ij.x, ij.y + 1.0) - point));
-}
-
-//! \pre \p points are sorted by y, so only those in the band within \p radius of \p point need a look.
-std::optional<std::size_t> nearestCrossing(const std::vector<cv::Point2f>& points, const cv::Point2f point, const double radius) {
-	std::optional<std::size_t> nearest;
-	double nearestDistance = radius;
-	const auto band        = std::ranges::lower_bound(points, point.y - static_cast<float>(radius), {}, &cv::Point2f::y);
-	for (auto candidate = band; candidate != points.end() && candidate->y < point.y + static_cast<float>(radius); ++candidate) {
-		const double distance = cv::norm(*candidate - point);
-		if (distance < nearestDistance) {
-			nearest         = static_cast<std::size_t>(candidate - points.begin());
-			nearestDistance = distance;
-		}
-	}
-	return nearest;
 }
 
 //! The crossing on lattice point \p ij, if one lies close enough. None behind the camera, where w turns non-positive
@@ -250,6 +242,20 @@ bool isPlausibleBoard(const Lattice& lattice, const cv::Size imageSize) {
 }
 
 } // namespace
+
+std::optional<std::size_t> nearestCrossing(const std::vector<cv::Point2f>& points, const cv::Point2f point, const double radius) {
+	std::optional<std::size_t> nearest;
+	double nearestDistance = radius;
+	const auto band        = std::ranges::lower_bound(points, point.y - static_cast<float>(radius), {}, &cv::Point2f::y);
+	for (auto candidate = band; candidate != points.end() && candidate->y < point.y + static_cast<float>(radius); ++candidate) {
+		const double distance = cv::norm(*candidate - point);
+		if (distance < nearestDistance) {
+			nearest         = static_cast<std::size_t>(candidate - points.begin());
+			nearestDistance = distance;
+		}
+	}
+	return nearest;
+}
 
 cv::Point2f latticePoint(const cv::Matx33d& H, const double i, const double j) {
 	const cv::Vec3d point = H * cv::Vec3d(i, j, 1.0);

@@ -24,20 +24,8 @@ inline constexpr float WARP_MARGIN = 40.f; //!< Pixels of B_0 around the quad, s
 //! Convert image to grayscale independent of channel format.
 bool convertToGray(const cv::Mat& image, cv::Mat& outGray);
 
-//! Mildly enhance local contrast in warped output to stabilize downstream grid detection on faint lines.
-cv::Mat enhanceWarpContrast(const cv::Mat& image);
-
 //! Order the 4 corners of a convex quad clockwise.
 std::vector<cv::Point2f> orderCorners(const std::vector<cv::Point2f>& quad);
-
-//! Weighted 1D line center used for line-center clustering.
-struct Line1D {
-	double pos{0.0};
-	double weight{0.0};
-};
-
-//! Cluster close weighted line centers into single representative centers.
-std::vector<double> clusterWeighted1D(std::vector<Line1D> values, double eps);
 
 } // namespace internal
 } // namespace tengen::vision::core

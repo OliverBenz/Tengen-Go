@@ -45,6 +45,10 @@ std::optional<Lattice> growLattice(const Crossings& crossings);
 //! \note See [Hirsimäki 2005] §3.3 for the margin cue and [Corsolini 2015] for the search over 19, 13 and 9 lines.
 BoardGrid fitBoardGrid(const Lattice& lattice, const Crossings& crossings, const cv::Mat& gray);
 
+//! Index of the point closest to \p point, if any lies within \p radius of it.
+//! \pre \p points are sorted by y, so only those in the band within \p radius of \p point need a look.
+std::optional<std::size_t> nearestCrossing(const std::vector<cv::Point2f>& points, cv::Point2f point, double radius);
+
 //! Image point of lattice coordinates (i, j).
 cv::Point2f latticePoint(const cv::Matx33d& H, double i, double j);
 

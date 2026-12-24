@@ -16,8 +16,6 @@ find_package(OpenCV ${TENGEN_OPENCV_MIN_VERSION} REQUIRED COMPONENTS
 
 # Get files to build
 set(headers
-	"${CMAKE_CURRENT_LIST_DIR}/src/statistics.hpp"
-	"${CMAKE_CURRENT_LIST_DIR}/src/gridLatticeFinder.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardFinderInternal.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardLattice.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/core/debugVisualizer.hpp"
@@ -28,12 +26,10 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneNetModel.hpp"
 )
 set(sources
-	"${CMAKE_CURRENT_LIST_DIR}/src/statistics.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/debugVisualizer.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardFinderInternal.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardFinder.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/boardLattice.cpp"
-	"${CMAKE_CURRENT_LIST_DIR}/src/gridLatticeFinder.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/gridFinder.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneClassifier.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/stoneFinder.cpp"
@@ -71,5 +67,4 @@ target_compile_definitions(${targetName}
 	PRIVATE
 		$<$<CONFIG:Debug>:VISION_DEBUG_LOGGING>
 		# VISION_LOG_BOARDFINDER
-		# VISION_LOG_GRIDFINDER
 )

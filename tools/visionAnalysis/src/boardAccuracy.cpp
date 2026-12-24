@@ -19,7 +19,6 @@ struct Sample {
 
 //! \p truth with every labelled corner moved by \p move.
 GroundTruth moved(GroundTruth truth, const std::function<cv::Point2f(cv::Point2f)>& move) {
-	std::ranges::transform(truth.board, truth.board.begin(), move);
 	std::ranges::transform(truth.grid, truth.grid.begin(), move);
 	return truth;
 }
@@ -84,11 +83,12 @@ Sample compressed(const Sample& sample, const int jpegQuality) {
 	return {.image = cv::imdecode(jpeg, cv::IMREAD_COLOR), .truth = sample.truth};
 }
 
-//! Cropped to the labelled board with \p margin of its size around it, so the board fills the frame.
+//! Cropped to the labelled grid with \p margin grid spacings around it, so the board fills the frame.
 Sample cropped(const Sample& sample, const double margin) {
-	const cv::Rect board  = cv::boundingRect(sample.truth.board);
-	const cv::Point extra = {cvRound(margin * board.width), cvRound(margin * board.height)};
-	const cv::Rect area   = cv::Rect(board.tl() - extra, board.br() + extra) & cv::Rect({}, sample.image.size());
+	const cv::Rect grid   = cv::boundingRect(sample.truth.grid);
+	const double share    = margin / (sample.truth.boardSize - 1u);
+	const cv::Point extra = {cvRound(share * grid.width), cvRound(share * grid.height)};
+	const cv::Rect area   = cv::Rect(grid.tl() - extra, grid.br() + extra) & cv::Rect({}, sample.image.size());
 
 	const cv::Point2f offset = area.tl();
 	return {.image = sample.image(area).clone(), .truth = moved(sample.truth, [offset](const cv::Point2f point) { return point - offset; })};
@@ -127,8 +127,8 @@ std::vector<BoardAccuracy> measureBoardAccuracy(const std::vector<std::filesyste
 	        {"blur σ3", [](const Sample& sample) { return blurred(sample, 3.0); }},
 	        {"noise σ15", [&random](const Sample& sample) { return withNoise(sample, 15.0, random); }},
 	        {"JPEG q10", [](const Sample& sample) { return compressed(sample, 10); }},
-	        {"crop board +10%", [](const Sample& sample) { return cropped(sample, 0.10); }},
-	        {"crop board +2%", [](const Sample& sample) { return cropped(sample, 0.02); }},
+	        {"crop 3 lines out", [](const Sample& sample) { return cropped(sample, 3.0); }},
+	        {"crop 1 line out", [](const Sample& sample) { return cropped(sample, 1.0); }},
 	};
 
 	std::vector<BoardAccuracy> accuracies;

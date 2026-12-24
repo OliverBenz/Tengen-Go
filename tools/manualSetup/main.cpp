@@ -4,7 +4,7 @@
 
 #include <QApplication>
 
-//! Pick the board corners by hand, then run the rest of the vision pipeline on the live camera.
+//! Pick the outer grid corners by hand, then run the rest of the vision pipeline on the live camera.
 int main(int argc, char** argv) {
 	QApplication application(argc, argv);
 

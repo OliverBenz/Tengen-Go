@@ -13,7 +13,7 @@ This is one of the hard test photos (`angled_hard_lighting/angle_4.jpeg`): a lam
 Each column is one stage:
 
 1. **Find Board** looks for the grid itself: thin dark lines, where they cross, and a 9x9, 13x13 or 19x19 grid that ends where the lines stop crossing. The glare doesn't fool it.
-2. **Analyse Geometry** straightens the board and pins down the exact grid.
+2. **Analyse Geometry** trusts the corners from the first step, counts the lines between them and snaps the grid onto the crossings it sees.
 3. **Transform Image** warps each frame onto that grid.
 4. **Stone Detection** lets a small neural net decide each point: empty, black (red) or white (blue).
 

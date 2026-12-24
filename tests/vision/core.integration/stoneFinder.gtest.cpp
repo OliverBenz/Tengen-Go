@@ -13,16 +13,14 @@
 #include <utility>
 
 // The stoneFinder tests only verify that, given an image of a go board, we can detect the stones lying on it.
-// The board corners defined in the .json file next to each image are used to warp an ideal board image, the same way
+// The grid corners defined in the .json file next to each image are used to warp an ideal board image, the same way
 // the gridFinder tests do. The stone detection therefore works on a perfect input and a failure here is a stone
 // detection problem rather than a board or grid detection problem.
 // These test sets require a triple: (<image>.jpeg, <image>.json, <layout>.txt) as documented in resource/README.md.
 namespace tengen::vision::core {
 namespace gtest {
 
-static constexpr float TOLERANCE_FRACTION = 0.1f; //!< Percentage of acceptable error relative to the contour bounding box.
-
-//! Given an input image, prepares an ideal board image based on the defined board corners, then tests the stone detection with this prepared image.
+//! Given an input image, prepares an ideal board image based on the defined grid corners, then tests the stone detection with this prepared image.
 static void runTest(const std::string& testSetName, unsigned imageCount) {
 	const auto TEST_PATH = std::filesystem::path(PATH_TEST_IMG) / testSetName;
 
@@ -45,14 +43,9 @@ static void runTest(const std::string& testSetName, unsigned imageCount) {
 		// Load geometry information
 		const auto jsonPath                = std::filesystem::path(imagePath).replace_extension(".json");
 		const GeometryGroundTruth geometry = GeometryGroundTruth::loadFromFile(jsonPath);
-		const float boardTolerance         = TOLERANCE_FRACTION * minimumCornerPointDistance(geometry.boardCorners);
 
-		// Warp the image onto the defined board corners to get an ideal boardFinder output.
-		const WarpResult warpResult = warpToCorners(image, geometry.boardCorners);
-		if (!pointSetsMatch(warpResult.contourCorners, geometry.boardCorners, boardTolerance)) {
-			ADD_FAILURE() << "Ideal warp did not reproduce the labelled board corners for " << imagePath << "\n";
-			continue;
-		}
+		// Warp the image onto the defined grid corners to get an ideal boardFinder output.
+		const WarpResult warpResult = warpToCorners(image, geometry.gridCorners);
 
 		// B) Start of the stone detection test
 		const PipelineResult result = runPipeline(image, warpResult, classifier);
@@ -110,9 +103,7 @@ TEST(StoneFinder, Ideal_Angled_Hard_Lighting) {
 	runTest("angled_hard_lighting", 6u);
 }
 
-// TODO: The classifier misreads one point in angle_2, angle_4, angle_7 and angle_8: seen this flat, an empty point hides
-//       behind the body of its white neighbour, and a black stone's highlight reads as white.
-TEST(StoneFinder, DISABLED_Ideal_Angled_Hard) {
+TEST(StoneFinder, Ideal_Angled_Hard) {
 	runTest("angled_hard", 8u);
 }
 

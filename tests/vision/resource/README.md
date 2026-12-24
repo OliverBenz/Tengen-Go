@@ -27,7 +27,7 @@ All pixel coordinates below are given in the **original, unrectified photo** —
 | Field          | Meaning                                                                                     |
 |----------------|-----------------------------------------------------------------------------------------------|
 | `boardSize`    | Number of intersections per side (9, 13 or 19). Cross-checks the detected `BoardGeometry::boardSize`. |
-| `boardCorners` | The 4 corners of the physical board's outer edge. Validates the coarse `BoardFinder` stage ($H_0$, see `src/vision/core/README.md`). |
-| `gridCorners`  | The 4 outermost grid-line intersections, inset from the board edge by the frame margin. Validates the refined `GridFinder` stage ($H_1$). |
+| `boardCorners` | The 4 corners of the physical board's outer edge. Validates that `GridFinder` finds no grid when the corners lie there. |
+| `gridCorners`  | The 4 outermost grid-line intersections, inset from the board edge by the frame margin. Validates the `BoardFinder` stage ($H_0$, see `src/vision/core/README.md`) and the refined `GridFinder` stage ($H_1$). |
 
 `boardCorners` and `gridCorners` are each a list of 4 `[x, y]` points, in **no particular order**: a board photographed at a strong angle has no well-defined "top-left" corner, so tests match points by nearest distance rather than by array position.
