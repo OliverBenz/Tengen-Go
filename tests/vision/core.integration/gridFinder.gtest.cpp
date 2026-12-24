@@ -85,7 +85,23 @@ TEST(GridFinder, CrowdedBoard) {
 	           {});
 }
 
+// E.g. by an arm. The grid is kept once found, so one guessed from the visible half would stay wrong.
+TEST(GridFinder, HalfCoveredBoard_NoGrid) {
+	for (const auto& imagePath: labelledImages()) {
+		SCOPED_TRACE(imagePath.string());
+		cv::Mat image = cv::imread(imagePath.string());
+		ASSERT_FALSE(image.empty());
+		const GeometryGroundTruth geometry = loadGeometry(imagePath);
+
+		const float half      = 0.5f * (static_cast<float>(geometry.boardSize) - 1.f);
+		const Corners covered = cornersMovedBy(geometry, {{{1.f, 1.f}, {-half, 1.f}, {-half, 1.f}, {1.f, 1.f}}});
+		cv::fillConvexPoly(image, std::vector<cv::Point>(covered.begin(), covered.end()), cv::Scalar(120, 150, 200));
+		EXPECT_FALSE(isValidGeometry(analyseGeometry(warpToCorners(image, geometry.gridCorners))));
+	}
+}
+
 // A grid that does not end at the corners must not pass for one: every stone would be read one line off.
+// Not covered: all corners moved by one line the same way still pass, as that looks like a grid too.
 TEST(GridFinder, CornersOnOtherLines_NoGrid) {
 	for (const auto& imagePath: labelledImages()) {
 		SCOPED_TRACE(imagePath.string());
@@ -96,6 +112,7 @@ TEST(GridFinder, CornersOnOtherLines_NoGrid) {
 		const auto findsGrid = [&](const Corners& corners) { return isValidGeometry(analyseGeometry(warpToCorners(image, corners))); };
 		EXPECT_FALSE(findsGrid(geometry.boardCorners)) << "On the edge of the board";
 		EXPECT_FALSE(findsGrid(cornersMovedBy(geometry, {{{-1.f, -1.f}, {-1.f, -1.f}, {-1.f, -1.f}, {-1.f, -1.f}}}))) << "One line inside the grid";
+		EXPECT_FALSE(findsGrid(cornersMovedBy(geometry, {{{-1.f, -1.f}, {}, {}, {}}}))) << "One corner one line inside the grid";
 	}
 }
 

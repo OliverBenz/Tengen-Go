@@ -37,7 +37,7 @@ $$
    \end{align*}
 $$
 
-- **GridFinder (refinement)** The outer corners are trusted, whether BoardFinder found them or the user picked them. A 9x9, 13x13 and 19x19 grid is laid between them, each is fitted to the line crossings seen in the coarse warp $i_0$, and the one that agrees best wins. If another number of lines fits better, the corners do not lie on the outer lines and no grid is returned. This refines the alignment, producing
+- **GridFinder (refinement)** The outer corners are trusted, whether BoardFinder found them or the user picked them. Grids of 7 to 21 lines are laid between them, each is fitted to the line crossings seen in the coarse warp $i_0$, and the one that agrees best wins. If that is not a 9x9, 13x13 or 19x19 grid, the corners do not lie on the outer lines and no grid is returned. Neither is one if a side of the board is covered. This refines the alignment, producing
 
 $$
    \begin{align*}
