@@ -78,10 +78,14 @@ std::vector<ImageSet> discoverImageSets(const std::filesystem::path& root) {
 			continue;
 		}
 
+		const auto unlabelled = [](const std::filesystem::path& image) { return !loadGroundTruth(image); };
+		set.labelled          = !std::ranges::all_of(set.images, unlabelled);
+		if (set.labelled) {
+			std::erase_if(set.images, unlabelled);
+		}
 		std::ranges::sort(set.images, [](const std::filesystem::path& lhs, const std::filesystem::path& rhs) {
 			return naturalLess(lhs.filename().string(), rhs.filename().string());
 		});
-		set.labelled = loadGroundTruth(set.images.front()).has_value();
 		sets.push_back(std::move(set));
 	}
 
@@ -99,11 +103,11 @@ std::optional<GroundTruth> loadGroundTruth(const std::filesystem::path& imagePat
 	}
 
 	const nlohmann::json json = nlohmann::json::parse(stream, nullptr, false);
-	if (json.is_discarded() || !json.contains("boardCorners") || !json.contains("gridCorners")) {
+	if (json.is_discarded() || !json.contains("gridCorners")) {
 		return std::nullopt;
 	}
 
-	return GroundTruth{json.value("boardSize", 0u), parseCorners(json.at("boardCorners")), parseCorners(json.at("gridCorners"))};
+	return GroundTruth{json.value("boardSize", 0u), parseCorners(json.at("gridCorners"))};
 }
 
 } // namespace tengen::vision::analysis

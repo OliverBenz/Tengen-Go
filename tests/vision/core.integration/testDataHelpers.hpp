@@ -33,8 +33,7 @@ Board loadExpectedBoard(const std::filesystem::path& imagePath);
 
 //! Check every board coordinate against a ground truth board.
 //! \note A photo does not tell us from which side the board was taken, so the layout is matched in all four rotations.
-//! \param [in] allowedMisreads Intersections that may differ, for photos with a known classifier weakness.
-void expectStonesMatchBoard(const std::vector<StoneState>& stones, const Board& expected, std::string_view context, std::size_t allowedMisreads = 0u);
+void expectStonesMatchBoard(const std::vector<StoneState>& stones, const Board& expected, std::string_view context);
 
 } // namespace gtest
 } // namespace tengen::vision::core

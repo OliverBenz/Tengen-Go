@@ -12,12 +12,12 @@ struct GridAccuracy {
 	std::size_t correct{};   //!< Right board size, every outer grid corner on its labelled grid line.
 	std::size_t shifted{};   //!< Right board size, but off the labelled grid lines.
 	std::size_t wrongSize{}; //!< Wrong board size.
-	std::size_t failed{};    //!< No quad or no grid found.
+	std::size_t refused{};   //!< No quad or no grid found. Right for corners on other lines.
 };
 
-//! Run GridFinder on every labelled image from BoardFinder's quad and from exact and perturbed labelled quads, each in all
-//! 4 turns of B_0. The labelled board corners isolate GridFinder from BoardFinder, the perturbed ones show how well it
-//! copes with a sloppy quad.
+//! Run GridFinder on every labelled image from BoardFinder's quad and from exact and moved labelled corners, each in all
+//! 4 turns of B_0. The labelled corners isolate GridFinder from BoardFinder, the moved ones show how well it copes with
+//! sloppy corners and whether it refuses wrong ones.
 std::vector<GridAccuracy> measureGridAccuracy(const std::vector<std::filesystem::path>& labelledImages);
 
 } // namespace tengen::vision::analysis

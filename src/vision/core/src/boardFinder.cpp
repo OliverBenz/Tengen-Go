@@ -15,7 +15,8 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 	static constexpr std::array<double, 3> WORKING_SIZES = {1000.0, 600.0, 1600.0};
 	static constexpr double MIN_BOARD_SIDE               = 100.0; //!< Working pixels the smallest readable board spans.
 	// A board has its lines at least half drawn, its margin cells at least half clear and at least half its intersections
-	// on crossings, so a smaller one inside never passes for it ((9/13)^2 and (13/19)^2 are below 0.5).
+	// on crossings, so a smaller one inside does not pass for it ((9/13)^2 and (13/19)^2 are below 0.5). On a crowded
+	// board it can: stones hide the lines that would give it away.
 	static constexpr double MIN_CONFIDENCE = 0.5;
 
 	cv::Mat gray;

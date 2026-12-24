@@ -14,7 +14,7 @@ struct BoardSnapshot {
 	unsigned boardSize{0u}; //!< Lines per side of the grid found. 0 if none was found, and rectified stays empty.
 };
 
-//! Set the board up by hand: the user picks the 4 board corners on the camera image instead of the board finder.
+//! Set the board up by hand: the user picks the 4 outer grid corners on the camera image instead of the board finder.
 class ManualSetup {
 public:
 	struct Callbacks {
@@ -26,7 +26,7 @@ public:
 	ManualSetup(int cameraIndex, Callbacks callbacks); //!< Starts the camera right away. Callbacks run on its thread.
 	~ManualSetup();                                    //!< No callback once this returns.
 
-	bool pick(float x, float y); //!< Add a board corner, in frame coordinates. False once all 4 are picked.
+	bool pick(float x, float y); //!< Add an outer grid corner, in frame coordinates. False once all 4 are picked.
 	bool apply();                //!< Fix H_0 to the picked corners. False until all 4 are picked.
 	void redo();                 //!< Drop the corners and go back to picking.
 	bool isApplied() const;

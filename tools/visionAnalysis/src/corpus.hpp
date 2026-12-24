@@ -15,8 +15,7 @@ using Corners = std::array<cv::Point2f, 4>;
 //! Manually labelled geometry for one image.
 struct GroundTruth {
 	unsigned boardSize{};
-	Corners board; //!< Outer edge of the physical board.
-	Corners grid;  //!< Outermost grid-line intersections.
+	Corners grid; //!< Outermost grid-line intersections.
 };
 
 //! One directory of test images.
@@ -27,7 +26,7 @@ struct ImageSet {
 };
 
 //! Collect every directory under \p root that holds images.
-//! Sets without ground truth are treated as fixed-camera series and measured against their own median.
+//! Photos without ground truth in a set with labels are left out. Sets without any are treated as fixed-camera series and measured against their own median.
 std::vector<ImageSet> discoverImageSets(const std::filesystem::path& root);
 
 std::optional<GroundTruth> loadGroundTruth(const std::filesystem::path& imagePath);

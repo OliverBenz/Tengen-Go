@@ -10,7 +10,7 @@
 
 namespace tengen::vision::gtest {
 
-static constexpr BoardCorners CORNERS{{{435.f, 346.f}, {1040.f, 337.f}, {1137.f, 870.f}, {381.f, 932.f}}};
+static constexpr BoardCorners CORNERS{{{478.f, 380.f}, {1003.f, 370.f}, {1080.f, 823.f}, {439.f, 874.f}}};
 static constexpr const char* PHOTOS = PATH_TEST_IMG "game_simple/size_13";
 
 static cv::Mat loadPhoto(const unsigned move) {

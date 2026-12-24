@@ -1,7 +1,7 @@
 #pragma once
 
-#include "vision/core//debugVisualizer.hpp"
 #include "vision/core/boardFinder.hpp"
+#include "vision/core/debugVisualizer.hpp"
 
 #include <opencv2/geometry.hpp>
 #include <opencv2/opencv.hpp>
@@ -10,10 +10,9 @@
 // Motivation: The image of a board is usually messy (contains background and the board in some angle). This makes it hard to analyse the board. This should be
 // fixed before further processing. Goal:       Given a messy image of a board, produce an image where the board is visible from a top-down view without
 // background and perfectly square edges. Process:
-//   1) We detect the outermost grid intersections (function warpToBoard) and warp to top-down view. They are only roughly right, and corners picked by hand
-//      may lie on the board edge instead.
-//   2) We analyse the board geometry (function analyseGeometry). Using the projected board image, we detect grid lines, crop the image to the edge
-//      grid lines + padding of a half stone and compute the homography for the final image transform.
+//   1) The outermost grid intersections are detected (function warpToBoard) or picked by hand (function warpToCorners), and warped to a top-down view.
+//   2) We analyse the board geometry (function analyseGeometry). The corners are trusted: we only decide between 9, 13 and 19 lines and snap the grid to the
+//      line crossings seen in the warped image. The final image is cropped to the grid + padding of a half stone.
 namespace tengen::vision::core {
 
 struct BoardGeometry {
@@ -29,9 +28,9 @@ struct RectifiedBoard {
 	BoardGeometry geometry; //!< Geometry aligned with imageB.
 };
 
-//! Analyse the projected board image and compute the refined board geometry.
-//! \param [in] input Warped image of a Go board (board already detected).
-//! \returns    Board geometry in refined board coordinates.
+//! Find the grid in the projected board image and compute the refined board geometry.
+//! \param [in] input Image warped to the outermost grid intersections. They may be off by up to half a grid spacing.
+//! \returns    Board geometry in refined board coordinates. Invalid if no 9x9, 13x13 or 19x19 grid ends at the corners.
 BoardGeometry analyseGeometry(const WarpResult& input, DebugVisualizer* debugger = nullptr);
 
 //! Transform the original image into the refined board image space described by geometry.H.

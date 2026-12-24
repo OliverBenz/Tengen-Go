@@ -19,7 +19,7 @@ static vision::Image loadImage(const std::filesystem::path& path) {
 TEST(CameraGame, PlaysAllMoves_Size13) {
 	static constexpr unsigned MOVES      = 27;
 	static constexpr unsigned MAX_FRAMES = 60; //!< Per photo. More than the reader and the game need to trust a new stone, even after a changed board (photo 19).
-	static constexpr vision::BoardCorners CORNERS{{{435.f, 346.f}, {1040.f, 337.f}, {1137.f, 870.f}, {381.f, 932.f}}};
+	static constexpr vision::BoardCorners CORNERS{{{478.f, 380.f}, {1003.f, 370.f}, {1080.f, 823.f}, {439.f, 874.f}}};
 	const auto photos = std::filesystem::path(PATH_TEST_IMG) / "game_simple/size_13";
 
 	vision::BoardReader reader;

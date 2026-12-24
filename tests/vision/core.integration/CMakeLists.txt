@@ -27,6 +27,7 @@ set_target_properties(${targetName}
 target_compile_definitions(${targetName}
     PRIVATE
         PATH_TEST_IMG="${CMAKE_CURRENT_LIST_DIR}/../resource/"
+        PATH_TRAINING_IMG="${CMAKE_SOURCE_DIR}/tools/stoneClassifier/training_data/"
 )
 
 # Setup project settings

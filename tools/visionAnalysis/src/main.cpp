@@ -7,15 +7,28 @@
 #include "report.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 
 int main(int argc, char** argv) {
 	using namespace tengen::vision::analysis;
 
-	const std::filesystem::path root = PATH_TEST_IMG;
-	const std::vector<std::string> requestedSets(argv + 1, argv + argc);
+	std::filesystem::path root = PATH_TEST_IMG;
+	std::size_t step           = 1u; //!< Only every step-th photo of a set.
+	std::vector<std::string> requestedSets;
+	const std::vector<std::string> arguments(argv + 1, argv + argc);
+	for (std::size_t i = 0u; i < arguments.size(); ++i) {
+		const bool hasValue = i + 1u < arguments.size();
+		if (arguments[i] == "--images" && hasValue) {
+			root = arguments[++i];
+		} else if (arguments[i] == "--every" && hasValue) {
+			step = std::max(1ul, std::strtoul(arguments[++i].c_str(), nullptr, 10));
+		} else {
+			requestedSets.push_back(arguments[i]);
+		}
+	}
 
-	const std::vector<ImageSet> sets = discoverImageSets(root);
+	std::vector<ImageSet> sets = discoverImageSets(root);
 	if (sets.empty()) {
 		std::cerr << "No image sets found under " << root << '\n';
 		return 1;
@@ -23,10 +36,13 @@ int main(int argc, char** argv) {
 
 	std::size_t reported = 0u;
 	std::vector<std::filesystem::path> labelledImages;
-	for (const auto& set: sets) {
+	for (auto& set: sets) {
 		if (!requestedSets.empty() && !std::ranges::contains(requestedSets, set.name)) {
 			continue;
 		}
+
+		std::size_t index = 0u;
+		std::erase_if(set.images, [&](const std::filesystem::path&) { return index++ % step != 0u; });
 
 		std::vector<Measurement> measurements;
 		measurements.reserve(set.images.size());

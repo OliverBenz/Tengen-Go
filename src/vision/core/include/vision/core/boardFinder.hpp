@@ -26,7 +26,7 @@ std::optional<Corners> findBoardCorners(const cv::Mat& image, DebugVisualizer* d
 WarpResult warpToBoard(const cv::Mat& image, DebugVisualizer* debugger = nullptr);
 
 //! Warp to a board whose corners are already known, e.g. picked by hand or found by findBoardCorners.
-//! \param [in] corners Board corners in image space. The first one ends up at the top left, the others in any order.
+//! \param [in] corners The outermost grid intersections in image space, not the edge of the board. The first one ends up at the top left, the others in any order.
 WarpResult warpToCorners(const cv::Mat& image, const Corners& corners);
 
 bool isValidBoard(const WarpResult& board);

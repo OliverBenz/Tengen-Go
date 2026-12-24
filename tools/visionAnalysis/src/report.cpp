@@ -136,11 +136,11 @@ void printBoardAccuracy(const std::vector<BoardAccuracy>& accuracies) {
 
 void printGridAccuracy(const std::vector<GridAccuracy>& accuracies) {
 	std::cout << "\n== GridFinder accuracy (labelled images, all 4 turns of B_0) ==\n";
-	std::cout << std::format("  {:<16} {:>9} {:>8} {:>8} {:>7}\n", "input quad", "correct", "shifted", "wrongN", "failed");
+	std::cout << std::format("  {:<16} {:>9} {:>8} {:>8} {:>8}\n", "input quad", "correct", "shifted", "wrongN", "refused");
 	for (const auto& accuracy: accuracies) {
-		const std::size_t total = accuracy.correct + accuracy.shifted + accuracy.wrongSize + accuracy.failed;
-		std::cout << std::format("  {:<16} {:>9} {:>8} {:>8} {:>7}\n", accuracy.input, std::format("{}/{}", accuracy.correct, total), accuracy.shifted,
-		                         accuracy.wrongSize, accuracy.failed);
+		const std::size_t total = accuracy.correct + accuracy.shifted + accuracy.wrongSize + accuracy.refused;
+		std::cout << std::format("  {:<16} {:>9} {:>8} {:>8} {:>8}\n", accuracy.input, std::format("{}/{}", accuracy.correct, total), accuracy.shifted,
+		                         accuracy.wrongSize, accuracy.refused);
 	}
 }
 
