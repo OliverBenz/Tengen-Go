@@ -96,12 +96,18 @@ TEST_F(ImageViewTest, DraggedCornerStaysOnTheImage) {
 	EXPECT_EQ(moved[1].second, QPointF(400.0, 200.0));
 }
 
-//! The hand is never quite still between the clicks.
+TEST_F(ImageViewTest, SmallestDragMovesTheCorner) {
+	send(QEvent::MouseButtonPress, {150.0, 70.0});
+	send(QEvent::MouseMove, {151.0, 70.0});
+
+	ASSERT_EQ(moved.size(), 1u);
+	EXPECT_EQ(moved[0].second, QPointF(302.0, 40.0));
+}
+
 TEST_F(ImageViewTest, DoubleClickReportsTheCornerWithoutMovingIt) {
 	send(QEvent::MouseButtonPress, {150.0, 70.0});
-	send(QEvent::MouseMove, {151.0, 71.0});
-	send(QEvent::MouseButtonRelease, {151.0, 71.0});
-	send(QEvent::MouseButtonDblClick, {151.0, 71.0});
+	send(QEvent::MouseButtonRelease, {150.0, 70.0});
+	send(QEvent::MouseButtonDblClick, {150.0, 70.0});
 	send(QEvent::MouseMove, {180.0, 100.0}); // Before the second release.
 	send(QEvent::MouseButtonRelease, {180.0, 100.0});
 

@@ -42,9 +42,8 @@ private:
 	//! A corner held with the mouse. Positions in widget coordinates.
 	struct Drag {
 		std::size_t index{0};
-		QPointF corner{};   //!< When it was pressed.
-		QPointF pressed{};  //!< The mouse then.
-		bool moving{false}; //!< False until the mouse really moved, so a click leaves the corner where it is.
+		QPointF corner{};  //!< When it was pressed.
+		QPointF pressed{}; //!< The mouse then.
 	};
 
 	std::optional<std::size_t> cornerAt(QPointF position) const; //!< The closest one within reach of the mouse.

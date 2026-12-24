@@ -1,23 +1,13 @@
 #include "vision/gui/cameraBoardReader.hpp"
 
+#include "imageConversion.hpp"
 #include "vision/gui/camera.hpp"
 
 #include <QtConcurrentRun>
 
 #include <chrono>
-#include <cstddef>
 
 namespace tengen::vision::gui {
-
-static Image toImage(const QImage& image) {
-	const QImage bgrImage = image.convertToFormat(QImage::Format_BGR888);
-	Image result{.width = bgrImage.width(), .height = bgrImage.height(), .data = {}};
-	result.data.reserve(std::size_t{3} * static_cast<std::size_t>(bgrImage.width()) * static_cast<std::size_t>(bgrImage.height()));
-	for (int y = 0; y < bgrImage.height(); ++y) { // Its rows may be padded, an Image's are not.
-		result.data.insert(result.data.end(), bgrImage.constScanLine(y), bgrImage.constScanLine(y) + qsizetype{3} * bgrImage.width());
-	}
-	return result;
-}
 
 CameraBoardReader::CameraBoardReader(Camera& camera) {
 	connect(&camera, &Camera::frameReady, this, &CameraBoardReader::onFrame);

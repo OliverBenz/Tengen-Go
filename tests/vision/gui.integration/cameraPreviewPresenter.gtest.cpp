@@ -1,5 +1,6 @@
 #include "vision/gui/cameraPreviewPresenter.hpp"
 #include "core/serializer.hpp"
+#include "imageView.hpp"
 #include "vision/gui/camera.hpp"
 #include "vision/gui/cameraBoardReader.hpp"
 #include "vision/gui/cameraPreviewView.hpp"
@@ -9,10 +10,13 @@
 #include <QApplication>
 #include <QDeadlineTimer>
 #include <QImage>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QThreadPool>
 
+#include <algorithm>
 #include <cstddef>
 #include <vector>
 
@@ -48,6 +52,12 @@ protected:
 		return !boards.empty() && boards.back() == expected;
 	}
 
+	//! Lets a running search end and its result arrive.
+	static void finishSearch() {
+		ASSERT_TRUE(QThreadPool::globalInstance()->waitForDone(5000));
+		QCoreApplication::processEvents();
+	}
+
 	bool isEnabled(const QString& button) const {
 		for (const QPushButton* candidate: view.findChildren<QPushButton*>()) {
 			if (candidate->text() == button) {
@@ -77,11 +87,82 @@ protected:
 
 } // namespace
 
-TEST_F(CameraPreviewPresenterTest, AcceptsOnlyWithAFrame) {
-	EXPECT_FALSE(isEnabled("Accept"));
+TEST_F(CameraPreviewPresenterTest, AcceptsOnlyPlacedCorners) {
 	emit camera.frameReady(photo);
+	EXPECT_FALSE(isEnabled("Accept"));
+	dragCorners(0);
 	EXPECT_TRUE(isEnabled("Accept"));
 	emit camera.turnedOff();
+	EXPECT_FALSE(isEnabled("Accept"));
+}
+
+TEST_F(CameraPreviewPresenterTest, PlacesTheCornersOnTheBoard) {
+	emit camera.frameReady(photo);
+	finishSearch();
+	ASSERT_TRUE(isEnabled("Accept"));
+
+	emit view.cornerDoubleClicked(2); // Found from the bottom right on, the photo's game starts at the top left.
+	emit view.acceptRequested();
+	EXPECT_TRUE(reads(photoBoard));
+}
+
+TEST_F(CameraPreviewPresenterTest, SearchLeavesCornersOfTheUserAlone) {
+	emit camera.frameReady(photo);
+	dragCorners(0); // The search is still running. Its corners would turn the board.
+	finishSearch();
+	emit view.acceptRequested();
+	EXPECT_TRUE(reads(photoBoard));
+}
+
+//! After a redo the camera may have moved, so the old corners are worth nothing.
+TEST_F(CameraPreviewPresenterTest, RedoLooksForTheBoardAgain) {
+	emit camera.frameReady(photo);
+	emit view.cornerMoved(0, QPointF(100.0, 100.0));
+	emit view.redoRequested();
+	EXPECT_FALSE(isEnabled("Accept"));
+	emit camera.frameReady(photo);
+	finishSearch();
+	ASSERT_TRUE(isEnabled("Accept"));
+
+	emit view.cornerDoubleClicked(2);
+	emit view.acceptRequested();
+	EXPECT_TRUE(reads(photoBoard));
+}
+
+TEST_F(CameraPreviewPresenterTest, FoundCornersEndADrag) {
+	auto* image = view.findChild<ImageView*>();
+	ASSERT_NE(image, nullptr);
+	image->resize(photo.size()); // Widget and image coordinates are the same.
+	const auto send = [&](const QEvent::Type type, const QPointF position) {
+		QMouseEvent event(type, position, position, type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+		QCoreApplication::sendEvent(image, &event);
+	};
+	int moves = 0;
+	QObject::connect(&view, &CameraPreviewView::cornerMoved, &view, [&moves] { ++moves; });
+
+	emit camera.frameReady(photo);
+	const double half = 0.3 * std::min(photo.width(), photo.height());
+	const QPointF first(0.5 * photo.width() + half, 0.5 * photo.height() + half); // Where it waits to be dragged.
+	send(QEvent::MouseButtonPress, first);
+	send(QEvent::MouseMove, first);
+	ASSERT_EQ(moves, 1); // It is held.
+	emit view.redoRequested();
+	emit camera.frameReady(photo);
+	send(QEvent::MouseButtonPress, first);
+	finishSearch();
+	ASSERT_TRUE(isEnabled("Accept"));
+	send(QEvent::MouseMove, first + QPointF(1.0, 0.0));
+	EXPECT_EQ(moves, 1);
+}
+
+TEST_F(CameraPreviewPresenterTest, SearchIsDroppedWhenTheCameraTurnsOff) {
+	QImage noBoard(photo.size(), QImage::Format_RGB32);
+	noBoard.fill(Qt::gray);
+
+	emit camera.frameReady(photo);
+	emit camera.turnedOff(); // The search is still running.
+	emit camera.frameReady(noBoard);
+	finishSearch();
 	EXPECT_FALSE(isEnabled("Accept"));
 }
 

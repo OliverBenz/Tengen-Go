@@ -11,6 +11,7 @@ set(headers
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraBoardReader.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewView.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/include/vision/gui/cameraPreviewPresenter.hpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/imageConversion.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/imageView.hpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/settings.hpp"
 )
@@ -20,6 +21,7 @@ set(sources
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraBoardReader.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraPreviewView.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/cameraPreviewPresenter.cpp"
+	"${CMAKE_CURRENT_LIST_DIR}/src/imageConversion.cpp"
 	"${CMAKE_CURRENT_LIST_DIR}/src/imageView.cpp"
 )
 
