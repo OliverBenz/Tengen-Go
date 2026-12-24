@@ -62,9 +62,3 @@ set_target_properties(${targetName}
 # Setup project settings
 set_target_configuration(${targetName} Config::Default)
 set_output_directory(${targetName})
-
-target_compile_definitions(${targetName}
-	PRIVATE
-		$<$<CONFIG:Debug>:VISION_DEBUG_LOGGING>
-		# VISION_LOG_BOARDFINDER
-)

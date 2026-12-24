@@ -8,13 +8,6 @@
 #include <opencv2/geometry.hpp>
 #include <opencv2/opencv.hpp>
 
-#if defined(VISION_DEBUG_LOGGING) && defined(VISION_LOG_BOARDFINDER)
-#include <iostream>
-#define DEBUG_LOG(x) std::cout << x;
-#else
-#define DEBUG_LOG(x) ((void)0);
-#endif
-
 namespace tengen::vision::core {
 namespace internal {
 
