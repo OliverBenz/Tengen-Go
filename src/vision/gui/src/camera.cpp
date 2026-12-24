@@ -74,8 +74,9 @@ bool Camera::turnOn() {
 			fail(tr("The camera was unplugged."));
 		}
 	};
-	connect(&m_capture->sink, &QVideoSink::videoFrameChanged, this, onFrame);
-	// Queued: failing releases the capture, not while it is still sending the signal. Bound to the sink: dropped with the capture.
+	// All bound to the sink: whatever is still on its way is dropped with the capture, so no frame arrives after turning off.
+	connect(&m_capture->sink, &QVideoSink::videoFrameChanged, &m_capture->sink, onFrame);
+	// Queued: failing releases the capture, not while it is still sending the signal.
 	connect(&m_capture->camera, &QCamera::errorOccurred, &m_capture->sink, onError, Qt::QueuedConnection);
 	connect(&m_capture->devices, &QMediaDevices::videoInputsChanged, &m_capture->sink, onDevicesChanged, Qt::QueuedConnection);
 
