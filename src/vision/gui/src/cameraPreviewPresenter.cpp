@@ -172,6 +172,7 @@ void CameraPreviewPresenter::onFrame(const QImage& frame) {
 		search(frame);
 	}
 	m_view.showImage(frame);
+	assert(m_corners);
 	m_view.showCorners(toQPoints(*m_corners));
 }
 

@@ -33,10 +33,10 @@ All open source, so you can tinker as you like.
 | Area            | Status      | Notes                                                                                                              |
 | --------------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | Game Logic      | Stable      | Rules, move validation, and deltas work. Territory counting and saving games as SGF aren't in yet.                 |
-| GUI Application | Stable      | Qt client and standalone server work. Style settings aren't saved yet.                                             |
+| GUI Application | Stable      | Qt client and standalone server work.                                                                              |
 | Networking      | Alpha       | TCP transport and game protocol exist; reconnect and some session features are still incomplete.                   |
 | Bot Games       | Beta        | Bot games against GNU Go and KataGo follow the selected rules; some edge cases are still open.                     |
-| Vision          | Alpha       | Stones placed on the real board are played in the game; needs a fixed camera and even light.                       |
+| Vision          | Beta        | Stones placed on the real board are played in the game; needs a fixed camera and even light.                       |
 | Robot Arm       | In Assembly | Arm v1.0 is out in [Tengen-Robotics](https://github.com/OliverBenz/Tengen-Robotics); no control software here yet. |
 
 **Stable**: works reliably, new features build on top. **Beta**: feature-complete for now, known gaps remain. **Alpha**: works end to end, important features missing.
