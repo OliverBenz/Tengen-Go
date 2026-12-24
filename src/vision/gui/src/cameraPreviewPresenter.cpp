@@ -7,8 +7,11 @@
 #include <QStringList>
 
 #include <algorithm>
+#include <cassert>
+#include <cstddef>
 #include <iterator>
 #include <optional>
+#include <span>
 #include <vector>
 
 namespace tengen::vision::gui {
@@ -18,11 +21,28 @@ static QImage toQImage(const Image& image) {
 	return QImage(image.data.data(), image.width, image.height, qsizetype{3} * image.width, QImage::Format_BGR888).copy();
 }
 
+static std::vector<QPointF> toQPoints(const std::span<const Point> points) {
+	std::vector<QPointF> result;
+	std::ranges::transform(points, std::back_inserter(result), [](const Point p) { return QPointF(p.x, p.y); });
+	return result;
+}
+
+//! A square in the middle of the frame, to be dragged onto the board.
+//! Starts at the bottom right: the player's top left if the camera looks at the board from the opposite side.
+static BoardCorners centredCorners(const QSize frame) {
+	const float half    = 0.3f * static_cast<float>(std::min(frame.width(), frame.height()));
+	const float centreX = 0.5f * static_cast<float>(frame.width());
+	const float centreY = 0.5f * static_cast<float>(frame.height());
+	return {{{centreX + half, centreY + half}, {centreX - half, centreY + half}, {centreX - half, centreY - half}, {centreX + half, centreY - half}}};
+}
+
 CameraPreviewPresenter::CameraPreviewPresenter(CameraPreviewView& view, Camera& camera, CameraBoardReader& boardReader)
     : m_view(view), m_camera(camera), m_boardReader(boardReader) {
 	connect(&m_view, &CameraPreviewView::deviceChosen, this, &CameraPreviewPresenter::chooseDevice);
 	connect(&m_view, &CameraPreviewView::refreshRequested, this, &CameraPreviewPresenter::refreshDevices);
-	connect(&m_view, &CameraPreviewView::cornerPicked, this, &CameraPreviewPresenter::pickCorner);
+	connect(&m_view, &CameraPreviewView::cornerMoved, this, &CameraPreviewPresenter::moveCorner);
+	connect(&m_view, &CameraPreviewView::cornerDoubleClicked, this, &CameraPreviewPresenter::makeFirst);
+	connect(&m_view, &CameraPreviewView::acceptRequested, this, &CameraPreviewPresenter::accept);
 	connect(&m_view, &CameraPreviewView::redoRequested, this, &CameraPreviewPresenter::redo);
 
 	connect(&m_camera, &Camera::turnedOn, this, &CameraPreviewPresenter::onTurnedOn);
@@ -65,44 +85,38 @@ void CameraPreviewPresenter::chooseDevice(const int index) {
 	m_camera.use(device);
 }
 
-void CameraPreviewPresenter::pickCorner(const QPointF corner) {
-	// No frame to pick on, e.g. the warped board right after Redo.
-	if (m_picked == m_corners.size() || m_frame.isNull()) {
-		return;
-	}
-	m_corners[m_picked++] = Point{.x = static_cast<float>(corner.x()), .y = static_cast<float>(corner.y())};
+void CameraPreviewPresenter::moveCorner(const std::size_t index, const QPointF corner) {
+	assert(m_corners);
+	(*m_corners)[index] = Point{.x = static_cast<float>(corner.x()), .y = static_cast<float>(corner.y())};
+	m_view.showCorners(toQPoints(*m_corners));
+}
 
-	if (m_picked < m_corners.size()) {
-		m_view.addCorner(corner);
-	} else {
-		m_view.clearCorners(); // They mark the frame, not the warped board.
-		m_frame = {};          // Only the board counts from now on.
-		m_boardReader.start(m_corners);
-	}
+void CameraPreviewPresenter::makeFirst(const std::size_t index) {
+	assert(m_corners);
+	std::ranges::rotate(*m_corners, m_corners->begin() + static_cast<std::ptrdiff_t>(index));
+	m_view.showCorners(toQPoints(*m_corners));
+}
+
+void CameraPreviewPresenter::accept() {
+	assert(m_corners);
+	m_accepted = true;
+	m_view.showCorners({}); // They mark the frame, not the straightened board.
+	m_boardReader.start(*m_corners);
 	showProgress();
 }
 
 void CameraPreviewPresenter::redo() {
-	m_picked = 0;
+	m_accepted = false;
 	m_boardReader.stop();
-	m_view.clearCorners();
-	// Without a frame what is shown stays until the next one replaces it, no flicker. Clicks wait for it.
-	if (!m_frame.isNull()) {
-		m_view.showImage(m_frame);
-	}
-	// Off: what the status says about it stays.
-	if (m_camera.isOn()) {
-		showProgress();
-	}
+	showProgress(); // The next frame replaces the board and shows the corners again.
 }
 
 void CameraPreviewPresenter::showProgress() {
-	if (m_picked == 0) {
-		m_view.showStatus(tr("Click the %1 corners of the board, first the one the game shows at the top left.").arg(m_corners.size()));
-	} else if (m_picked < m_corners.size()) {
-		m_view.showStatus(tr("%1 of %2 corners picked.").arg(m_picked).arg(m_corners.size()));
+	m_view.enableButtons(m_corners && !m_accepted, m_accepted);
+	if (m_accepted) {
+		m_view.showStatus(tr("Board selected. Redo to change the corners."));
 	} else {
-		m_view.showStatus(tr("Board selected. Redo to pick other corners."));
+		m_view.showStatus(tr("Drag the circles onto the outer corners of the grid. The filled one is the top left in the game, double-click another one to change that."));
 	}
 }
 
@@ -114,10 +128,11 @@ void CameraPreviewPresenter::onTurnedOn() {
 
 void CameraPreviewPresenter::onTurnedOff() {
 	// Nothing of the camera stays, see docs/Privacy.md.
-	m_frame   = {};
-	m_picked  = 0;
-	m_devices = {};
-	m_view.clearCorners();
+	m_corners.reset();
+	m_accepted = false;
+	m_devices  = {};
+	m_view.showCorners({});
+	m_view.enableButtons(false, false);
 	m_view.showImage({});
 	m_view.showDevices({}, std::nullopt);
 	m_view.showStatus(tr("The camera is off."));
@@ -129,26 +144,28 @@ void CameraPreviewPresenter::onFailed(const QString& reason) {
 }
 
 void CameraPreviewPresenter::onFrame(const QImage& frame) {
-	// Else the board is shown once read.
-	if (m_picked < m_corners.size()) {
-		m_frame = frame;
-		m_view.showImage(frame);
+	if (m_accepted) {
+		return; // The board is shown once read.
 	}
+	if (!m_corners) {
+		m_corners = centredCorners(frame.size());
+		showProgress();
+	}
+	m_view.showImage(frame);
+	m_view.showCorners(toQPoints(*m_corners));
 }
 
 void CameraPreviewPresenter::onBoardRead(const BoardReading& reading) {
 	if (reading.image.data.empty()) {
 		redo();
-		m_view.showStatus(tr("These corners span no board. Pick them again."));
+		m_view.showStatus(tr("These corners span no board. Drag them onto the corners of the grid."));
 		return;
 	}
-	std::vector<QPointF> intersections;
-	std::ranges::transform(reading.intersections, std::back_inserter(intersections), [](const Point p) { return QPointF(p.x, p.y); });
-	m_view.showBoard(toQImage(reading.image), intersections, reading.board);
+	m_view.showBoard(toQImage(reading.image), toQPoints(reading.intersections), reading.board);
 	if (reading.covered) {
 		m_view.showStatus(tr("Something is over the board. The stones are read once it is clear."));
 	} else if (reading.board.size() == 0) {
-		m_view.showStatus(tr("No grid found on the board. More light may help, or Redo to pick other corners."));
+		m_view.showStatus(tr("No grid found. Redo to put the circles exactly onto the outer corners of the grid. More light may help too."));
 	} else {
 		showProgress();
 	}

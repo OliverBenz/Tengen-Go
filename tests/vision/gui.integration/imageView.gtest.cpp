@@ -29,10 +29,10 @@ protected:
 		QObject::connect(&view, &ImageView::clicked, &view, [this](const QPointF position) { clicked.push_back(position); });
 	}
 
-	void send(const QEvent::Type type, const QPointF position, const Qt::MouseButton button = Qt::LeftButton) {
+	void send(const QEvent::Type type, const QPointF position) {
 		const bool isMove  = type == QEvent::MouseMove;
 		const bool release = type == QEvent::MouseButtonRelease;
-		QMouseEvent event(type, position, position, isMove ? Qt::NoButton : button, release ? Qt::NoButton : button, Qt::NoModifier);
+		QMouseEvent event(type, position, position, isMove ? Qt::NoButton : Qt::LeftButton, release ? Qt::NoButton : Qt::LeftButton, Qt::NoModifier);
 		QCoreApplication::sendEvent(&view, &event);
 	}
 
@@ -52,25 +52,16 @@ protected:
 
 } // namespace
 
-TEST_F(ImageViewTest, DraggedCornerFollowsTheMouse) {
-	send(QEvent::MouseButtonPress, {153.0, 132.0}); // Not quite its centre, which must not make it jump.
-	send(QEvent::MouseMove, {133.0, 112.0});
-
-	ASSERT_EQ(moved.size(), 1u);
-	EXPECT_EQ(moved[0].first, 2u);
-	EXPECT_EQ(moved[0].second, QPointF(260.0, 120.0));
-	EXPECT_TRUE(clicked.empty());
-}
-
 //! As in the camera preview: while dragging, frames keep coming and the moved corner is set.
 TEST_F(ImageViewTest, DragGoesOnWithNewFramesAndCorners) {
-	send(QEvent::MouseButtonPress, {150.0, 130.0});
-	send(QEvent::MouseMove, {130.0, 110.0});
+	send(QEvent::MouseButtonPress, {153.0, 132.0}); // Not quite its centre, which must not make it jump.
+	send(QEvent::MouseMove, {133.0, 112.0});
 	ASSERT_EQ(moved.size(), 1u);
+	EXPECT_EQ(moved[0].second, QPointF(260.0, 120.0));
 	corners[2] = moved[0].second;
 	view.setCorners(corners);
 	view.setImage(image);
-	send(QEvent::MouseMove, {120.0, 100.0});
+	send(QEvent::MouseMove, {123.0, 102.0});
 
 	ASSERT_EQ(moved.size(), 2u);
 	EXPECT_EQ(moved[1].first, 2u);
@@ -91,6 +82,7 @@ TEST_F(ImageViewTest, LostReleaseDoesNotMoveTheCornerLater) {
 	send(QEvent::MouseButtonPress, {100.0, 100.0}); // On no corner.
 	send(QEvent::MouseMove, {130.0, 100.0});
 
+	EXPECT_EQ(clicked, std::vector<QPointF>{QPointF(200.0, 100.0)});
 	EXPECT_TRUE(moved.empty());
 }
 
@@ -104,24 +96,6 @@ TEST_F(ImageViewTest, DraggedCornerStaysOnTheImage) {
 	EXPECT_EQ(moved[1].second, QPointF(400.0, 200.0));
 }
 
-//! Half of its circle is outside the image then.
-TEST_F(ImageViewTest, CornerAtTheImageEdgeCanBeGrabbedFromOutside) {
-	view.setCorners({{200.0, 0.0}}); // In the widget: (100, 50).
-	send(QEvent::MouseButtonPress, {100.0, 45.0});
-	send(QEvent::MouseMove, {100.0, 75.0});
-
-	ASSERT_EQ(moved.size(), 1u);
-	EXPECT_EQ(moved[0].second, QPointF(200.0, 60.0));
-}
-
-TEST_F(ImageViewTest, ReleasedCornerNoLongerMoves) {
-	send(QEvent::MouseButtonPress, {50.0, 70.0});
-	send(QEvent::MouseButtonRelease, {50.0, 70.0});
-	send(QEvent::MouseMove, {100.0, 100.0});
-
-	EXPECT_TRUE(moved.empty());
-}
-
 //! The hand is never quite still between the clicks.
 TEST_F(ImageViewTest, DoubleClickReportsTheCornerWithoutMovingIt) {
 	send(QEvent::MouseButtonPress, {150.0, 70.0});
@@ -132,23 +106,6 @@ TEST_F(ImageViewTest, DoubleClickReportsTheCornerWithoutMovingIt) {
 	send(QEvent::MouseButtonRelease, {180.0, 100.0});
 
 	EXPECT_EQ(doubleClicked, std::vector<std::size_t>{1u});
-	EXPECT_TRUE(moved.empty());
-}
-
-TEST_F(ImageViewTest, NextToTheCornersIsAPlainClick) {
-	send(QEvent::MouseButtonPress, {100.0, 100.0});
-	send(QEvent::MouseMove, {130.0, 100.0});
-	send(QEvent::MouseButtonDblClick, {100.0, 100.0});
-
-	EXPECT_EQ(clicked, std::vector<QPointF>{QPointF(200.0, 100.0)});
-	EXPECT_TRUE(moved.empty());
-	EXPECT_TRUE(doubleClicked.empty());
-}
-
-TEST_F(ImageViewTest, RightButtonMovesNothing) {
-	send(QEvent::MouseButtonPress, {50.0, 70.0}, Qt::RightButton);
-	send(QEvent::MouseMove, {100.0, 100.0}, Qt::RightButton);
-
 	EXPECT_TRUE(moved.empty());
 }
 

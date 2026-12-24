@@ -9,6 +9,7 @@
 #include <QPointF>
 
 #include <cstddef>
+#include <optional>
 
 namespace tengen::vision::gui {
 
@@ -16,7 +17,7 @@ class Camera;
 class CameraBoardReader;
 class CameraPreviewView;
 
-//! Lets the user watch a camera and pick the board corners on it. Shows the board with its grid and stones once all are picked.
+//! Lets the user watch a camera and place the board corners on it. Shows the board with its grid and stones once they are accepted.
 class CameraPreviewPresenter : public QObject {
 	Q_OBJECT
 
@@ -30,9 +31,11 @@ private:
 	void refreshDevices(); //!< Looks for cameras again. Only while the camera is on.
 	void showDevices();
 	void chooseDevice(int index);
-	void pickCorner(QPointF corner);
-	void redo();         //!< Drop the corners and go back to picking.
-	void showProgress(); //!< What to do next.
+	void moveCorner(std::size_t index, QPointF corner);
+	void makeFirst(std::size_t index); //!< The corner the game shows at the top left.
+	void accept();                     //!< Read the board within the corners.
+	void redo();                       //!< Stop reading and go back to placing the corners, from where they are.
+	void showProgress();               //!< What to do next.
 
 	void onTurnedOn();
 	void onTurnedOff();
@@ -43,12 +46,11 @@ private:
 private:
 	CameraPreviewView& m_view;
 	Camera& m_camera;
-	CameraBoardReader& m_boardReader; //!< Runs once all corners are picked.
+	CameraBoardReader& m_boardReader; //!< Runs once the corners are accepted.
 
-	QList<QCameraDevice> m_devices; //!< The ones the view lists.
-	BoardCorners m_corners{};       //!< In frame coordinates.
-	std::size_t m_picked{0};        //!< How many of them.
-	QImage m_frame;                 //!< The latest while picking corners, shown again by Redo. Dropped once the board is selected.
+	QList<QCameraDevice> m_devices;        //!< The ones the view lists.
+	std::optional<BoardCorners> m_corners; //!< In frame coordinates. Nullopt until the first frame.
+	bool m_accepted{false};
 };
 
 } // namespace tengen::vision::gui

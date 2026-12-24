@@ -9,7 +9,11 @@ add_executable(${targetName}
 
 # Needs Qt's platform plugins, which are not copied next to the tests on Windows.
 if(NOT WIN32)
-    target_sources(${targetName} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/imageView.gtest.cpp")
+    target_sources(${targetName}
+        PRIVATE
+            "${CMAKE_CURRENT_LIST_DIR}/cameraPreviewPresenter.gtest.cpp"
+            "${CMAKE_CURRENT_LIST_DIR}/imageView.gtest.cpp"
+    )
 endif()
 
 # The image view is private to the vision gui library.
