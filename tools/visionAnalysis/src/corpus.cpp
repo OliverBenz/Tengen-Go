@@ -62,14 +62,17 @@ std::vector<ImageSet> discoverImageSets(const std::filesystem::path& root) {
 		return sets;
 	}
 
+	std::vector<std::filesystem::path> directories{root}; // Photos may lie right there.
 	for (const auto& entry: std::filesystem::recursive_directory_iterator(root)) {
-		if (!entry.is_directory()) {
-			continue;
+		if (entry.is_directory()) {
+			directories.push_back(entry.path());
 		}
+	}
 
+	for (const auto& directory: directories) {
 		ImageSet set{};
-		set.name = std::filesystem::relative(entry.path(), root).generic_string();
-		for (const auto& file: std::filesystem::directory_iterator(entry.path())) {
+		set.name = std::filesystem::relative(directory, root).generic_string();
+		for (const auto& file: std::filesystem::directory_iterator(directory)) {
 			if (file.is_regular_file() && isImage(file.path())) {
 				set.images.push_back(file.path());
 			}

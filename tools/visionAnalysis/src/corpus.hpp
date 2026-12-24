@@ -25,7 +25,7 @@ struct ImageSet {
 	bool labelled{};                           //!< Images have .json ground truth next to them.
 };
 
-//! Collect every directory under \p root that holds images.
+//! Collect \p root and every directory under it, as far as they hold images.
 //! Photos without ground truth in a set with labels are left out. Sets without any are treated as fixed-camera series and measured against their own median.
 std::vector<ImageSet> discoverImageSets(const std::filesystem::path& root);
 

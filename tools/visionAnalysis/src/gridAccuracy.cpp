@@ -81,6 +81,7 @@ std::vector<GridAccuracy> measureGridAccuracy(const std::vector<std::filesystem:
 	        {"off by 0.8 lines", [&random](const cv::Mat&, const GroundTruth& truth) { return jittered(truth, 0.8f, random); }},
 	        {"1 line inside", [](const cv::Mat&, const GroundTruth& truth) { return inset(truth, 1.f); }},
 	        {"1 line outside", [](const cv::Mat&, const GroundTruth& truth) { return inset(truth, -1.f); }},
+	        {"1 line sideways", [](const cv::Mat&, const GroundTruth& truth) { return movedCorners(truth, [](cv::Point2f) { return cv::Point2f{1.f, 0.f}; }); }},
 	};
 
 	std::vector<GridAccuracy> accuracies;
@@ -99,8 +100,7 @@ std::vector<GridAccuracy> measureGridAccuracy(const std::vector<std::filesystem:
 		for (std::size_t s = 0u; s < sources.size(); ++s) {
 			const std::optional<Corners> quad = sources[s].second(image, *truth);
 			if (!quad) {
-				accuracies[s].refused += TURNS;
-				continue;
+				continue; // BoardFinder's failure, see its own table.
 			}
 
 			core::WarpResult warp = core::warpToCorners(image, *quad);

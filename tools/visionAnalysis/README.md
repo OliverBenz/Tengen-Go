@@ -55,6 +55,7 @@ The output has four parts:
   off by 0.8 lines    44/104        0        0       60
   1 line inside        0/104        0        0      104
   1 line outside       0/104        0        0      104
+  1 line sideways      0/104      104        0        0
 ```
 
 ## Design
@@ -63,7 +64,7 @@ The labelled corners are the ground truth: `boardSize` and the four `gridCorners
 A grid counts as correct when the board size matches and each outermost intersection lies within half a spacing of its labelled corner, so it sits on the right line.
 
 The BoardFinder table shows how close it is to breaking.
-A quad counts as correct by the same rule as the integration tests: each corner lies within half a grid spacing of its labelled grid corner, nearer to it than to any other intersection.
+A quad counts as correct if each corner lies within half a grid spacing of its labelled grid corner, nearer to it than to any other intersection. The integration tests are stricter and allow a fifth.
 The disturbances are what a camera does to a photo: another orientation or resolution, poor exposure or contrast, blur, sensor noise, heavy compression, a board that fills the frame.
 The labels move with the photo, so turned and cropped photos are measured against their own corners.
 Runtimes depend on the build type, so only compare them within one build.
@@ -71,7 +72,9 @@ Runtimes depend on the build type, so only compare them within one build.
 The GridFinder table separates GridFinder from BoardFinder.
 With the labelled grid corners as input only GridFinder can fail.
 The other inputs imitate corners dragged by hand: a little off, or on the wrong lines altogether.
-Up to half a line off the grid should still be found; one line inside or outside, `refused` is the right answer.
+Up to 0.4 lines off the grid should still be found; one line inside or outside, `refused` is the right answer.
+One line sideways it is too, but GridFinder cannot tell yet and shifts the grid.
+Photos where BoardFinder finds nothing are left out of its row.
 `shifted` and `wrongN` are the bad outcomes, since every stone would then be read in the wrong place.
 The offsets come from a fixed seed, so the same set selection always gets the same quads.
 The turns matter because the first corner of the quad decides the orientation of B_0.

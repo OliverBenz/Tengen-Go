@@ -12,7 +12,7 @@ struct GridAccuracy {
 	std::size_t correct{};   //!< Right board size, every outer grid corner on its labelled grid line.
 	std::size_t shifted{};   //!< Right board size, but off the labelled grid lines.
 	std::size_t wrongSize{}; //!< Wrong board size.
-	std::size_t refused{};   //!< No quad or no grid found. Right for corners on other lines.
+	std::size_t refused{};   //!< No grid found. Right for corners on other lines.
 };
 
 //! Run GridFinder on every labelled image from BoardFinder's quad and from exact and moved labelled corners, each in all
